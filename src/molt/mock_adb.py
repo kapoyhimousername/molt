@@ -86,6 +86,21 @@ def handle_shell(st, cmd):
         if g(1) == "ro.serialno" and not st.get("hide_serial"):
             return out(st["serial"]), 0
         return out(st["props"].get(g(1), "")), 0
+    if a[0] == "ime":
+        kb = st.get("keyboards", {})
+        off = [n for n in kb if not pk.get(n.split("/")[0], {}).get("installed") or pk[n.split("/")[0]].get("enabled", 0) in (2, 3, 4)]
+        seen = {n: k for n, k in kb.items() if n not in off and (k.get("boot") or not st.get("locked"))}
+        if g(1) == "list" and "-a" in a:
+            return out("\n".join("%s:\n  mId=%s mSettingsActivityName=null\n  Service:\n    priority=0\n    ServiceInfo:\n      name=x\n      enabled=true exported=true directBootAware=%s" % (
+                n, n, str(bool(k.get("boot"))).lower()) for n, k in kb.items() if n not in off)), 0
+        if g(1) == "list":
+            return out("\n".join(n for n, k in seen.items() if k.get("on"))), 0
+        if g(1) == "enable" and g(2) in kb:
+            kb[g(2)]["on"] = True
+            return out("Input method %s: now enabled for user #0" % g(2)), 0
+        if g(1) == "set" and g(2) in kb:
+            st["settings"]["secure"]["default_input_method"] = g(2)
+            return out("Input method %s selected for user #0" % g(2)), 0
     if a[0] == "wm":
         w, h, dpi = st.get("screen", [1440, 3168, 560])
         return out("Physical size: %dx%d" % (w, h) if g(1) == "size" else "Physical density: %d" % dpi), 0
@@ -264,6 +279,8 @@ def handle_shell(st, cmd):
                     " Used RAM: {:,}K ({:,}K used pss + 1,000,000K kernel)".format(used, used - 1000000),
                     " Lost RAM: 100,000K", "     ZRAM: 50,000K physical used for 200,000K in swap (8,000,000K total swap)"]
             return out("\n".join(head + rows + tail)), 0
+        if what == "lock_settings":
+            return out("Current lock settings service state:\n\nUser State:\n  User 0\n    LSKF-based SP protector ID: 1\n    CredentialType: %s\n  User 999\n    CredentialType: NONE" % st.get("lock", "PASSWORD")), 0
         if what == "battery":
             return out("Current Battery Service state:\n  AC powered: false\n  USB powered: true\n  status: 2\n  health: 2\n  present: true\n  level: %d\n  scale: 100\n  voltage: 4200\n  temperature: %d\n  technology: Li-poly" % (
                 st.get("battery_level", 80), st.get("battery_temp", 312))), 0
@@ -382,6 +399,8 @@ def reboot(st):
             if p.get("bucket") == 45:
                 p["bucket"] = 10
     st["boots"] = st.get("boots", 0) + 1
+    if st.get("lock_on_boot"):
+        st["locked"] = True
     wifi = st.get("wifi")
     if wifi:
         # a restart ends the connection, and Android opens another port when it turns wireless debugging on again

@@ -128,6 +128,7 @@ def test_pictures():
     codes = [m for d in table["devices"] for m in d["models"]]
     assert len(codes) == len(set(codes)) and {"OPD2404", "V2547A", "23127PN0CC", "23117RK66C"} <= set(codes)
     assert all(c["url"].startswith("https://") for d in table["devices"] for c in d["colors"])
+    assert all(Path(core.DATA_DIR, c["file"]).stat().st_size > 1000 for d in table["devices"] for c in d["colors"])
     assert present.picture_for(table, "opd2404", "tablet")["name"] == "OnePlus Pad Pro"
     for form in ("phone", "tablet"):
         assert Path(core.DATA_DIR, present.picture_for(table, "SM-X", form)["fallback"]).stat().st_size > 1000

@@ -1,0 +1,256 @@
+{
+ "schema": "molt-keyboards/1",
+ "updated": "2026-12-30",
+ "keyboards": [
+  {
+   "package": "com.sohu.inputmethod.sogouoem",
+   "name": "Sogou Keyboard, OPPO and OnePlus edition",
+   "vendor": "Sogou (Tencent) for OPPO/OnePlus",
+   "kind": "normal",
+   "safe_to_turn_off": "with replacement",
+   "why": "Already removed for user 0 on the owner's OPD2404 (ColorOS 17), which runs with SwiftKey Beta and Gboard. Whether that tablet restarted with a text password since then is not recorded.",
+   "evidence": "tested",
+   "source": "local: /home/claude/work/tablet/packages.csv; https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/blob/main/resources/assets/uad_lists.json"
+  },
+  {
+   "package": "com.sohu.inputmethod.sogou.oem",
+   "name": "Sogou Keyboard, OEM edition",
+   "vendor": "Sogou (Tencent)",
+   "kind": "normal",
+   "safe_to_turn_off": "with replacement",
+   "why": "Ordinary keyboard app. Another direct boot aware keyboard must be enabled, selected and tested first.",
+   "evidence": "described",
+   "source": "https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/blob/main/resources/assets/uad_lists.json"
+  },
+  {
+   "package": "com.baidu.input_oppo",
+   "name": "Baidu Keyboard, OPPO edition",
+   "vendor": "Baidu for OPPO/OnePlus",
+   "kind": "normal",
+   "safe_to_turn_off": "with replacement",
+   "why": "Ordinary keyboard app. One ColorOS 16 script protects it only because it can be the only keyboard on the device.",
+   "evidence": "described",
+   "source": "https://github.com/lcz007-ai/coloros16-adb-debloater"
+  },
+  {
+   "package": "com.iflytek.inputmethod.oppo",
+   "name": "iFlytek Keyboard, OPPO edition",
+   "vendor": "iFlytek for OPPO",
+   "kind": "normal",
+   "safe_to_turn_off": "with replacement",
+   "why": "Ordinary keyboard app. Another direct boot aware keyboard must be enabled, selected and tested first. The name comes from one third-party list.",
+   "evidence": "inferred",
+   "source": "https://github.com/kaiser10669-svg/gemini-origin-os/blob/cfc77b4e1db4a2bd859533ae367160c3f323d612/app/src/com/kaiserdev/geminitrigger/OriginOsDebloatEngine.java"
+  },
+  {
+   "package": "com.oplus.securitykeyboard",
+   "name": "Secure Keyboard (ColorOS, OxygenOS, realme UI)",
+   "vendor": "OPPO/OnePlus",
+   "kind": "secure",
+   "safe_to_turn_off": "with replacement",
+   "why": "Shown for password fields in apps. In the ColorOS source for Android 10 the system uses the normal keyboard when this one is missing. ColorOS 17 is not checked. Turning off its switch in Settings is the gentler way. Several debloat scripts remove it, without a report of the result.",
+   "evidence": "described",
+   "source": "https://github.com/Guru-25/Debloat ; https://github.com/dstmath/OppoFramework/blob/ebe39acabf5eae49f5f991c5ce677d62b683f1b6/A92s_10_0_0/src/main/java/com/android/server/inputmethod/ColorInputMethodManagerService.java"
+  },
+  {
+   "package": "com.coloros.securitykeyboard",
+   "name": "Secure Keyboard (older ColorOS)",
+   "vendor": "OPPO",
+   "kind": "secure",
+   "safe_to_turn_off": "with replacement",
+   "why": "Old name of the same keyboard. Same fallback in the Android 10 source.",
+   "evidence": "described",
+   "source": "https://github.com/dstmath/OppoFramework/blob/ebe39acabf5eae49f5f991c5ce677d62b683f1b6/A92s_10_0_0/src/main/java/com/android/server/inputmethod/ColorInputMethodManagerService.java"
+  },
+  {
+   "package": "com.vivo.ai.ime.nex",
+   "name": "vivo Keyboard Pro (Jovi)",
+   "vendor": "vivo",
+   "kind": "normal",
+   "safe_to_turn_off": "with replacement",
+   "why": "The stock keyboard of OriginOS 7. It is the only keyboard on a fresh China device, so a tested replacement is required.",
+   "evidence": "described",
+   "source": "https://github.com/Hermeneuticus-of-things/dted/blob/467f4dbfbf7433698ef1441a31927997676b8b6a/android/docs/ANDROID_USABILITY_COMPARISON.md"
+  },
+  {
+   "package": "com.vivo.ai.ime",
+   "name": "Jovi Keyboard (older)",
+   "vendor": "vivo",
+   "kind": "normal",
+   "safe_to_turn_off": "with replacement",
+   "why": "Ordinary keyboard app. Another direct boot aware keyboard must be enabled, selected and tested first.",
+   "evidence": "inferred",
+   "source": "https://github.com/imwangwang/vivo-service/blob/14edba76f19c60a2091b8207ee4f33576a08b27d/com/vivo/services/qos/scene/list/InputMethodScene.java"
+  },
+  {
+   "package": "com.vivo.ai.ime.pad",
+   "name": "vivo Keyboard for tablets",
+   "vendor": "vivo",
+   "kind": "normal",
+   "safe_to_turn_off": "with replacement",
+   "why": "Ordinary keyboard app. Another direct boot aware keyboard must be enabled, selected and tested first. Known only as a name in the vivo framework.",
+   "evidence": "inferred",
+   "source": "https://github.com/imwangwang/vivo-framework/blob/13a8e348dbb5955007a999a8b5fbd5e5c672c42e/android/view/blur/VivoBlurRender.java"
+  },
+  {
+   "package": "com.baidu.input_vivo",
+   "name": "Baidu Keyboard, vivo edition",
+   "vendor": "Baidu for vivo/iQOO",
+   "kind": "normal",
+   "safe_to_turn_off": "with replacement",
+   "why": "Ordinary keyboard app. Another direct boot aware keyboard must be enabled, selected and tested first.",
+   "evidence": "described",
+   "source": "https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/blob/main/resources/assets/uad_lists.json"
+  },
+  {
+   "package": "com.sohu.inputmethod.sogou.vivo",
+   "name": "Sogou Keyboard, vivo edition",
+   "vendor": "Sogou (Tencent) for vivo/iQOO",
+   "kind": "normal",
+   "safe_to_turn_off": "with replacement",
+   "why": "Ordinary keyboard app. Another direct boot aware keyboard must be enabled, selected and tested first.",
+   "evidence": "described",
+   "source": "https://github.com/imwangwang/vivo-service/blob/14edba76f19c60a2091b8207ee4f33576a08b27d/com/vivo/services/qos/scene/list/InputMethodScene.java"
+  },
+  {
+   "package": "com.vivo.secime.service",
+   "name": "vivo Secure Keyboard",
+   "vendor": "vivo",
+   "kind": "secure",
+   "safe_to_turn_off": "no",
+   "why": "A report says PIN entry in payment apps stopped without it. In the vivo source the system remembers that it exists until a restart, so password fields can stay without any keyboard. Use the switch in Settings instead (vivo_secure_input_method = 0).",
+   "evidence": "tested",
+   "source": "https://github.com/beebom-team/android-debloat-prompt/issues/6 ; https://github.com/imwangwang/vivo-service/blob/14edba76f19c60a2091b8207ee4f33576a08b27d/com/android/server/inputmethod/VivoInputMethodManagerServiceImpl.java"
+  },
+  {
+   "package": "com.baidu.input_mi",
+   "name": "Baidu Keyboard, Xiaomi edition",
+   "vendor": "Baidu for Xiaomi",
+   "kind": "normal",
+   "safe_to_turn_off": "with replacement",
+   "why": "A user removed the built-in Baidu and Sogou keyboards over ADB after installing Gboard and it worked. The thread names the apps, not the package names.",
+   "evidence": "tested",
+   "source": "https://www.v2ex.com/t/793511"
+  },
+  {
+   "package": "com.sohu.inputmethod.sogou.xiaomi",
+   "name": "Sogou Keyboard, Xiaomi edition",
+   "vendor": "Sogou (Tencent) for Xiaomi",
+   "kind": "normal",
+   "safe_to_turn_off": "with replacement",
+   "why": "Same report as for the Baidu edition. Another user of that thread had no keyboard after a restart when the built-in one was frozen first.",
+   "evidence": "tested",
+   "source": "https://www.v2ex.com/t/793511"
+  },
+  {
+   "package": "com.iflytek.inputmethod.miui",
+   "name": "iFlytek Keyboard, Xiaomi edition",
+   "vendor": "iFlytek for Xiaomi",
+   "kind": "normal",
+   "safe_to_turn_off": "with replacement",
+   "why": "Ordinary keyboard app. Another direct boot aware keyboard must be enabled, selected and tested first.",
+   "evidence": "described",
+   "source": "https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/blob/main/resources/assets/uad_lists.json"
+  },
+  {
+   "package": "com.miui.securityinputmethod",
+   "name": "Mi Secure Keyboard",
+   "vendor": "Xiaomi",
+   "kind": "secure",
+   "safe_to_turn_off": "with replacement",
+   "why": "Shown for password fields in China builds. The Xiaomi source keeps the selected keyboard when this one is missing or when enable_miui_security_ime is 0. Banking apps are not tested.",
+   "evidence": "described",
+   "source": "https://github.com/chrmhoffmann/miui-services/blob/fba6b27f43ee39c1a5d5a62d1dcfb45246eddb27/sources/com/android/server/inputmethod/SecurityInputMethodSwitcher.java"
+  },
+  {
+   "package": "com.samsung.android.honeyboard",
+   "name": "Samsung Keyboard",
+   "vendor": "Samsung",
+   "kind": "normal",
+   "safe_to_turn_off": "with replacement",
+   "why": "UAD-ng warns that without another direct boot aware keyboard the phone cannot be unlocked after a restart.",
+   "evidence": "described",
+   "source": "https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/blob/main/resources/assets/uad_lists.json"
+  },
+  {
+   "package": "com.sohu.inputmethod.sogou.samsung",
+   "name": "Sogou Keyboard, Samsung edition",
+   "vendor": "Sogou (Tencent) for Samsung China",
+   "kind": "normal",
+   "safe_to_turn_off": "with replacement",
+   "why": "Ordinary keyboard app. Another direct boot aware keyboard must be enabled, selected and tested first.",
+   "evidence": "inferred",
+   "source": "https://github.com/488315/samsung_framework/blob/30cd25b68f67be792ab78fb46fb9f63af0964522/services/sources/com/android/server/inputmethod/InputMethodManagerService.java"
+  },
+  {
+   "package": "com.baidu.input_huawei",
+   "name": "Baidu Keyboard, Huawei edition",
+   "vendor": "Baidu for Huawei/Honor",
+   "kind": "normal",
+   "safe_to_turn_off": "with replacement",
+   "why": "Huawei support describes password screens without a keyboard after this app was uninstalled. The fix there is to install it again and restart.",
+   "evidence": "described",
+   "source": "https://consumer.huawei.com/cn/support/content/zh-cn15927340"
+  },
+  {
+   "package": "com.huawei.ohos.inputmethod",
+   "name": "Celia Keyboard",
+   "vendor": "Huawei",
+   "kind": "normal",
+   "safe_to_turn_off": "with replacement",
+   "why": "Ordinary keyboard app. Another direct boot aware keyboard must be enabled, selected and tested first.",
+   "evidence": "described",
+   "source": "https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/blob/main/resources/assets/uad_lists.json"
+  },
+  {
+   "package": "com.huawei.secime",
+   "name": "Huawei Secure Keyboard",
+   "vendor": "Huawei",
+   "kind": "secure",
+   "safe_to_turn_off": "no",
+   "why": "Nothing found on what password fields do without it. Keep it until it is tested.",
+   "evidence": "inferred",
+   "source": "https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/blob/main/resources/assets/uad_lists.json"
+  },
+  {
+   "package": "com.sohu.inputmethod.sogou.meizu",
+   "name": "Sogou Keyboard, Meizu edition",
+   "vendor": "Sogou (Tencent) for Meizu",
+   "kind": "normal",
+   "safe_to_turn_off": "with replacement",
+   "why": "Ordinary keyboard app. Another direct boot aware keyboard must be enabled, selected and tested first.",
+   "evidence": "described",
+   "source": "https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/blob/main/resources/assets/uad_lists.json"
+  },
+  {
+   "package": "com.sohu.inputmethod.sogou.nubia",
+   "name": "Sogou Keyboard, nubia edition",
+   "vendor": "Sogou (Tencent) for nubia",
+   "kind": "normal",
+   "safe_to_turn_off": "with replacement",
+   "why": "Ordinary keyboard app. Another direct boot aware keyboard must be enabled, selected and tested first.",
+   "evidence": "described",
+   "source": "https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/blob/main/resources/assets/uad_lists.json"
+  }
+ ],
+ "replacements": [
+  {
+   "package": "com.google.android.inputmethod.latin",
+   "name": "Gboard",
+   "direct_boot": "yes",
+   "source": "https://github.com/SloopWorks/DroidBridge/blob/a7e9bd2dcff1723eae8b9dc8f4b0e55b00fff9c0/verification/hidden-ime/qa/final-api37-on/panel-on-1-input-method.txt"
+  },
+  {
+   "package": "com.touchtype.swiftkey",
+   "name": "Microsoft SwiftKey",
+   "direct_boot": "yes",
+   "source": "https://github.com/Windows81/SwiftKey-Decompilation/blob/95a5e8136b6b428e00976cc51ff4a254caaf249f/resources/AndroidManifest.xml"
+  },
+  {
+   "package": "com.touchtype.swiftkey.beta",
+   "name": "Microsoft SwiftKey Beta",
+   "direct_boot": "unknown",
+   "source": ""
+  }
+ ]
+}

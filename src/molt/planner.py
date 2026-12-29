@@ -16,13 +16,15 @@ import re
 from . import present
 
 SCHEMA = "molt-catalog/1"
-LEVELS = {"none": 0, "minimal": 1, "recommended": 2}
+LEVELS = {"none": 0, "minimal": 1, "recommended": 2, "thorough": 3}
 ACTIONS = ("uninstall", "disable", "suspend", "mute", "restrict_overlay", "bg_restrict")
 UNKNOWN_ACTIONS = {"limit": "bg_restrict", "off": "disable"}
+SHORT_ACTIONS = {"mute": "mute", "silence": "mute", "limit": "bg_restrict", "off": "disable", "uninstall": "uninstall"}
+OEM = re.compile(r"^com\.(coloros|oplus|heytap|nearme|oppo|oneplus|opos|vivo|bbk|iqoo|miui|xiaomi|mi|samsung|sec)\.")
 UNKNOWN_OFF_PER_RUN = 1  # system apps that nobody described: one at a time, so that a fault has one possible cause
 GROUPS = ("A1", "A2", "A3", "A4", "R", "V", "E", "C")
 RISKS = ("safe", "use", "data")
-EVIDENCE = {"proven-cn": "proven on a Chinese ROM", "proven-global": "proven on other ROMs", "unverified": "not verified", "rating": "rating of UAD-ng, not tested on this ROM", "pattern": "found by its name"}
+EVIDENCE = {"proven-cn": "proven on a Chinese ROM", "proven-global": "proven on other ROMs", "described": "described, not tested", "unverified": "not verified", "own": "installed by you", "rating": "rating of UAD-ng, not tested on this ROM", "pattern": "found by its name"}
 AD_TEXT = re.compile(r"\b(ads?|adverts?|advertis\w+|adware|sponsored|promotional|promotions?)\b", re.I)
 SECTION_CODES = {"remove": "Remove", "restrict": "Restrict", "settings": "Settings", "optimize": "Optimize"}
 KINDS = {"feed": ("A1", "disable"), "ads": ("A2", "disable"), "store": ("A4", "mute"), "leftover": ("R", "disable"), "feature": ("V", "disable")}
@@ -55,7 +57,7 @@ def check_catalog(data):
         if e.get("match") in seen:
             problems.append(tag + ": listed twice")
         seen.add(e.get("match"))
-        for key, allowed in (("group", GROUPS), ("action", ACTIONS), ("risk", RISKS), ("evidence", tuple(EVIDENCE)), ("level", (0, 1, 2))):
+        for key, allowed in (("group", GROUPS), ("action", ACTIONS), ("risk", RISKS), ("evidence", tuple(x for x in EVIDENCE if x != "own")), ("level", (0, 1, 2, 3))):
             if e.get(key) not in allowed:
                 problems.append("%s: %s must be one of %s" % (tag, key, ", ".join(map(str, allowed))))
         for key in ("name", "does", "lose", "source"):
@@ -65,6 +67,10 @@ def check_catalog(data):
             problems.append(tag + ": group E can only be disabled, suspended or restricted")
         if (e.get("action") == "restrict_overlay") != (e.get("group") == "A3"):
             problems.append(tag + ": restrict_overlay and group A3 belong together")
+        if e.get("tier", "free") not in ("free", "careful"):
+            problems.append(tag + ": tier must be free or careful")
+        if e.get("tier") == "careful" and (e.get("level") or not e.get("why")):
+            problems.append(tag + ": a careful entry needs a reason (why) and level 0")
         if e.get("level") and (e.get("risk") != "safe" or e.get("evidence") == "unverified" or e.get("group") in ("V", "E", "C")):
             problems.append(tag + ": only a safe and verified entry can be selected in advance")
     return problems
@@ -86,9 +92,14 @@ class Catalog:
         self.data = shipped
         self.notes = {n["package"].lower(): n for n in (user or {}).get("notes") or []}
         self.exact, self.prefix = {}, []
+        self.core = {e["package"].lower(): e for e in shipped.get("core") or []}
+        self.released = {e["match"].lower() for e in shipped["entries"] if not e["match"].endswith(".*")}
         for origin, source in (("shipped", shipped), ("user", user or {})):
             for e in source.get("entries", []):
                 e = dict(e, origin=origin)
+                known = self.exact.get(e["match"].lower())
+                if known and known.get("tier") == "careful":
+                    e.update(tier="careful", why=known["why"], level=0)  # own research cannot remove a warning
                 if e["match"].endswith(".*"):
                     self.prefix = [x for x in self.prefix if x["match"] != e["match"]] + [e]
                 else:
@@ -140,6 +151,22 @@ def expected_refusal(sdk, brand, action, pkg, system):
     return ""
 
 
+def is_own(row):
+    """An app that the user installed. The maker's own removable apps also lie in /data/app, so their names are left out."""
+    return row.get("downloaded_type") == "yes" and row.get("system") != "yes" and row.get("path", "").startswith("/data/app/") and not OEM.match(row.get("package", ""))
+
+
+def options(row, group, sdk, restrict_only=False, disable_only=False):
+    """The actions that the user can choose for an app, mildest first."""
+    if restrict_only:
+        return ["mute", "bg_restrict"]
+    found = ["mute", "bg_restrict", "disable"]
+    downloaded = row.get("downloaded_type") == "yes"
+    if group != "E" and not disable_only and (downloaded or sdk < 37):
+        found.append("uninstall")
+    return found
+
+
 def short_name(pkg):
     words = [w for w in re.split(r"[._]", pkg) if w.lower() not in ("com", "org", "net", "android", "app", "apps", "google")]
     return " ".join(words[-2:]).capitalize() or pkg
@@ -163,7 +190,7 @@ def unknown_lock(row):
     return ""
 
 
-def candidates(rows, summary, catalog, overlay_allowed=(), busy=(), desired=None, now=None, mine=None):
+def candidates(rows, summary, catalog, overlay_allowed=(), busy=(), desired=None, now=None, mine=None, rules=None, gate=None):
     """Return {"items": [...], "unknown": [...], "protected": [...], "applied": [...], "settings": [...]} for a snapshot.
 
     now is what present.json says about limits and settings. mine holds the packages that Molt changed and that nobody undid.
@@ -171,6 +198,8 @@ def candidates(rows, summary, catalog, overlay_allowed=(), busy=(), desired=None
     brand, sdk = brand_of(summary), int(summary.get("sdk") or 0)
     declined = {p for p, d in ((desired or {}).get("refused") or {}).items() if d.get("status") == "restored_by_user"}
     items, unknown, protected, done = [], [], [], []
+    restrict_only = {p.lower() for p in (rules or {}).get("restrict_only", [])}
+    disable_only = {p.lower() for p in (rules or {}).get("disable_only", [])}
     limits, mine = (now or {}).get("packages") or {}, mine or {}
 
     def finished(r, name, action):
@@ -182,11 +211,12 @@ def candidates(rows, summary, catalog, overlay_allowed=(), busy=(), desired=None
         pkg = r["package"]
         entry, rating = catalog.find(pkg), r.get("uad_removal", "")
         if r.get("local_protect"):
-            if entry or rating in ("Recommended", "Advanced"):
-                protected.append({"package": pkg, "why": r["local_protect"]})
+            known = catalog.core.get(pkg.lower()) or entry or {}
+            if known or rating in ("Recommended", "Advanced"):
+                protected.append({"package": pkg, "name": known.get("name") or short_name(pkg), "does": known.get("does", ""), "why": r["local_protect"]})
             continue
-        if rating == "Unsafe" and not (entry and entry["origin"] == "user"):
-            protected.append({"package": pkg, "why": "rated Unsafe by UAD-ng"})
+        if rating == "Unsafe" and not entry and not is_own(r):
+            protected.append({"package": pkg, "name": short_name(pkg), "does": "", "why": "rated Unsafe by UAD-ng"})
             continue
         if r["state"] in present.OFF_STATES:
             if entry or rating or pkg in mine:
@@ -195,9 +225,14 @@ def candidates(rows, summary, catalog, overlay_allowed=(), busy=(), desired=None
         downloaded = r.get("downloaded_type") == "yes"
         preload = any(x in r.get("path", "") for x in catalog.data["preload_paths"])
         description = first_sentence(r.get("uad_description", ""))
-        it = {"package": pkg, "downloaded": downloaded, "source": "UAD-ng", "evidence": "rating", "does": description or "No description.", "level": 0}
-        if entry:
+        it = {"package": pkg, "downloaded": downloaded, "source": "UAD-ng", "evidence": "rating", "does": description or "No description.", "level": 0, "careful": "", "own": is_own(r)}
+        keyboard = gate(pkg) if gate else None
+        if keyboard is not None and not it["own"]:
+            it.update(name=entry["name"] if entry else short_name(pkg), group="K", action="disable", risk="use", evidence="unverified", source="docs/research/keyboards.md",
+                      does=entry["does"] if entry else "A keyboard that came with the device.", lose=entry["lose"] if entry else "This keyboard.")
+        elif entry:
             it.update({k: entry[k] for k in ("name", "group", "action", "level", "risk", "does", "lose", "evidence", "source")})
+            it["careful"] = entry.get("why", "") if entry.get("tier") == "careful" else ""
         elif catalog.is_feed(pkg):
             it.update(name=short_name(pkg), group="A1", action="disable", level=1 if not downloaded else 0, risk="safe", evidence="pattern", source="name pattern",
                       does=description or "Shows stories, news or ads on the lock screen.", lose="The feed. A normal wallpaper stays.")
@@ -205,7 +240,7 @@ def candidates(rows, summary, catalog, overlay_allowed=(), busy=(), desired=None
             if not rating:
                 continue
             it.update(name=short_name(pkg), group="Y", action="uninstall" if downloaded else "disable", risk="use", lose="This app. It is an app that many people use.")
-        elif rating in ("Recommended", "Advanced", "Expert"):
+        elif rating in ("Recommended", "Advanced", "Expert") and not it["own"]:
             ad = rating != "Expert" and bool(AD_TEXT.search(r.get("uad_description", "")))
             group = "A2" if ad else {"Recommended": "R", "Advanced": "V", "Expert": "E"}[rating]
             it.update(name=short_name(pkg), group=group, action="disable", risk="safe" if rating == "Recommended" else "use",
@@ -213,6 +248,8 @@ def candidates(rows, summary, catalog, overlay_allowed=(), busy=(), desired=None
         elif pkg in overlay_allowed and catalog.has_overlay_word(pkg):
             it.update(name=short_name(pkg), group="A3", action="restrict_overlay", risk="use", evidence="pattern", source="name pattern",
                       does="May show windows over other apps.", lose="Its floating windows.")
+        elif it["own"] and pkg not in busy:
+            it.update(name=short_name(pkg), group="Y", action="disable", risk="use", evidence="own", source="", does=description or "You installed this app.", lose="This app until you turn it on again.")
         elif downloaded and pkg in busy:
             it.update(name=short_name(pkg), group="C", action="bg_restrict", risk="use", evidence="pattern", source="CPU measurement",
                       does="It was busy in the background during the snapshot.", lose="Its notifications can be late.")
@@ -225,7 +262,10 @@ def candidates(rows, summary, catalog, overlay_allowed=(), busy=(), desired=None
                             "now": applied_line(dict(state, name="Now")) if state else "",
                             "lock": "research says to keep it" if note.get("keep") else unknown_lock(r)})
             continue
-        if downloaded and it["action"] in ("disable", "uninstall"):
+        if it["own"] and it["action"] in ("disable", "uninstall"):
+            it["action"], it["level"] = "disable", 0
+            it["lose"], it["note"] = "This app until you turn it on again.", "installed by you"
+        elif downloaded and it["action"] in ("disable", "uninstall"):
             # Uninstalling a downloaded app deletes it with its data, so it is never selected in advance.
             it["action"] = "disable" if it["group"] == "E" else "uninstall"
             it["risk"], it["level"] = "data", 0
@@ -237,9 +277,17 @@ def candidates(rows, summary, catalog, overlay_allowed=(), busy=(), desired=None
             continue
         if pkg in declined:
             it["level"], it["note"] = 0, "you restored it before"
+        it["needs"] = keyboard or ""
+        it["options"] = [x for x in options(r, it["group"], sdk, pkg.lower() in restrict_only, pkg.lower() in disable_only)]
+        if it["group"] == "K":
+            it["options"] = [x for x in it["options"] if x in ("disable", "uninstall")]
+        if it["needs"]:
+            it["level"] = 0
+        if it["action"] not in it["options"]:
+            it["options"].insert(0, it["action"])
         it["refuse"] = expected_refusal(sdk, brand, it["action"], pkg, not downloaded)
         items.append(it)
-    order = {g: i for i, g in enumerate(("A1", "A2", "A3", "A4", "R", "V", "E", "Y", "C"))}
+    order = {g: i for i, g in enumerate(("A1", "A2", "A3", "A4", "R", "V", "K", "E", "Y", "C"))}
     items.sort(key=lambda x: (order[x["group"]], -x["level"], x["package"]))
     count = {}
     for it in items:
@@ -324,12 +372,14 @@ def choose_unknown(found, wanted):
     return chosen
 
 
-def choose(found, level="none", code=None, add=(), skip=(), limit=(), turn_off=()):
-    """Selected ids, the refusal policy, and the actions for unknown apps. By level, page code and package names, after the skips."""
+def choose(found, level="none", code=None, add=(), skip=(), limit=(), turn_off=(), actions=None):
+    """Selected ids, the refusal policy, and the actions for unknown apps. By level, page code and package names, after the skips.
+    actions names another action for an app, as {id or package: "mute", "limit", "off" or "uninstall"}. It also selects the app."""
     items = {i["id"]: i for i in found["items"]}
     known = set(items) | {s[0] for s in found["settings"]} | {"O1"}
     chosen = {i["id"] for i in found["items"] if 0 < i["level"] <= LEVELS[level]}
     policy, wanted = None, {}
+    waiting = {k: i["needs"] for i in found["items"] if i["needs"] for k in (i["id"], i["package"])}
     if code:
         ids, policy, wanted = parse_code(code)
         wrong = [i for i in ids if i not in known]
@@ -338,16 +388,30 @@ def choose(found, level="none", code=None, add=(), skip=(), limit=(), turn_off=(
         chosen |= set(ids)
     by_package = {i["package"]: i["id"] for i in found["items"]}
     finished = {d["package"]: d for d in found["applied"]}
+    locked = {p["package"]: p["why"] for p in found["protected"]}
     for name in add:
+        if name in locked:
+            raise PlannerError("%s stays as it is. Reason: %s." % (name, locked[name].rstrip(".")))
         if name in finished:
             raise PlannerError("%s needs no change. Its state is already: %s." % (name, finished[name]["word"]))
         if name not in by_package and name not in known:
             raise PlannerError("%s is not in the review. A protected package cannot be added. For an unknown one use --limit or --turn-off." % name)
         chosen.add(by_package.get(name, name))
+    for name, verb in (actions or {}).items():
+        i = items.get(by_package.get(name, name))
+        action = SHORT_ACTIONS.get(verb, verb)
+        if not i or action not in i["options"]:
+            raise PlannerError("%s cannot get the action %r. %s" % (name, verb, "Possible: %s." % ", ".join(i["options"]) if i else "It is not in the review."))
+        i["action"] = action
+        i["refuse"] = ""
+        chosen.add(i["id"])
     for name in skip:
         if name not in by_package and name not in known:
             raise PlannerError("%s is not in the review." % name)
         chosen.discard(by_package.get(name, name))
+    for i in sorted(chosen):
+        if i in waiting:
+            raise PlannerError("%s cannot be changed yet. %s" % (items[i]["name"], waiting[i]))
     wanted.update({x: "limit" for x in limit})
     wanted.update({x: "off" for x in turn_off})
     return chosen, policy, choose_unknown(found, wanted)
@@ -447,7 +511,7 @@ def merge_user_catalog(old, entries, notes, updated):
 
 # ---------------------------------------------------------------- review page
 
-TITLES = {"A1": "Lock-screen feeds", "A2": "Ads and promotions", "A3": "Windows over other apps", "A4": "App stores (kept, but silent)", "R": "Recommended",
+TITLES = {"A1": "Lock-screen feeds", "A2": "Ads and promotions", "A3": "Windows over other apps", "A4": "App stores (kept, but silent)", "R": "Recommended", "K": "Keyboards",
           "V": "Features some people use", "E": "Experts only", "Y": "Apps you may use", "C": "Busy in the background", "U": "Unknown apps"}
 VERBS = {"uninstall": "Uninstall", "disable": "Turn off", "suspend": "Suspend", "mute": "Mute", "restrict_overlay": "No windows over other apps", "bg_restrict": "Limit in the background"}
 
@@ -461,13 +525,13 @@ def page_data(found, summary, catalog):
         def upper(text):
             return text[:1].upper() + text[1:]
         note = [VERBS[i["action"]], upper(EVIDENCE[i["evidence"]])] + ([upper(i["note"])] if i.get("note") else [])
-        return {"id": i["id"], "name": i["name"], "summary": i["does"], "does": i["does"], "lose": i["lose"], "affects": i["refuse"] or "Nothing known.",
+        return {"id": i["id"], "name": i["name"], "summary": i["does"], "does": i["does"], "lose": i["lose"], "affects": i["needs"] or i["careful"] or i["refuse"] or "Nothing known.",
                 "pkg": i["package"], "risk": i["risk"], "refuse": bool(i["refuse"]), "level": i["level"], "action": ". ".join(note)}
 
     def groups(names):
         return [{"title": TITLES[g], "items": [item(i) for i in found["items"] if i["group"] == g]} for g in names if any(i["group"] == g for i in found["items"])]
     sections = [
-        {"key": "remove", "code": "Remove", "title": "Apps", "refusePolicy": True, "groups": groups(("A1", "A2", "A4", "R", "V", "E", "Y")), "done": [applied_line(d) for d in found["applied"]]},
+        {"key": "remove", "code": "Remove", "title": "Apps", "refusePolicy": True, "groups": groups(("A1", "A2", "A4", "R", "V", "K", "E", "Y")), "done": [applied_line(d) for d in found["applied"]]},
         {"key": "restrict", "code": "Restrict", "title": "Limits", "note": "These apps stay and open normally.", "groups": groups(("A3", "C"))},
         {"key": "settings", "code": "Settings", "title": "Settings", "groups": [{"title": "", "items": [
             {"id": s[0], "name": s[3], "summary": s[5], "does": s[5], "lose": s[6], "affects": "Nothing known.", "pkg": s[2], "risk": "use", "level": 0} for s in found["settings"]]}]},

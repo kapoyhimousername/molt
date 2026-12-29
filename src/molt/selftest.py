@@ -830,10 +830,10 @@ def scenario_without_llm():
         check(rc == 2 and "one unknown system app per run" in o, "two unknown system apps cannot be turned off in one run")
         rc, o = env.run("plan", "--turn-off", "com.oplus.camera", "--no-open")
         check(rc == 2, "a protected package is not an unknown app")
-        rc, o = env.run("plan", "--turn-off", "com.unknown.oem.thing,com.unknown.mine", "--limit", "com.unknown.oem.sync", "--no-open")
+        rc, o = env.run("plan", "--turn-off", "com.unknown.oem.thing", "--limit", "com.unknown.oem.sync", "--no-open")
         plan = json.load(open(os.path.join(rd, "plan.json"), encoding="utf-8"))
         acts = {i["package"]: (i["action"], i["group"]) for i in plan["items"]}
-        check(rc == 0 and acts == {"com.unknown.oem.thing": ("disable", "U"), "com.unknown.mine": ("disable", "U"), "com.unknown.oem.sync": ("bg_restrict", "U")}, "an unknown app can be turned off or limited, and is never uninstalled")
+        check(rc == 0 and acts == {"com.unknown.oem.thing": ("disable", "U"), "com.unknown.oem.sync": ("bg_restrict", "U")}, "an unknown app can be turned off or limited, and is never uninstalled")
         bad = dict(plan, items=[dict(i, action="uninstall") for i in plan["items"]])
         bp = os.path.join(env.root, "bad.json")
         json.dump(bad, open(bp, "w", encoding="utf-8"))
@@ -860,7 +860,7 @@ def scenario_without_llm():
             {"package": "com.oplus.camera", "name": "Camera", "does": "Ads.", "lose": "Nothing.", "kind": "ads", "safe": "yes", "source": "https://example.com/c"}]) + "\n```\nDone.")
         rc, o = env.run("unknown", "--add-answer", answer)
         lib = json.load(open(os.path.join(env.root, "config", "catalog_user.json"), encoding="utf-8"))
-        check(rc == 0 and [e["match"] for e in lib["entries"]] == ["com.unknown.oem.thing"] and len(lib["notes"]) == 2 and "com.oplus.camera: not an unknown app" in o, "the answer is added, and it cannot name a protected package")
+        check(rc == 0 and [e["match"] for e in lib["entries"]] == ["com.unknown.oem.thing"] and len(lib["notes"]) == 1 and "com.oplus.camera: not an unknown app" in o, "the answer is added, and it cannot name a protected package")
         rc, o = env.run("plan", "--level", "recommended", "--no-open")
         acts = {i["package"] for i in json.load(open(os.path.join(rd, "plan.json"), encoding="utf-8"))["items"]}
         page = open(os.path.join(rd, "review.html"), encoding="utf-8").read()
@@ -873,11 +873,11 @@ def scenario_without_llm():
         os.remove(os.path.join(env.root, "config", "catalog_user.json"))
         # research from outside
         good = {"schema": "molt-catalog/1", "entries": [{"match": "com.unknown.oem.sync", "name": "Thing", "group": "R", "action": "disable", "level": 2, "risk": "safe", "does": "Test.", "lose": "Nothing.", "evidence": "proven-cn", "source": "test"},
-                                                        {"match": "com.oplus.camera", "name": "Camera", "group": "R", "action": "disable", "level": 0, "risk": "use", "does": "Test.", "lose": "Camera.", "evidence": "unverified", "source": "test"}]}
+                                                        {"match": "com.oplus.appplatform", "name": "Camera", "group": "R", "action": "disable", "level": 0, "risk": "use", "does": "Test.", "lose": "Camera.", "evidence": "unverified", "source": "test"}]}
         cp = os.path.join(env.root, "cat.json")
         json.dump(good, open(cp, "w", encoding="utf-8"))
         rc, o = env.run("catalog", "--add-file", cp)
-        check(rc == 0 and "Not added, because the protection rules cover it: com.oplus.camera" in o, "researched packages can be added, but not against the protection rules")
+        check(rc == 0 and "Not added, because the protection rules cover it: com.oplus.appplatform" in o, "researched packages can be added, but not against the protection rules")
         env.run("plan", "--level", "recommended", "--no-open")
         acts = [i["package"] for i in json.load(open(os.path.join(env.run_dir(did), "plan.json"), encoding="utf-8"))["items"]]
         check("com.unknown.oem.sync" in acts, "  ... and the next plan uses them")
@@ -987,8 +987,42 @@ def scenario_state_and_wifi():
         check(rc == 2 and "No paired device" in o, "connect explains why nothing was found")
         rc, o = env.run("connect", "192.168.1.24")
         check(rc == 2 and "address with a port" in o, "an address without a port is refused")
-        # log
+        # keyboards
         env.patch(lambda s: s.update(usb=True))
+        sogou, gboard = "com.sohu.inputmethod.sogouoem/.SogouIME", "com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME"
+        env.patch(lambda s: (s["packages"].update({"com.sohu.inputmethod.sogouoem": pkg("/system/app/Sogou/Sogou.apk", uid=10420)}), s.update(lock_on_boot=True, keyboards={sogou: {"boot": True, "on": True}, gboard: {"boot": True}}),
+                             s["settings"]["secure"].update(default_input_method=sogou)))
+        env.run("snapshot", "--profile", "A")
+        rc, o = env.run("plan", "--add", "com.sohu.inputmethod.sogouoem", "--no-open")
+        check(rc == 2 and "current keyboard" in o, "the keyboard in use cannot be turned off")
+        rc, o = env.run("keyboard", "--use", "com.google.android.inputmethod.latin")
+        check(rc == 0 and env.dev()["settings"]["secure"]["default_input_method"] == gboard, "Molt can choose the replacement")
+        env.run("snapshot", "--profile", "A")
+        rc, o = env.run("plan", "--add", "com.sohu.inputmethod.sogouoem", "--no-open")
+        check(rc == 2 and "Test Gboard on the lock screen first" in o, "  ... and asks for the test before the old keyboard can go")
+        rc, o = env.run("keyboard", "--test")
+        check(rc == 0 and "offers this keyboard on the lock screen" in o, "the test proves the keyboard before the unlock")
+        env.patch(lambda s: s.update(locked=False, lock_on_boot=False))
+        env.run("snapshot", "--profile", "A")
+        rc, o = env.run("plan", "--add", "com.sohu.inputmethod.sogouoem", "--no-open")
+        rc2, o2 = env.run("apply", "--execute")
+        check(rc == 0 and rc2 == 0 and env.dev()["packages"]["com.sohu.inputmethod.sogouoem"]["enabled"] == 3, "  ... then the preinstalled keyboard can be turned off")
+        env.run("finish", "--skip-wait")
+        env.patch(lambda s: s["packages"]["com.sohu.inputmethod.sogouoem"].update(enabled=1))
+        env.run("snapshot", "--profile", "A")
+        env.run("plan", "--add", "com.sohu.inputmethod.sogouoem", "--no-open")
+        env.patch(lambda s: s["settings"]["secure"].update(default_input_method=sogou))
+        rc, o = env.run("apply", "--execute")
+        check(env.dev()["packages"]["com.sohu.inputmethod.sogouoem"]["enabled"] == 1 and "BLOCKED" in o, "a keyboard that is in use again is blocked at the last moment")
+        # choice of the action
+        env.patch(lambda s: s["packages"].update({"com.example.mine": pkg("/data/app/~~x==/com.example.mine-x==/base.apk", system=False, uid=10430)}) or s["packages"]["com.heytap.browser"].update(enabled=1))
+        env.run("snapshot", "--profile", "A")
+        rc, o = env.run("plan", "--action", "com.example.mine=mute,com.heytap.browser=limit", "--no-open")
+        acts = {i["package"]: i["action"] for i in json.load(open(os.path.join(env.run_dir(did), "plan.json"), encoding="utf-8"))["items"]}
+        check(rc == 0 and acts == {"com.example.mine": "mute", "com.heytap.browser": "bg_restrict"}, "every app can get another action")
+        rc, o = env.run("plan", "--action", "com.heytap.market=off", "--no-open")
+        check(rc == 2, "  ... but an app store is only silenced or limited")
+        # log
         rc, o = env.run("-v", "doctor")
         log = open(os.path.join(env.root, "logs", "adb.log"), encoding="utf-8").read()
         lines = log.strip().split("\n")

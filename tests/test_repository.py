@@ -30,7 +30,7 @@ def test_old_name_is_gone_from_the_program():
 def test_rules():
     rules = core.load_rules(core.Workspace(str(ROOT / "build" / "none")))
     assert set(rules["allow_exact"]) == set(rules["allow_reasons"])
-    protect = core.Protector(rules, {"com.sohu.inputmethod.sogou.oem": "current keyboard"})
+    protect = core.Protector(rules, {"com.sohu.inputmethod.sogou.oem": "current keyboard"}, catalog=planner.Catalog(json.loads(Path(core.DATA_DIR, "catalog.json").read_text(encoding="utf-8"))))
     assert protect.reason("com.heytap.appplatform") and protect.reason("com.coloros.lockassistant")
     assert protect.reason("com.baidu.map.location") and not protect.reason("com.oplus.powermonitor")
     assert protect.reason("com.sohu.inputmethod.sogou.oem").startswith("protected role")
@@ -54,11 +54,14 @@ def test_upstream_keep_lists_are_protected():
 def test_catalog():
     data = json.loads(Path(core.DATA_DIR, "catalog.json").read_text(encoding="utf-8"))
     assert planner.check_catalog(data) == []
-    protect = core.Protector(core.load_rules(core.Workspace(str(ROOT / "build" / "none"))))
+    shipped = planner.Catalog(data)
+    protect = core.Protector(core.load_rules(core.Workspace(str(ROOT / "build" / "none"))), catalog=shipped)
     uad = json.loads(Path(core.DATA_DIR, "uad_lists.json").read_text(encoding="utf-8"))
     for e in data["entries"]:
         assert not protect.reason(e["match"].replace(".*", ".x")), e["match"]
-        assert uad.get(e["match"], {}).get("removal") != "Unsafe", e["match"]
+        assert uad.get(e["match"], {}).get("removal") != "Unsafe" or e.get("tier") == "careful", e["match"]
+    for p in shipped.core:
+        assert protect.reason(p) and p not in shipped.exact, p
 
 
 def test_code_of_the_review_page():
@@ -88,7 +91,7 @@ def test_planner_prompt_has_the_template():
 def test_real_tablet_properties():
     props = dict(l.split("=", 1) for l in (FIXTURES / "opd2404_coloros17_props.txt").read_text(encoding="utf-8").split("\n") if l)
     dev = core.Device(None, props)
-    assert dev.sdk == 37 and dev.skin == "ColorOS 17.0" and dev.label == "OnePlus 一加平板 Pro"
+    assert dev.sdk == 37 and dev.skin == "ColorOS 17.0" and dev.label == "OnePlus Pad Pro"
     assert any("ColorOS" in n for n in core.platform_notes(dev, True))
 
 

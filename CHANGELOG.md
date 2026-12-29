@@ -6,6 +6,10 @@
 
 - `plan` suggests changes with a built-in catalog, shows a review page and saves the choice. No LLM and no network is needed.
 - `unknown` lists unknown apps, copies a short research prompt and reads the answer. `plan --limit` and `plan --turn-off` act on them within fixed locks.
+- The catalog describes all 327 system apps of a OnePlus Pad Pro with ColorOS 17: name, purpose, what stops without it, and a tier.
+- Every app can get another action: silence, limit, turn off or uninstall (`plan --action`). Apps that the user installed can be changed too.
+- `keyboard` tests a replacement on the lock screen, so that the preinstalled keyboard can be turned off.
+- A fourth level, `thorough`.
 - `pair` and `connect` make every step work over Wi-Fi. After the restart Molt finds the new port of the same device.
 - `snapshot` reads what is off, limited or silent already, by Molt or by someone else. The review lists it, and it is not planned again.
 - `doctor` finishes the setup of a device and tests whether the ROM accepts limits. `snapshot`, `apply` and `reconcile` wait for it.
@@ -31,6 +35,9 @@
 
 ### Fixed
 
+- 34 apps were locked without a reason, and name patterns locked apps that the user had installed.
+- `com.oplus.appdetail` was part of the level "recommended". On ColorOS 17 app installation is reported to break without it. It is locked now.
+- The switch for limits on ColorOS 16 and 17 has its current name.
 - The name of a device no longer repeats the brand.
 - Standby buckets that ColorOS lifts at a restart are set again.
 - Packages that the newest upstream prompt keeps for safety are protected. Three lock-screen feeds are no longer blocked.

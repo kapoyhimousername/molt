@@ -41,6 +41,13 @@ Last update: 2026-12-30.
 | Q31 | The device tile shows the state of the connection | done in the mockup |
 | Q32 | Setup page. Nothing works before the setup of this device is finished | done in the core and the mockup, 2026-12-30 |
 | Q33 | Molt works without a cable | done in the core and the mockup, 2026-12-30. Tested with a simulated device only |
+| Q34 | Protection that lets the user do more, with the choice of silence, limit, turn off or uninstall per app | done in the core, 2026-12-30 |
+| Q35 | Replace the preinstalled keyboard completely, only with a working replacement | done in the core, 2026-12-30 (`keyboard`). Needs a device test |
+| Q36 | Fluid motion and liquid glass in the whole window, a loading screen, every window size and Snap layout, a log panel that the page makes room for | stage 3 |
+| Q37 | About shows "by Vince Retutal" | stage 3 |
+| Q38 | Setup with exact steps, links and checks, Wi-Fi as an optional part | stage 3 |
+| Q39 | Molt on the device itself, without a PC | stage 5 |
+| Q40 | A light test version for the real devices before the release | stage 6 |
 
 ## Phase 1: repository and core fixes
 
@@ -82,7 +89,7 @@ Each has a check in the self-test.
 | Id | Task | State |
 | --- | --- | --- |
 | D1 | OnePlus Pad Pro, ColorOS 17 (`OPD2404_17.0.0.101(CN01)`): owner check | done, 2026-12-30. The tablet is not managed. The old check matched `Device Owner Type: -1`. The output is a test |
-| D2 | First snapshot of the tablet. It is read-only | waiting |
+| D2 | First snapshot of the tablet, `OPD2404_17.0.0.101(CN01)` | done, 2026-12-30. `doctor` and `snapshot` work on Windows 11 with Python 3.15 and adb 37.0.3. Limits were refused, because "Disable system optimization" was off |
 | D3 | First snapshot of the X300 Ultra, OriginOS 7 | waiting |
 | D4 | Tests per ROM: uninstall, disable, suspend, app-ops, standby bucket, notification permission, each with undo | open |
 | D5 | `settings put` against `content insert` on OriginOS 7. Sources disagree | open |
@@ -98,7 +105,8 @@ Each has a check in the self-test.
 | C2 | Suggestions from the catalog, name patterns and UAD-ng, with levels | done |
 | C3 | Import of research, and a list of unknown packages for it | done. `unknown` writes a short prompt and reads the answer |
 | C4 | First catalog: 92 entries from the knowledge file and PROMPT.md | done. The entries have not been tested by this project |
-| C5 | More entries for OriginOS 7 and ColorOS 17 from the real snapshots | next, after D2 and D3 |
+| C5 | Entries for ColorOS 17 from the real snapshot | done, 2026-12-30. All 327 system apps researched, 340 entries and 67 core apps. Not tested on the tablet itself |
+| C7 | Entries for OriginOS 7 from the X300 Ultra, with `docs/research/brief.md` and `tools/merge_research.py` | after D3 |
 | C6 | ROM range and test date per entry | open |
 
 ## Phase 4: Windows app

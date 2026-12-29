@@ -1,12 +1,12 @@
 # Device pictures
 
-The window shows a picture of the connected device. The makers own these pictures, so the repository holds their addresses and the recipe, and no picture.
+The window shows a picture of the connected device. The owner decided on 2026-12-30 that the pictures are part of the repository, and that the repository stays private for that reason. The makers own these pictures. They are not under the GPL, and they must be removed, together with the history that holds them, before the repository becomes public.
 
 ## How Molt gets a picture (task G8)
 
 1. The model code selects the entry in `src/molt/data/device_pictures.json`. Only the exact code counts. The codes there belong to the Chinese versions.
-2. Molt downloads the picture from the maker once, cuts it out and keeps it in the user folder.
-3. Without a network or an entry, Molt shows one of two own drawings, `fallback-phone.webp` or `fallback-tablet.webp` in `src/molt/data/pictures`. Their sources are the SVG files in `tools/device_pictures`.
+2. The entry names the file in `src/molt/data/pictures`, the color of the device and the color of the light behind it.
+3. Without an entry, Molt shows one of two own drawings, `fallback-phone.webp` or `fallback-tablet.webp` in `src/molt/data/pictures`. Their sources are the SVG files in `tools/device_pictures`.
 4. The user can choose the color. ADB does not report it reliably.
 
 ## Phone or tablet

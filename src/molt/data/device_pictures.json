@@ -1,19 +1,146 @@
 {
  "schema": "molt-pictures/1",
  "updated": "2026-12-30",
- "note": "Addresses of the makers' pictures. The makers own them, so Molt keeps no copy in the repository. See docs/device-pictures.md.",
+ "note": "The makers own these pictures. They are not under the GPL. The repository stays private because of them, see docs/device-pictures.md.",
  "devices": [
-  {"name": "OnePlus Pad Pro", "models": ["OPD2404"], "form": "tablet", "rom": "China", "colors": [
-   {"name": "Khaki green", "local": "卡其绿", "url": "https://img14.360buyimg.com/pop/jfs/t1/207627/39/41969/37865/6673dad3Fa981342b/cc829a69c1d7335b.png"},
-   {"name": "Space grey", "url": "https://oasis.opstatics.com/content/dam/oasis/page/2024/global/product/rainbow/specgrey.png"}]},
-  {"name": "vivo X300 Ultra", "models": ["V2547A"], "form": "phone", "rom": "China", "colors": [
-   {"name": "Green", "url": "https://cn-exstatic-vivofs.iqoo.com/Br81IMbjh1IEtVmx/product/1782820279212/images/pc/color1.png"},
-   {"name": "Black", "url": "https://cn-exstatic-vivofs.iqoo.com/Br81IMbjh1IEtVmx/product/1782820279212/images/pc/color2.png"},
-   {"name": "White", "url": "https://cn-exstatic-vivofs.iqoo.com/Br81IMbjh1IEtVmx/product/1782820279212/images/pc/color3.png"}]},
-  {"name": "Xiaomi 14", "models": ["23127PN0CC"], "form": "phone", "rom": "China", "colors": [
-   {"name": "Black", "url": "https://img14.360buyimg.com/pop/jfs/t1/237972/24/2259/20287/654c6f43F1053f88d/950c048beba81ed2.jpg"}]},
-  {"name": "Redmi K70 Pro", "models": ["23117RK66C"], "form": "phone", "rom": "China", "colors": [
-   {"name": "Black", "local": "墨羽", "url": "https://img14.360buyimg.com/pop/jfs/t1/236715/13/5210/52194/6567ef9aFe0ac53c5/2e796d72151b3362.jpg"}]}
+  {
+   "name": "OnePlus Pad Pro",
+   "models": [
+    "OPD2404"
+   ],
+   "form": "tablet",
+   "rom": "China",
+   "colors": [
+    {
+     "name": "Khaki green",
+     "local": "卡其绿",
+     "url": "https://img14.360buyimg.com/pop/jfs/t1/207627/39/41969/37865/6673dad3Fa981342b/cc829a69c1d7335b.png",
+     "file": "pictures/oneplus-pad-pro-green.webp",
+     "swatch": "#8FAE8B",
+     "light": "#79A878"
+    },
+    {
+     "name": "Space grey",
+     "url": "https://oasis.opstatics.com/content/dam/oasis/page/2024/global/product/rainbow/specgrey.png",
+     "file": "pictures/oneplus-pad-pro-grey.webp",
+     "swatch": "#8D9296",
+     "light": "#5F87A8"
+    }
+   ]
+  },
+  {
+   "name": "vivo X300 Ultra",
+   "models": [
+    "V2547A"
+   ],
+   "form": "phone",
+   "rom": "China",
+   "colors": [
+    {
+     "name": "Green",
+     "url": "https://cn-exstatic-vivofs.iqoo.com/Br81IMbjh1IEtVmx/product/1782820279212/images/pc/color1.png",
+     "file": "pictures/vivo-x300-ultra-green.webp",
+     "swatch": "#CDD8B7",
+     "light": "#9BAF72"
+    },
+    {
+     "name": "Black",
+     "url": "https://cn-exstatic-vivofs.iqoo.com/Br81IMbjh1IEtVmx/product/1782820279212/images/pc/color2.png",
+     "file": "pictures/vivo-x300-ultra-black.webp",
+     "swatch": "#2E3032",
+     "light": "#6A7385"
+    },
+    {
+     "name": "White",
+     "url": "https://cn-exstatic-vivofs.iqoo.com/Br81IMbjh1IEtVmx/product/1782820279212/images/pc/color3.png",
+     "file": "pictures/vivo-x300-ultra-white.webp",
+     "swatch": "#F1F1EF",
+     "light": "#8E9CB4"
+    }
+   ]
+  },
+  {
+   "name": "Xiaomi 14",
+   "models": [
+    "23127PN0CC"
+   ],
+   "form": "phone",
+   "rom": "China",
+   "colors": [
+    {
+     "name": "Black",
+     "url": "https://img14.360buyimg.com/pop/jfs/t1/237972/24/2259/20287/654c6f43F1053f88d/950c048beba81ed2.jpg",
+     "file": "pictures/xiaomi-14-black.webp",
+     "swatch": "#2E3032",
+     "light": "#7C82A6"
+    }
+   ]
+  },
+  {
+   "name": "Redmi K70 Pro",
+   "models": [
+    "23117RK66C"
+   ],
+   "form": "phone",
+   "rom": "China",
+   "colors": [
+    {
+     "name": "Black",
+     "local": "墨羽",
+     "url": "https://img14.360buyimg.com/pop/jfs/t1/236715/13/5210/52194/6567ef9aFe0ac53c5/2e796d72151b3362.jpg",
+     "file": "pictures/redmi-k70-pro-black.webp",
+     "swatch": "#2E3032",
+     "light": "#5E93B8"
+    }
+   ]
+  },
+  {
+   "name": "vivo X100s Pro",
+   "models": [],
+   "form": "phone",
+   "rom": "China",
+   "colors": [
+    {
+     "name": "Titanium",
+     "url": "https://wwwstatic.vivo.com.cn/vivoportal/files/resource/product/1736854732621/images/pc/color1.png",
+     "file": "pictures/vivo-x100s-pro-titanium.webp",
+     "swatch": "#B5AFA6",
+     "light": "#B08E6E"
+    },
+    {
+     "name": "Black",
+     "url": "https://wwwstatic.vivo.com.cn/vivoportal/files/resource/product/1736854732621/images/pc/color2.png",
+     "file": "pictures/vivo-x100s-pro-black.webp",
+     "swatch": "#2B2E36",
+     "light": "#6A7385"
+    },
+    {
+     "name": "White",
+     "url": "https://wwwstatic.vivo.com.cn/vivoportal/files/resource/product/1736854732621/images/pc/color3.png",
+     "file": "pictures/vivo-x100s-pro-white.webp",
+     "swatch": "#F1F1EF",
+     "light": "#8E9CB4"
+    }
+   ]
+  },
+  {
+   "name": "Xiaomi 13",
+   "models": [],
+   "form": "phone",
+   "rom": "China",
+   "colors": [
+    {
+     "name": "Green",
+     "url": "https://www.mi.com/xiaomi-13",
+     "file": "pictures/xiaomi-13-green.webp",
+     "swatch": "#B9CDB9",
+     "light": "#79A88C"
+    }
+   ]
+  }
  ],
- "fallback": {"phone": "pictures/fallback-phone.webp", "tablet": "pictures/fallback-tablet.webp"}
+ "fallback": {
+  "phone": "pictures/fallback-phone.webp",
+  "tablet": "pictures/fallback-tablet.webp"
+ }
 }

@@ -15,7 +15,10 @@ These steps describe the command line of 2.0.0.dev0. The commands are for Window
    - vivo: Settings > System management (系统管理) > About phone (关于手机), then tap Software version (软件版本号) 7 times. Developer options then appear under System management.
    - OPPO and OnePlus: Settings > About device (关于本机) > Version information (版本信息), then tap Version number (版本号) 7 times and type the lock-screen password. Developer options then appear under Other settings (其他设置) or System settings (系统设置).
 3. Open Developer options (开发者选项) and turn USB debugging (USB 调试) on.
-4. On ColorOS, also turn on "Disable permission monitoring" (禁止权限监控). ColorOS 17 calls it 禁用系统优化. App-op changes can fail without it.
+4. On ColorOS, silencing and limiting apps need one more switch at the bottom of Developer options. Turning apps off works without it.
+   - ColorOS 15 and older: **Disable permission monitoring** (禁止权限监控).
+   - ColorOS 16 and 17: **Disable system optimization** (禁用系统优化). Confirm with **Turn on anyway**. The Chinese menus hide this switch. If the device is set to Chinese, change its language to English, turn the switch on, and change the language back. The switch stays on.
+   - Turn it off again when Molt is done. The changes stay. While it is on, some pages of Settings show the plain look of Android.
 5. Connect a data cable, choose File transfer, unlock the device and tap Allow.
 
 ### Wi-Fi in place of the cable
@@ -57,9 +60,24 @@ Run `py -3 molt-cli.py doctor` once for every device. A good result starts its l
 | Selection | Contains |
 | --- | --- |
 | `minimal` | Lock-screen feeds, ad services and silent app stores |
-| `recommended` | The same, and leftovers that are rated safe |
+| `recommended` | The same, and telemetry, test tools and leftovers that others turned off without trouble |
+| `thorough` | The same, and features that most people do not miss, such as Kids Space or the compass |
 
 Neither selects a downloaded app, because an uninstall deletes its data. `--add` and `--skip` take ids or package names. No LLM is part of these steps. [improving-the-catalog.md](improving-the-catalog.md) describes optional research.
+
+### Another action for one app
+
+`plan --action com.example.app=mute` chooses another action: `mute`, `limit`, `off` or `uninstall`. Several pairs are separated by commas. The review lists what is possible for each app. An app with a warning is never part of a ready selection.
+
+### Replace the preinstalled keyboard
+
+1. Install Gboard or SwiftKey on the device and open it once.
+2. Run `keyboard`. It lists the keyboards and says whether they start before the first unlock.
+3. Run `keyboard --use com.google.android.inputmethod.latin` for Gboard, or `com.touchtype.swiftkey` for SwiftKey.
+4. Run `keyboard --test` with the cable connected. The device restarts once. Leave it locked until Molt says so, then unlock it and check that letters, digits and symbols work.
+5. The preinstalled keyboard can now be selected in `plan`. Before a system update, or with another keyboard, the test is needed again.
+
+If no keyboard appears on the lock screen, connect a USB keyboard with an adapter, or run `restore --package <old keyboard>` over the cable. The research is in [research/keyboards.md](research/keyboards.md).
 
 ## 5. Turn Developer options off
 

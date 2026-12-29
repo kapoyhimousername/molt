@@ -32,7 +32,7 @@ import time
 import urllib.error
 import urllib.request
 
-from . import __version__, adbtools, link, owners, planner, present
+from . import __version__, adbtools, keyboards, link, owners, planner, present
 
 TOOL_VERSION = __version__
 PACKAGE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -691,8 +691,20 @@ def parse_component_list(text):
 # Protection rules
 # ----------------------------------------------------------------------------
 
+def keyboard_table():
+    return read_json(os.path.join(DATA_DIR, "keyboards.json"))
+
+
 class Protector(object):
-    def __init__(self, rules, role_packages=None, device_overrides=None):
+    """Says why a package must not be touched. Three sources, strongest first: the current roles and the user's own list,
+    the names in the rules and the core apps of the catalog, and name patterns.
+
+    Name patterns are a guess for packages that nobody looked at. They do not count for released packages, which the
+    shipped catalog describes, and not for apps that the user installed."""
+
+    def __init__(self, rules, role_packages=None, device_overrides=None, catalog=None):
+        self.core = {k: v["why"] for k, v in (catalog.core if catalog else {}).items()}
+        self.released = (set(catalog.released) if catalog else set()) | {k["package"].lower() for k in keyboard_table()["keyboards"] if k["safe_to_turn_off"] != "no"}
         self.exact = set(p.lower() for p in rules.get("exact", []))
         self.prefixes = [p.lower() for p in rules.get("prefixes", [])]
         self.tokens = [t.lower() for t in rules.get("name_part_tokens", [])]
@@ -707,16 +719,20 @@ class Protector(object):
             self.roles[pkg.lower()] = why
         self.overrides = set(p.lower() for p in (device_overrides or []))
 
-    def reason(self, pkg):
+    def reason(self, pkg, own=False):
         p = pkg.lower()
         if p in self.roles:
             return "protected role: " + self.roles[p]
         if p in self.overrides:
             return "your per-device keep list (protected_overrides)"
+        if p in self.core:
+            return self.core[p]
         if p in self.allow:
             return ""
         if p in self.exact:
             return "hard denylist (exact name)"
+        if own or p in self.released:
+            return ""
         for pre in self.prefixes:
             if p.startswith(pre):
                 return "hard denylist (prefix %s)" % pre
@@ -856,9 +872,13 @@ class Device(object):
     @property
     def label(self):
         p = self.props
+        known = present.picture_for(read_json(os.path.join(DATA_DIR, "device_pictures.json")), self.model, "phone")["name"]
+        if known:
+            return known
         name = p.get("ro.vendor.oplus.market.name") or p.get("ro.product.marketname") or p.get("ro.product.vendor.marketname") or ""
         name = name or self.model
-        return name if name.lower().startswith(self.brand.lower()) else ("%s %s" % (self.brand, name)).strip()
+        # Chinese versions report names such as "一加平板 Pro", which hold the brand already.
+        return name if name.lower().startswith(self.brand.lower()) or re.match("[\u4e00-\u9fff]", name) else ("%s %s" % (self.brand, name)).strip()
 
 
 def platform_notes(dev, play_installed):
@@ -873,7 +893,7 @@ def platform_notes(dev, play_installed):
     elif vivo:
         n.append("vivo OriginOS 6 and older: many vivo system apps refuse uninstall (DELETE_FAILED_USER_RESTRICTED) and some refuse disable ('no root permission'); background restriction worked on all such apps in upstream tests.")
     if oplus:
-        n.append("ColorOS: Developer options > 'Disable permission monitoring' must be ON. ColorOS 16 China builds were reported to refuse app-op writes from ADB (MANAGE_APP_OPS_MODES), to silently refuse disable for protected HeyTap packages ('new state: enabled'), "
+        n.append("ColorOS: the developer option 'Disable permission monitoring', called 'Disable system optimization' since ColorOS 16, must be ON for limits and for silencing. ColorOS 16 China builds were reported to refuse app-op writes from ADB (MANAGE_APP_OPS_MODES), to silently refuse disable for protected HeyTap packages ('new state: enabled'), "
                  "and to accept 'pm suspend' but sometimes reset it at restart (finish and reconcile re-check and re-apply it).")
     if dev.sdk >= 37 and not vivo:
         n.append("Android 17: preinstalled system apps usually refuse 'pm uninstall --user 0' without root; 'pm disable-user' usually still works.")
@@ -971,7 +991,6 @@ def collect_roles(adb, sdk):
                 roles.setdefault(p, why)
     add([parse_resolve(adb.shell("cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME"))], "home screen")
     add(parse_component_list(adb.shell("settings get secure default_input_method")), "current keyboard")
-    add(parse_component_list(adb.shell("settings get secure enabled_input_methods")), "enabled keyboard")
     if sdk >= 29:
         for role in ("DIALER", "SMS", "BROWSER", "ASSISTANT", "HOME", "CALL_SCREENING", "EMERGENCY"):
             out = adb.shell("cmd role get-role-holders android.app.role." + role)
@@ -1218,7 +1237,7 @@ def cmd_snapshot(ws, args):
             }
     summ = summarize_measurements(meas, "before")
     rules = load_rules(ws)
-    prot = Protector(rules, roles, desired.get("protected_overrides"))
+    prot = Protector(rules, roles, desired.get("protected_overrides"), load_catalog(ws))
     uad = Uad(uad_path(ws))
     shutil.copy2(uad_path(ws), os.path.join(snap, "uad_lists.json"))
     mem = parse_meminfo(meas["meminfo_before.txt"])
@@ -1243,7 +1262,7 @@ def cmd_snapshot(ws, args):
             "shared_user": f.get("shared_user", ""),
             "chain3_blockable": ("yes" if (f.get("uid") or 0) >= 10000 and not f.get("shared_user") else "no"),
             "persistent": "yes" if "PERSISTENT" in f.get("flags", "").split() else "",
-            "local_protect": prot.reason(pkg),
+            "local_protect": prot.reason(pkg, planner.is_own({"downloaded_type": "yes" if dl else "", "system": "yes" if pkg in systemset else "", "path": path, "package": pkg})),
             "uad_list": e.get("list", ""),
             "uad_removal": e.get("removal", ""),
             "uad_description": re.sub(r"\s+", " ", e.get("description", ""))[:400],
@@ -1280,7 +1299,8 @@ def cmd_snapshot(ws, args):
     found, _summary, _catalog = find_candidates(ws, run_dir, {"device_id": did})
     mine = {p for p, d in (desired.get("packages") or {}).items() if d.get("desired_action") not in (None, "keep")}
     ask = {i["package"] for i in found["items"]} | (mine & installed - disabled)
-    write_json(os.path.join(snap, "present.json"), {"packages": read_present(adb, dev, ask, facts), "settings": read_present_settings(adb)})
+    write_json(os.path.join(snap, "present.json"), {"packages": read_present(adb, dev, ask, facts), "settings": read_present_settings(adb),
+                                                    "keyboards": keyboards.read(adb.shell, keyboard_table())})
     drift = None
     if desired:
         drift = compute_drift(ws, did, adb, dev, desired, lists=lists, current_profile=profile)
@@ -1462,8 +1482,8 @@ def validate_plan(plan, run, summary, packages_csv_rows, protector):
         seen_pkgs.add(pkg)
         if act not in ALLOWED_ACTIONS:
             errors.append("%s: action must be one of %s." % (tag, ", ".join(ALLOWED_ACTIONS)))
-        if not re.match(r"^(A[1-4]|R|V|E|C|B|X|U)$", grp):
-            errors.append("%s: group must be A1, A2, A3, A4, R (Recommended), V (Advanced), E (Expert), C (background), X (extra round) or U (unknown)." % tag)
+        if not re.match(r"^(A[1-4]|R|V|E|C|B|X|U|K)$", grp):
+            errors.append("%s: group must be A1, A2, A3, A4, R (Recommended), V (Advanced), E (Expert), C (background), X (extra round), U (unknown) or K (keyboard)." % tag)
         if grp == "E" and act not in ("disable", "suspend", "bg_restrict", "keep"):
             errors.append("%s: Expert items may only be disabled, suspended or background-restricted, never uninstalled." % tag)
         if grp == "A4" and not play and act in ("uninstall", "disable", "suspend"):
@@ -1492,7 +1512,7 @@ def validate_plan(plan, run, summary, packages_csv_rows, protector):
                 unknown_off += 1
         if r["state"] == "removed_for_user0" and act != "keep":
             warnings.append("%s: already removed for user 0; it will be skipped." % tag)
-        why = protector.reason(pkg)
+        why = protector.reason(pkg, planner.is_own(r))
         if why and act != "keep":
             errors.append("%s: REFUSED by local protection rules (%s)." % (tag, why))
     if unknown_off > planner.UNKNOWN_OFF_PER_RUN:
@@ -1521,7 +1541,7 @@ def run_protector(ws, run_dir, did):
     summary = read_json(os.path.join(run_dir, "snapshot", "device_summary.json"))
     desired = read_json(os.path.join(ws.device_dir(did), "desired_state.json"), default={})
     rules = load_rules(ws)
-    return Protector(rules, summary.get("protected_roles", {}), desired.get("protected_overrides")), summary
+    return Protector(rules, summary.get("protected_roles", {}), desired.get("protected_overrides"), load_catalog(ws)), summary
 
 
 def get_clipboard_text():
@@ -1618,7 +1638,11 @@ def find_candidates(ws, run_dir, run):
     desired = read_json(os.path.join(ws.device_dir(run["device_id"]), "desired_state.json"), default={})
     now = read_json(os.path.join(snap, "present.json"), default={})
     mine = {p: d for p, d in (desired.get("packages") or {}).items() if not rolled_back_run(ws, run["device_id"], d)}
-    found = planner.candidates(rows, summary, catalog, overlay, busy, desired, now, mine)
+    info = (ws.settings().get("devices") or {}).get(run["device_id"]) or {}
+
+    def gate(pkg):
+        return keyboards.lock_reason(pkg, now.get("keyboards"), valid_proof(info, summary["build"]), keyboard_table())
+    found = planner.candidates(rows, summary, catalog, overlay, busy, desired, now, mine, load_rules(ws), gate)
     # A package that a staying app needs is not selected in advance. Apply checks this again.
     uad = Uad(os.path.join(snap, "uad_lists.json"))
     running = [r["package"] for r in rows if r["state"] == "enabled"]
@@ -1628,6 +1652,12 @@ def find_candidates(ws, run_dir, run):
         if i["package"].lower() in blocked:
             i["level"], i["note"] = 0, "another app needs it"
     return found, summary, catalog
+
+
+def valid_proof(info, build):
+    """The passed lock screen test of a keyboard. A system update can change the lock screen, so it ends the proof."""
+    proof = info.get("keyboard_proof")
+    return proof if proof and proof.get("build") == build else None
 
 
 def cmd_plan(ws, args):
@@ -1651,7 +1681,7 @@ def cmd_plan(ws, args):
     write_json(os.path.join(run_dir, "unknown_packages.json"), {"device": {k: summary.get(k) for k in ("brand", "model", "skin", "android", "sdk", "build")}, "packages": found["unknown"]})
     say("Review page: " + page)
     level = args.level or "none"
-    if not (args.level or args.code or args.add or args.limit or args.turn_off):
+    if not (args.level or args.code or args.add or args.limit or args.turn_off or args.action):
         if IS_WINDOWS and not ws.settings().get("fast_mode") and not args.no_open:
             try:
                 os.startfile(page)
@@ -1659,19 +1689,25 @@ def cmd_plan(ws, args):
                 pass
         say("Nothing is selected yet. Tick the apps on the page and press Copy choices, then run:")
         say('  %s plan --code "<the copied text>"' % CMD)
-        say("Or take a ready selection: %s plan --level minimal   (or recommended)" % CMD)
+        say("Or take a ready selection: %s plan --level minimal   (or recommended, thorough)" % CMD)
         if found["unknown"]:
             say("To look at the unknown apps: %s unknown" % CMD)
         return 0
 
     def names(text):
         return [x.strip() for x in (text or "").split(",") if x.strip()]
-    chosen, policy, unknown = planner.choose(found, level, args.code, names(args.add), names(args.skip), names(args.limit), names(args.turn_off))
+    actions = {}
+    for pair in names(args.action):
+        if "=" not in pair:
+            raise ToolError("--action needs pairs such as com.example.app=mute.")
+        key, verb = pair.split("=", 1)
+        actions[key.strip()] = verb.strip()
+    chosen, policy, unknown = planner.choose(found, level, args.code, names(args.add), names(args.skip), names(args.limit), names(args.turn_off), actions)
     policy = args.if_refused or policy or "restrict"
     plan = planner.build_plan(found, chosen, summary, PLAN_SCHEMA, policy, "level %s; code %s; add %s; skip %s; limit %s; turn off %s" % (
         level, args.code or "-", args.add or "-", args.skip or "-", args.limit or "-", args.turn_off or "-"), unknown)
     if not plan["items"] and not plan["settings"] and not plan["optimize"]["bg_dexopt"]:
-        if args.level and args.level != "none" and found["applied"] and not (args.code or args.add or args.limit or args.turn_off):
+        if args.level and args.level != "none" and found["applied"] and not (args.code or args.add or args.limit or args.turn_off or args.action):
             say("Nothing to change: everything in this selection is in place already (%d). %s lists it." % (len(found["applied"]), os.path.join(run_dir, "review.md")))
             return 0
         raise ToolError("Nothing is selected. No plan was saved.")
@@ -1696,7 +1732,7 @@ def cmd_catalog(ws, args):
             say("  ERROR: " + x)
         raise ToolError("The file was not added (%d problems)." % len(problems))
     rules = load_rules(ws)
-    guard = Protector(rules)
+    guard = Protector(rules, catalog=load_catalog(ws))
     refused = [e["match"] for e in new["entries"] if guard.reason(e["match"].replace(".*", ".x"))]
     old = read_json(dest, default={"schema": planner.SCHEMA, "entries": []})
     merged = {e["match"]: e for e in old["entries"]}
@@ -2141,6 +2177,15 @@ class Applier(object):
             return "done"
         return "failed"
 
+    def keyboard_gate(self, it):
+        """The keyboards can change between the snapshot and now, so they are read again."""
+        if it["action"] == "keep":
+            return ""
+        if not hasattr(self, "_keyboards"):
+            self._keyboards = keyboards.read(self.adb.shell, keyboard_table())
+        info = (self.settings.get("devices") or {}).get(self.did) or {}
+        return keyboards.lock_reason(it["package"], self._keyboards, valid_proof(info, self.dev.build), keyboard_table()) or ""
+
     def forecast(self, it):
         """What this ROM is expected to do, from its version and from refusals recorded on this device. Dry run only."""
         pkg, act = it["package"], it["action"]
@@ -2285,18 +2330,24 @@ class Applier(object):
             prot.roles.setdefault(a.lower(), "device admin")
         installed = set(parse_pm_list(list_packages(self.adb)))
         removal = [i["package"] for i in items if i["action"] in ("uninstall", "disable", "suspend")
-                   and not prot.reason(i["package"]) and i["package"].lower() not in prot.restrict_only]
+                   and not prot.reason(i["package"], planner.is_own(self.rows.get(i["package"], {}))) and i["package"].lower() not in prot.restrict_only]
         uad = Uad(os.path.join(self.run_dir, "snapshot", "uad_lists.json"))
         # An app that is already off cannot need another app, so it does not keep one alive.
         running = installed - set(parse_pm_list(list_packages(self.adb, "-d")))
         dep_blocked = dependency_blocks(removal, running | set(removal), uad)
         for it in items:
-            why = prot.reason(it["package"])
+            why = prot.reason(it["package"], planner.is_own(self.rows.get(it["package"], {})))
             if why and it["action"] != "keep":
                 rec = {"id": it["id"], "package": it["package"], "group": it["group"], "name": it.get("name", ""),
                        "requested_action": it["action"], "final_action": "none", "status": "blocked_protected",
                        "notes": [why], "steps": [], "prior": {}, "network_block": False}
                 self.results.append(rec)
+                say("  [%s] %s -> BLOCKED (%s)" % (it["id"], it["package"], why))
+                continue
+            why = self.keyboard_gate(it)
+            if why:
+                self.results.append({"id": it["id"], "package": it["package"], "group": it["group"], "name": it.get("name", ""), "requested_action": it["action"],
+                                     "final_action": "none", "status": "blocked_protected", "notes": [why], "steps": [], "prior": {}, "network_block": False})
                 say("  [%s] %s -> BLOCKED (%s)" % (it["id"], it["package"], why))
                 continue
             if it["package"].lower() in prot.restrict_only and it["action"] in ("uninstall", "disable", "suspend"):
@@ -3184,6 +3235,23 @@ def cmd_init(ws, args):
     return 0
 
 
+def limits_help(dev):
+    """How to make this ROM accept limits. The names of the switch follow the version and the language of the device."""
+    p = dev.props
+    if not (p.get("ro.build.version.oplusrom.display") or p.get("ro.build.version.oplusrom")):
+        return ["Developer options of this ROM may hold a switch for it. On Xiaomi it is 'USB debugging (Security settings)'."]
+    major = re.match(r"\D*(\d+)", p.get("ro.build.version.oplusrom.display") or p.get("ro.build.version.oplusrom"))
+    if major and int(major.group(1)) < 16:
+        return ["On the device, search for Developer options in Settings and open it. Scroll to the bottom and turn on 'Disable permission monitoring' (禁止权限监控).", "Then run doctor again."]
+    lines = ["1. On the device, search for Developer options in Settings, open it and scroll to the bottom.",
+             "2. Turn on 'Disable system optimization' and confirm with 'Turn on anyway'.",
+             "3. Run doctor again. When Molt is done, turn the switch off. The changes stay.",
+             "While the switch is on, some Settings pages show Android's plain look."]
+    if not (p.get("persist.sys.locale") or p.get("ro.product.locale") or "").lower().startswith("en"):
+        lines.insert(1, "   The switch is hidden in the Chinese menus. Change the language to English first (设置, 系统与更新, 语言), and back to Chinese afterwards. The switch stays on.")
+    return lines
+
+
 def cmd_doctor(ws, args):
     if cmd_init(ws, args):
         return 1
@@ -3201,8 +3269,10 @@ def cmd_doctor(ws, args):
         say("              " + link.wireless_note(dev.sdk))
     limits = probe_appops(adb)
     say("  limits    : %s" % {"accepted": "accepted", "unknown": "not known, this device does not show them",
-                               "refused": "REFUSED. On ColorOS, switch on 'Disable permission monitoring' (禁止权限监控) in Developer options, then run doctor again. "
-                                          "Molt can still turn apps off."}[limits])
+                               "refused": "REFUSED. Molt can turn apps off, but it cannot silence or limit them yet."}[limits])
+    if limits == "refused":
+        for line in limits_help(dev):
+            say("              " + line)
     vend = "com.android.vending" in parse_pm_list(adb.shell("pm list packages --user 0 com.android.vending"))
     say("  Play Store: %s" % ("installed" if vend else "NOT installed (stores will only be muted)"))
     shz = adb.shell("pidof shizuku_server").strip() if dev.sdk >= 23 else ""
@@ -3244,6 +3314,59 @@ def cmd_connect(ws, args):
     say("Connected to %s (%s) by %s." % (dev.label, did, "Wi-Fi" if adb.wireless else "cable, which is preferred while it is plugged in"))
     if adb.wireless:
         say(link.wireless_note(dev.sdk))
+    return 0
+
+
+def cmd_keyboard(ws, args):
+    """Show the keyboards, choose one, or prove with one restart that it works on the lock screen."""
+    settings, adb, dev, did = new_context(ws, args.device_id)
+    table = keyboard_table()
+    state = keyboards.read(adb.shell, table)
+    info = settings["devices"][did]
+    if args.use:
+        fit = [k for k in keyboards.replacements(state) if k["package"].lower() == args.use.lower()]
+        if not fit:
+            raise ToolError("%s is not an installed replacement. Install Gboard or SwiftKey first." % args.use)
+        if not fit[0]["direct_boot"]:
+            raise ToolError("%s cannot start before the first unlock after a restart, so it cannot replace the preinstalled keyboard." % fit[0]["name"])
+        adb.shell("ime enable --user 0 " + fit[0]["component"])
+        adb.shell("ime set --user 0 " + fit[0]["component"])
+        state = keyboards.read(adb.shell, table)
+        if state["selected"] != fit[0]["component"]:
+            raise ToolError("The device kept its old keyboard. Choose %s in Settings, under Keyboard." % fit[0]["name"])
+        say("%s is the keyboard now." % fit[0]["name"])
+    if args.test:
+        step, text = keyboards.next_step(state)
+        if step != "test":
+            raise ToolError(text)
+        if adb.wireless:
+            raise ToolError("This test needs the cable, because Wi-Fi starts only after the unlock.")
+        if state["lock"] in ("", "NONE"):
+            raise ToolError("Set a screen lock first. Without one, the device unlocks itself and the test proves nothing.")
+        say("The device restarts now. Do NOT unlock it until Molt says so. The old keyboard stays, so you cannot be locked out.")
+        old = read_boot_id(adb)
+        adb.run(["reboot"], timeout=60)
+        adb.sleep(10)
+        wait_for_boot(adb, old)
+        adb.sleep(15)
+        ok, text = keyboards.check_locked(state, adb.shell("ime list -s"), adb.shell("am get-started-user-state 0"), state["selected"])
+        if ok:
+            pkg = keyboards.package(state["selected"])
+            info["keyboard_proof"] = {"component": state["selected"], "build": dev.build, "tested_at": now_iso(),
+                                      "version": (re.search(r"versionName=(\S+)", adb.shell("dumpsys package " + pkg)) or ["", ""])[1]}
+            ws.save_settings(settings)
+        elif ok is False:
+            info.pop("keyboard_proof", None)
+            ws.save_settings(settings)
+        say(text)
+        say("Unlock the device now. Check on the lock screen that you can type letters, digits and symbols.")
+        return 0 if ok else 1
+    heading("Keyboards of %s" % dev.label)
+    for k in state["keyboards"]:
+        say("  %-34s %s" % (k["name"], ", ".join(x for x in ("in use" if k["selected"] else "", "on" if k["enabled"] else "off",
+                                                          {True: "works before the unlock", False: "does not start before the unlock", None: "start before the unlock not known"}[k["direct_boot"]]) if x)))
+    say("  Screen lock: " + (state["lock"].capitalize() or "not known"))
+    say(keyboards.next_step(state, valid_proof(info, dev.build))[1])
     return 0
 
 
@@ -3492,6 +3615,10 @@ def build_parser():
     p.add_argument("code")
     p = sub.add_parser("connect", help="Wi-Fi: connect to a paired device; without an address, search this network")
     p.add_argument("address", nargs="?")
+    p = sub.add_parser("keyboard", help="show the keyboards, and test a replacement before the preinstalled one is turned off")
+    p.add_argument("--use", metavar="PACKAGE", help="choose this keyboard")
+    p.add_argument("--test", action="store_true", help="restart once and check that the keyboard in use works on the lock screen")
+    p.add_argument("--device-id")
     p = sub.add_parser("logcat", help="show the live system log of the device, until Ctrl+C")
     p.add_argument("--package", help="only the lines of this app")
     p.add_argument("--device-id")
@@ -3505,12 +3632,13 @@ def build_parser():
     p.add_argument("--offline", action="store_true")
     p = sub.add_parser("plan", help="suggest changes with the built-in catalog and save the chosen ones (no LLM)")
     p.add_argument("--run")
-    p.add_argument("--level", choices=["none", "minimal", "recommended"], help="minimal: feeds, ads and stores. recommended: also safe leftovers")
+    p.add_argument("--level", choices=list(planner.LEVELS), help="minimal: feeds, ads and stores. recommended: also telemetry and tested leftovers. thorough: also features that most people do not miss")
     p.add_argument("--code", help="the text copied from the review page")
     p.add_argument("--add", help="more items, by id or package name, separated by commas")
     p.add_argument("--skip", help="items to leave out, by id or package name, separated by commas")
     p.add_argument("--limit", help="unknown apps to limit in the background, by id or package name")
     p.add_argument("--turn-off", help="unknown apps to turn off, by id or package name. One system app per run")
+    p.add_argument("--action", help="another action for an app: package=mute, limit, off or uninstall, separated by commas")
     p.add_argument("--if-refused", choices=list(REFUSAL_POLICIES))
     p.add_argument("--no-open", action="store_true", help="do not open the review page")
     p = sub.add_parser("catalog", help="show the catalog, or add a file with researched packages")
@@ -3573,7 +3701,7 @@ def main(argv=None):
     handlers = {"init": cmd_init, "doctor": cmd_doctor, "upstream": lambda w, a: sync_upstream(w, (w.ensure() or w.settings()), a.offline),
                 "snapshot": cmd_snapshot, "plan": cmd_plan, "catalog": cmd_catalog, "unknown": cmd_unknown, "save-plan": cmd_save_plan, "apply": cmd_apply, "finish": cmd_finish,
                 "reconcile": cmd_reconcile, "inspect": cmd_inspect, "set-keep": cmd_set_keep, "restore": cmd_restore,
-                "status": cmd_status, "owners": cmd_owners, "adb-setup": cmd_adb_setup, "selftest": cmd_selftest, "pair": cmd_pair, "connect": cmd_connect, "logcat": cmd_logcat, "shizuku-start": cmd_shizuku_start}
+                "status": cmd_status, "owners": cmd_owners, "adb-setup": cmd_adb_setup, "selftest": cmd_selftest, "pair": cmd_pair, "connect": cmd_connect, "keyboard": cmd_keyboard, "logcat": cmd_logcat, "shizuku-start": cmd_shizuku_start}
     try:
         with contextlib.nullcontext() if args.cmd in ("status", "selftest", "logcat") else workspace_lock(ws):
             rc = handlers[args.cmd](ws, args)
