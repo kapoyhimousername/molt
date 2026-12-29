@@ -82,7 +82,7 @@ These form the group "Apps you may use". They have risk `use`, level 0, and are 
 - camera, gallery, media providers, fingerprint, face unlock, lock screen, launcher, navigation gestures and always-on display
 - updater and OTA packages, thermal, power, battery and scheduling services, security and permission centers
 - secure keyboards, for example `com.vivo.secime.service`
-- everything rated Unsafe, and everything unknown
+- everything rated Unsafe. An unknown package is never suggested, see `unknown` in section 5
 
 ### Dependencies
 
@@ -101,6 +101,8 @@ Show the review page from section 7 filled with the candidates. Change only the 
 | `refuse` | true when section 3 or the knowledge file says that this ROM refuses |
 | `level` | 1 for A1, A2 and A4, 2 for safe Recommended items, 0 for everything else |
 | `action` | the plan action, the evidence label and the heat risk, for example "disable. Evidence: PROVEN-CN. Heat risk: low" |
+
+Put packages that nobody can explain into `unknown.items`, and the ones that share the system's identity or always run into `unknown.locked`. Leave `unknown.prompt` empty. The user may limit an unknown app, or turn off one unknown system app per run. Never suggest it. In the plan such an item has group `U`, evidence `unknown`, and the action `bg_restrict` or `disable`.
 
 Name items that are already done in `done`. Under the page, list the protected role apps, the packages left out for safety and the unknown packages that were kept. Name the items the user should look at first: every item without a UAD-ng rating, and every item that touches calls, payments, keyboards, gestures, the lock screen or notifications.
 
@@ -126,76 +128,95 @@ After the run, read `report.md` and `results.json`: restate the measured table, 
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light">
+<meta name="color-scheme" content="light dark">
 <title>Phone Cleanup</title>
 <style>
 :root{
-  --page:#ffffff; --ink:#1a1d21; --soft:#5f6670; --faint:#8b929b; --rule:#e7e9ec; --hover:#f6f7f8;
-  --pick:#1d4ed8; --safe:#1d7a4c; --use:#94620a; --data:#b42318;
-  color-scheme: light;
+  --page:#EFEBE4; --card:#FBF9F5; --up:#fff; --ink:#17191A; --soft:#3F4548; --faint:#575E62; --rule:#CBC6BD; --well:#D9D4CB; --lit:rgba(255,255,255,.9);
+  --blue:#1D46A8; --green:#13663A; --orange:#B23C10; --act:#C2410F; --on:#fff;
+  --slide:630ms linear(0,.07,.221,.393,.553,.687,.792,.869,.923,.959,.982,.995,1.002,1.005,1.006,1.006,1.005,1.004,1.003,1.002,1.001,1);
+  --pop:665ms linear(0,.073,.239,.434,.62,.775,.893,.973,1.022,1.047,1.054,1.051,1.043,1.032,1.022,1.013,1.007,1.002,.999,.998,.997,.998,.999,1);
+  color-scheme:light;
 }
+@media (prefers-color-scheme:dark){:root{
+  --page:#141617; --card:#1E2123; --up:#282C2F; --ink:#F6F3EE; --soft:#C9CBCC; --faint:#A3A8AB; --rule:#3A3F43; --well:#0D0F10; --lit:rgba(255,255,255,.09);
+  --blue:#7FA6FF; --green:#5FD394; --orange:#FF8F5E; --act:#FF8F5E; --on:#17191A; color-scheme:dark;
+}}
 *{box-sizing:border-box}
 html{background:var(--page)}
-body{margin:0;background:var(--page);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;padding-bottom:96px}
-main{max-width:680px;margin:0 auto;padding:40px 16px 24px}
-h1{font-size:26px;font-weight:600;letter-spacing:-.01em;margin:0}
-.phone{color:var(--soft);margin:4px 0 0}
-.intro{margin:20px 0 28px;color:var(--soft);max-width:60ch}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;-webkit-font-smoothing:antialiased;padding-bottom:110px}
+button,select,textarea{font:inherit;color:inherit}
+main{max-width:780px;margin:0 auto;padding:40px 16px 24px}
+h1{font:700 34px/1.12 "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;letter-spacing:-.02em;margin:0}
+.phone{color:var(--soft);margin:6px 0 0;font-weight:600}
+.intro{margin:20px 0 24px;color:var(--soft);max-width:62ch}
+.ui{--c:var(--blue);display:inline;font-weight:700;border:0;cursor:pointer;color:var(--c);padding:1px 8px;margin:0 1px;border-radius:8px;white-space:nowrap;background:color-mix(in srgb,var(--c) 15%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 45%,transparent)}
+.ui.go{--c:var(--orange)}.ui.ok{--c:var(--green)}.ui:hover{background:color-mix(in srgb,var(--c) 27%,transparent)}
 .picks{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:36px}
-.picks span{color:var(--soft);font-size:15px}
-.seg{display:inline-flex;border:1px solid var(--rule);border-radius:8px;padding:3px}
-.seg button{font:inherit;font-size:14.5px;border:0;background:none;color:var(--soft);padding:6px 14px;border-radius:6px;cursor:pointer}
-.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.picks>span{font-weight:700}
+.seg{position:relative;display:inline-grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:4px;border-radius:15px;background:var(--well);box-shadow:inset 0 1px 3px rgba(0,0,0,.3)}
+.seg i{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/3);border-radius:11px;background:var(--up);box-shadow:inset 0 1px 0 var(--lit),inset 0 0 0 1px var(--rule),0 6px 14px -8px rgba(0,0,0,.6);transition:translate var(--slide),opacity .2s}
+.seg button{position:relative;border:0;background:none;min-height:40px;padding:0 16px;border-radius:11px;font-weight:600;color:var(--soft);cursor:pointer;transition:color .25s,scale var(--pop)}
+.seg button:active{scale:.95}.seg button[aria-pressed="true"]{color:var(--ink);font-weight:750}
 section{margin:0 0 40px}
-.sh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-bottom:1px solid var(--ink);padding-bottom:8px}
-h2{font-size:18px;font-weight:600;margin:0}
-.tally{font-size:14px;color:var(--soft);white-space:nowrap}
-.note{color:var(--soft);font-size:15px;margin:10px 0 4px}
-.policy{font-size:15px;color:var(--soft);margin:10px 0 4px}
-.policy select{font:inherit;font-size:15px;color:var(--ink);border:1px solid var(--rule);border-radius:6px;padding:3px 6px;background:#fff}
-h3{font-size:14.5px;font-weight:500;color:var(--soft);margin:22px 0 2px}
-.row{border-bottom:1px solid var(--rule)}
-.line{display:grid;grid-template-columns:24px 1fr auto;gap:12px;align-items:start;padding:12px 4px}
-.line:hover{background:var(--hover)}
-.line input{width:18px;height:18px;margin:3px 0 0;accent-color:var(--pick);cursor:pointer}
-.name{font-weight:500;cursor:pointer}
-.sum{color:var(--soft);font-size:15px;margin-top:1px}
-.meta{font-size:13.5px;color:var(--faint);margin-top:2px}
-.risk{font-size:13.5px;font-weight:500;white-space:nowrap;padding-top:2px}
-.risk.safe{color:var(--safe)}.risk.use{color:var(--use)}.risk.data{color:var(--data)}
-.more{font:inherit;font-size:13.5px;color:var(--pick);background:none;border:0;padding:0;margin-top:4px;cursor:pointer}
-.det{display:none;margin:4px 0 2px;font-size:14.5px}
-.row.open .det{display:block}
-.det dl{display:grid;grid-template-columns:7.5em 1fr;gap:4px 12px;margin:6px 0 0}
+.sh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 4px 10px}
+h2{font-size:22px;font-weight:700;letter-spacing:-.01em;margin:0}
+.tally{font-size:14.5px;font-weight:600;color:var(--soft);white-space:nowrap}
+.note,.policy{color:var(--soft);margin:0 4px 12px}
+.policy select{color:var(--ink);border:1px solid var(--rule);border-radius:10px;padding:6px 10px;background:var(--up)}
+h3{font-size:15px;font-weight:700;margin:22px 4px 8px}
+.row{--c:var(--blue);margin-bottom:8px;border-radius:16px;background:var(--card);box-shadow:inset 0 1px 0 var(--lit),inset 0 0 0 1px var(--rule);transition:background-color .35s var(--d,0ms),box-shadow .35s var(--d,0ms)}
+.row.on{background:color-mix(in srgb,var(--c) 11%,var(--card));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 55%,transparent)}
+.row.data{--c:var(--orange)}.row.mute{--c:var(--green)}
+.line{display:grid;grid-template-columns:1fr auto 58px;gap:6px 14px;align-items:center;padding:13px 16px 13px 18px}
+.line>div{min-width:0}
+input[type=checkbox]{appearance:none;-webkit-appearance:none;grid-column:3;grid-row:1;position:relative;width:58px;height:32px;margin:0;border-radius:16px;cursor:pointer;background:var(--well);box-shadow:inset 0 2px 4px rgba(0,0,0,.35),inset 0 0 0 1px var(--rule);transition:background-color .3s var(--d,0ms)}
+input[type=checkbox]::before{content:"";position:absolute;left:4px;top:4px;width:28px;height:24px;border-radius:12px;background:repeating-linear-gradient(90deg,transparent 0 2px,rgba(0,0,0,.2) 2px 3px) center/15px 13px no-repeat,var(--faint);box-shadow:0 2px 5px rgba(0,0,0,.4);transition:translate var(--pop) var(--d,0ms),background-color .3s var(--d,0ms)}
+input[type=checkbox]:checked{background:color-mix(in srgb,var(--c) 30%,var(--well))}
+input[type=checkbox]:checked::before{translate:22px 0;background-color:var(--c)}
+.name{font-weight:700;cursor:pointer}
+.sum{color:var(--soft);margin-top:1px}
+.meta{font-size:14px;color:var(--faint);margin-top:2px}
+.risk{grid-column:2;grid-row:1;font-size:13px;font-weight:650;white-space:nowrap;padding:4px 9px;border-radius:8px;color:var(--k);background:color-mix(in srgb,var(--k) 14%,transparent)}
+.risk.safe{--k:var(--green)}.risk.use{--k:var(--blue)}.risk.data{--k:var(--orange)}
+.more{font-size:14.5px;font-weight:650;color:var(--blue);background:none;border:0;padding:4px 0;margin-top:2px;cursor:pointer}
+.det{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;font-size:15px;transition:grid-template-rows .34s cubic-bezier(.2,.8,.2,1),opacity .2s,visibility .34s}
+.det>dl{overflow:hidden;min-height:0;display:grid;grid-template-columns:7.5em 1fr;gap:4px 12px;margin:0}
+.open .det{grid-template-rows:1fr;opacity:1;visibility:visible}
 .det dt{color:var(--faint)}.det dd{margin:0}
-.det code{font-size:13px;color:var(--soft);word-break:break-all}
-.done{margin-top:10px;font-size:14.5px;color:var(--faint)}
-.done summary{cursor:pointer;color:var(--soft)}
+code,pre,textarea{font:500 13px/1.45 "Cascadia Mono",Consolas,ui-monospace,monospace;color:var(--soft);overflow-wrap:anywhere}
+.done{margin:10px 4px 0;font-size:15px;color:var(--soft)}
+.done summary{cursor:pointer;font-weight:650}
 .done ul{margin:6px 0 0;padding-left:18px}
-.todo .line{grid-template-columns:24px 1fr}
+.todo .line{grid-template-columns:1fr 58px}.todo input[type=checkbox]{grid-column:2}
 .todo .path{color:var(--soft);font-size:15px}
-footer{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--rule)}
-footer .in{max-width:680px;margin:0 auto;padding:14px 16px;display:flex;align-items:center;gap:16px}
+.box{padding:16px 18px;border-radius:16px;margin-bottom:8px;background:var(--card);box-shadow:inset 0 1px 0 var(--lit),inset 0 0 0 1px var(--rule)}
+.box p{margin:0 0 12px}.box pre{margin:12px 0 0;padding:12px 14px;border-radius:12px;background:var(--well);white-space:pre-wrap;max-height:210px;overflow:auto}
+.un{display:grid;grid-template-columns:1fr 270px;gap:10px 16px;align-items:center;padding:13px 16px 13px 18px}.un>div{min-width:0}.un .seg button{padding:0 6px}
+.warn{grid-column:1/-1;margin:0;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--orange) 14%,transparent)}.warn b{color:var(--orange)}
+footer{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--rule)}
+footer .in{max-width:780px;margin:0 auto;padding:14px 16px;display:flex;align-items:center;gap:16px}
 .count{flex:1;min-width:0}
-.count b{font-weight:600}
-.count small{display:block;color:var(--faint);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.copy{font:inherit;font-weight:500;background:var(--ink);color:#fff;border:0;border-radius:8px;padding:11px 18px;cursor:pointer;white-space:nowrap}
-.copy:disabled{background:var(--rule);color:var(--faint);cursor:default}
-button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--pick);outline-offset:2px}
-@media (max-width:520px){main{padding-top:28px}.line{grid-template-columns:24px 1fr}.risk{grid-column:2;padding-top:0}.det dl{grid-template-columns:1fr}.det dt{margin-top:4px}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.count b{display:inline-block;font-size:20px;font-weight:750;font-variant-numeric:tabular-nums}
+.count small{display:block;color:var(--soft);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.copy{font-weight:700;background:var(--act);color:var(--on);border:0;border-radius:14px;min-height:48px;padding:0 24px;cursor:pointer;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 8px 20px -10px var(--act);transition:scale var(--pop),opacity .2s}
+.copy:hover{scale:1.015}.copy:active{scale:.95}.copy:disabled{opacity:.45;cursor:default}
+.copy.quiet{background:var(--up);color:var(--ink);min-height:42px;box-shadow:inset 0 1px 0 var(--lit),inset 0 0 0 1px var(--rule)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (max-width:600px){main{padding-top:28px}.line{grid-template-columns:1fr 58px}.line input[type=checkbox]{grid-column:2}.risk{grid-column:1;grid-row:2;justify-self:start}.det>dl{grid-template-columns:1fr}.un{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*,*::before{transition-duration:.01ms!important;transition-delay:0ms!important}}
 </style>
 </head>
 <body>
 <main>
   <h1 id="title"></h1>
   <p class="phone" id="phone"></p>
-  <p class="intro">Tick what you want changed. When you're done, press Copy choices and paste the result into the chat. Nothing on your phone changes until then.</p>
+  <p class="intro">Slide a switch to pick a change, or take a ready selection under <button class="ui" data-show=".picks .seg" type="button">Start from</button>. When you're done, press <button class="ui go" data-show="#copy" type="button">Copy choices</button> and paste the result into the chat. Nothing on your phone changes until then.</p>
   <div class="picks"><span>Start from</span>
-    <div class="seg" role="group" aria-label="Suggested picks">
+    <div class="seg" role="group" aria-label="Suggested picks"><i></i>
+      <button type="button" data-p="0" aria-pressed="false">None</button>
       <button type="button" data-p="1" aria-pressed="false">Minimal</button>
       <button type="button" data-p="2" aria-pressed="false">Recommended</button>
-      <button type="button" data-p="0" aria-pressed="false">None</button>
     </div>
   </div>
   <div id="sections"></div>
@@ -246,7 +267,8 @@ const DATA = {
         { id:"M2", name:"Turn off Autostart for apps you rarely use", path:"Settings, search for Autostart" }
       ]}
     ]}
-  ]
+  ],
+  unknown: { prompt:"", items:[ { id:"U1", name:"Oem helper", package:"com.example.oem.helper", does:"", lose:"", downloaded:false } ], locked:[] }
 };
 /* ===== DATA END ===== */
 
@@ -254,7 +276,10 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const RISK = { safe:"Safe to change", use:"You may use this", data:"Deletes its data" };
 const store = (() => { try { return window.localStorage; } catch(e){ return null; } })();
-const boxes = [];
+const boxes = [], unknown = {};
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const play = (el, frames, ms, delay = 0) => { if (!calm && el?.animate) el.animate(frames, { duration: ms, delay, easing: "ease-out" }); };
+const slide = (seg, n) => { const t = seg.querySelector("i"); t.style.opacity = n < 0 ? 0 : 1; if (n >= 0) { t.style.translate = `${n * 100}% 0`; play(t, [{ scale: "1 1" }, { scale: "1.13 .84", offset: .3 }, { scale: ".975 1.05", offset: .62 }, { scale: "1 1" }], 480); } };
 $("#title").textContent = DATA.title; $("#phone").textContent = DATA.phone; document.title = DATA.title;
 
 for (const s of DATA.sections) {
@@ -267,15 +292,15 @@ for (const s of DATA.sections) {
   for (const g of s.groups) {
     if (g.title) { const h = document.createElement("h3"); h.textContent = g.title; sec.appendChild(h); }
     for (const it of g.items) {
-      const row = document.createElement("div"); row.className = "row";
+      const row = document.createElement("div"); row.className = "row" + (it.risk === "data" ? " data" : "") + (/^Mute/i.test(it.action || "") ? " mute" : "");
       if (s.key === "manual") {
-        row.innerHTML = `<label class="line"><input type="checkbox"><span><span class="name">${esc(it.name)}</span><span class="path" style="display:block">${esc(it.path)}</span></span></label>`;
+        row.innerHTML = `<label class="line" style="--c:var(--green)"><input type="checkbox"><span><span class="name">${esc(it.name)}</span><span class="path" style="display:block">${esc(it.path)}</span></span></label>`;
         const cb = row.querySelector("input");
         try { cb.checked = store?.getItem("todo_" + it.id) === "1"; } catch(e){}
         cb.onchange = () => { try { store?.setItem("todo_" + it.id, cb.checked ? "1" : "0"); } catch(e){} };
       } else {
         const meta = [it.refuse ? "Phone may refuse" : "", it.action || ""].filter(Boolean).join(". ");
-        row.innerHTML = `<div class="line"><input type="checkbox" id="c_${esc(it.id)}">
+        row.innerHTML = `<div class="line"><input type="checkbox" role="switch" id="c_${esc(it.id)}">
           <div><label class="name" for="c_${esc(it.id)}">${esc(it.name)}</label><div class="sum">${esc(it.summary)}</div>${meta ? `<div class="meta">${esc(meta)}</div>` : ""}
           <button class="more" type="button" aria-expanded="false">Details</button>
           <div class="det"><dl><dt>What it does</dt><dd>${esc(it.does)}</dd><dt>You lose</dt><dd>${esc(it.lose)}</dd><dt>Also affects</dt><dd>${esc(it.affects)}</dd><dt>Technical</dt><dd><code>${esc(it.pkg)}</code></dd></dl></div></div>
@@ -297,6 +322,30 @@ for (const s of DATA.sections) {
   $("#sections").appendChild(sec);
 }
 
+if (DATA.unknown?.items.length || DATA.unknown?.locked.length) {
+  const u = DATA.unknown, sec = document.createElement("section");
+  sec.innerHTML = `<div class="sh"><h2>Unknown apps</h2><span class="tally">${u.items.length} found</span></div>`
+    + (u.prompt ? `<div class="box"><p>Nobody has described these yet, so they stay. You can still limit them or turn them off. To learn what they do, press <button class="ui" data-show="#ask" type="button">Copy prompt</button> and paste the text into any AI. Molt reads the answer with <b>unknown --paste</b>.</p><button class="copy quiet" id="ask" type="button">Copy prompt</button><pre></pre></div>` : "");
+  if (u.prompt) sec.querySelector("pre").textContent = u.prompt;
+  for (const it of u.items) {
+    const row = document.createElement("div"); row.className = "row un";
+    row.innerHTML = `<div><span class="name">${esc(it.name)}</span><div class="sum">${esc(it.does || (it.downloaded ? "A downloaded app without a description." : "No description yet."))}</div><code>${esc(it.package)}</code></div>
+      <div class="seg" role="group" aria-label="${esc(it.package)}"><i></i>${["Keep", "Limit", "Turn off"].map((t, n) => `<button type="button" aria-pressed="${!n}">${t}</button>`).join("")}</div>
+      <p class="warn" hidden><b>Try this one alone.</b> Use the device for a day before you turn off another one. The undo file brings it back.</p>`;
+    const seg = row.querySelector(".seg");
+    seg.querySelectorAll("button").forEach((b, n) => b.onclick = () => {
+      if (n === 2 && !it.downloaded) document.querySelectorAll(".un").forEach(x => { if (x !== row && x.dataset.sys && unknown[x.dataset.id] === 2) x.set(1); });
+      row.set(n);
+      update();
+    });
+    row.dataset.id = it.id; if (!it.downloaded) row.dataset.sys = "1";
+    row.set = n => { unknown[it.id] = n; slide(seg, n); seg.querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", String(i === n))); row.classList.toggle("on", n > 0); row.classList.toggle("mute", n === 1); row.querySelector(".warn").hidden = n !== 2 || it.downloaded; };
+    sec.appendChild(row);
+  }
+  if (u.locked.length) { const d = document.createElement("details"); d.className = "done"; d.innerHTML = `<summary>${u.locked.length} unknown and locked</summary><ul>${u.locked.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`; sec.appendChild(d); }
+  $("#sections").appendChild(sec);
+}
+
 function ranges(ids) {
   const by = {}, other = [];
   ids.forEach(id => { const m = id.match(/^([A-Za-z]+)(\d+)$/); m ? (by[m[1]] = by[m[1]] || []).push(+m[2]) : other.push(id); });
@@ -313,28 +362,42 @@ function update() {
     const t = document.querySelector(`section[data-k="${s.key}"] .tally`); if (t) t.textContent = `${ids.length} of ${total} selected`;
     if (ids.length) parts.push(`${s.code}: ${ranges(ids)}`);
   }
+  for (const [n, label] of [[1, "Limit unknown"], [2, "Turn off unknown"]]) { const ids = Object.keys(unknown).filter(k => unknown[k] === n); if (ids.length) parts.push(`${label}: ${ranges(ids)}`); }
+  boxes.forEach(b => b.closest(".row").classList.toggle("on", b.checked));
+  const count = sel.length + Object.values(unknown).filter(Boolean).length;
   const pol = $("#policy");
   if (pol && sel.some(b => b.dataset.s === "remove")) parts.push(`If refused: ${pol.value}`);
-  $("#n").textContent = sel.length === 1 ? "1 change" : `${sel.length} changes`;
+  const text = count === 1 ? "1 change" : `${count} changes`;
+  if ($("#n").textContent !== text) { $("#n").textContent = text; play($("#n"), [{ translate: "0 0", scale: 1 }, { translate: "0 -4px", scale: 1.12, offset: .35 }, { translate: "0 0", scale: 1 }], 380); }
   $("#code").textContent = parts.length ? parts.join(" | ") : "Nothing selected";
   $("#copy").disabled = !parts.length;
 }
 function pick(level) {
-  boxes.forEach(b => b.checked = level > 0 && +b.dataset.level > 0 && +b.dataset.level <= level);
-  document.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.p === level)));
+  let n = 0;
+  boxes.forEach(b => { const on = level > 0 && +b.dataset.level > 0 && +b.dataset.level <= level, row = b.closest(".row");
+    const wait = b.checked !== on ? Math.min(34 * n++, 300) : 0;
+    row.style.setProperty("--d", wait + "ms"); b.checked = on;
+    if (wait || (n === 1 && b.checked !== on)) play(row, [{ scale: 1 }, { scale: .985, offset: .25 }, { scale: 1.006, offset: .6 }, { scale: 1 }], 420, wait);
+  });
+  setTimeout(() => boxes.forEach(b => b.closest(".row").style.removeProperty("--d")), 950);
+  slide($(".picks .seg"), level);
+  document.querySelectorAll(".picks .seg button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.p === level)));
   update();
 }
-document.querySelectorAll(".seg button").forEach(b => b.onclick = () => pick(+b.dataset.p));
-boxes.forEach(b => b.addEventListener("change", () => document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", "false"))));
+document.querySelectorAll(".picks .seg button").forEach(b => b.onclick = () => pick(+b.dataset.p));
+boxes.forEach(b => b.addEventListener("change", () => document.querySelectorAll(".picks .seg button").forEach(x => x.setAttribute("aria-pressed", "false"))));
+boxes.forEach(b => b.addEventListener("change", () => slide($(".picks .seg"), -1)));
+document.querySelectorAll(".ui").forEach(b => b.onclick = () => { const t = $(b.dataset.show); t.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" }); t.focus?.(); play(t, [{ scale: 1, boxShadow: "0 0 0 0 rgba(127,166,255,.95)" }, { scale: 1.07, boxShadow: "0 0 0 7px rgba(127,166,255,.6)", offset: .28 }, { scale: .985, offset: .52 }, { scale: 1, boxShadow: "0 0 0 22px rgba(127,166,255,0)" }], 820, 120); });
 const pol = $("#policy"); if (pol) pol.onchange = update;
 pick(1);
 
-$("#copy").onclick = async () => {
-  const text = $("#code").textContent, btn = $("#copy");
+async function copyText(text, btn, label) {
   try { await navigator.clipboard.writeText(text); }
   catch (e) { const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); } catch(_){} t.remove(); }
-  btn.textContent = "Copied"; setTimeout(() => btn.textContent = "Copy choices", 1500);
-};
+  btn.textContent = "Copied"; setTimeout(() => btn.textContent = label, 1500);
+}
+$("#copy").onclick = () => copyText($("#code").textContent, $("#copy"), "Copy choices");
+if ($("#ask")) $("#ask").onclick = () => copyText(DATA.unknown.prompt, $("#ask"), "Copy prompt");
 </script>
 </body>
 </html>

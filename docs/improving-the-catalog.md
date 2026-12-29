@@ -12,9 +12,41 @@ Research makes the suggestions better. It can come from a person or from any LLM
 | New brand | Name patterns for feeds, the UAD-ng list and the protection rules |
 | New Android version | It tries the approved action, reads the result, and uses the next allowed limit when the ROM refuses |
 | No internet | The package list that ships with Molt |
-| Unknown package | Kept, and listed in `unknown_packages.json` of the run |
+| Unknown package | Never suggested. The user can keep it, limit it or turn it off, see below |
 
-## Add researched packages
+## Unknown apps
+
+`unknown` lists the apps of the last snapshot that no source describes. Each one has an id such as U3.
+
+| Action | Command | Limit |
+| --- | --- | --- |
+| Keep | nothing to do | |
+| Limit in the background | `plan --limit U1,U2` | |
+| Turn off | `plan --turn-off U3` | one system app per run |
+
+The review page has the same three choices. Molt never uninstalls an unknown app, and it writes the undo line first, as for every change.
+
+These unknown apps have no action, because a device may not start without them: apps with the identity of the system (`android.uid.*` or a user id below 10000), apps that the system keeps running (`PERSISTENT`), overlays and modules.
+
+## Ask an LLM about unknown apps
+
+1. Run `unknown --copy`. The prompt is on the clipboard and in `unknown_prompt.txt` of the run. It names the model, the Android version and up to 40 packages. It leaves out the apps that the user installed.
+2. Paste the prompt into any LLM that can search the web. Copy its whole answer.
+3. Run `unknown --paste`, or save the answer and run `unknown --add-answer FILE`.
+4. Run `plan` again.
+
+| Answer | Result |
+| --- | --- |
+| Safe, with a known kind and a source | The app is offered in the review with its description. It is never selected in advance |
+| Not sure, or no source | The app gets a description and stays an unknown app |
+| Not safe, or a system part | The app gets a description and is locked |
+| A package that was not asked, or a protected one | Skipped, with a message |
+
+The library grows with every answer. It is `config/catalog_user.json`, and an update of Molt does not touch it.
+
+## Add a full catalog file
+
+This way sets every field of an entry, also the level.
 
 1. Run `snapshot` and `plan`. The folder of the run then holds `unknown_packages.json`. It has the model, the build and the package names. It has no serial number and no account.
 2. Give this file to an LLM with the prompt below, or research the packages yourself.

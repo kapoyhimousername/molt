@@ -796,7 +796,8 @@ class Device(object):
     def label(self):
         p = self.props
         name = p.get("ro.vendor.oplus.market.name") or p.get("ro.product.marketname") or p.get("ro.product.vendor.marketname") or ""
-        return ("%s %s" % (self.brand, name or self.model)).strip()
+        name = name or self.model
+        return name if name.lower().startswith(self.brand.lower()) else ("%s %s" % (self.brand, name)).strip()
 
 
 def platform_notes(dev, play_installed):
@@ -1140,6 +1141,7 @@ def cmd_snapshot(ws, args):
             "uid": f.get("uid") if f.get("uid") is not None else "",
             "shared_user": f.get("shared_user", ""),
             "chain3_blockable": ("yes" if (f.get("uid") or 0) >= 10000 and not f.get("shared_user") else "no"),
+            "persistent": "yes" if "PERSISTENT" in f.get("flags", "").split() else "",
             "local_protect": prot.reason(pkg),
             "uad_list": e.get("list", ""),
             "uad_removal": e.get("removal", ""),
@@ -1334,7 +1336,7 @@ def validate_plan(plan, run, summary, packages_csv_rows, protector):
     if not isinstance(items, list):
         errors.append("items must be a list.")
         items = []
-    play = summary.get("google_play_installed", True)
+    play, unknown_off = summary.get("google_play_installed", True), 0
     for it in items:
         if not isinstance(it, dict):
             errors.append("every item must be a JSON object (got %r)." % (it,))
@@ -1354,8 +1356,8 @@ def validate_plan(plan, run, summary, packages_csv_rows, protector):
         seen_pkgs.add(pkg)
         if act not in ALLOWED_ACTIONS:
             errors.append("%s: action must be one of %s." % (tag, ", ".join(ALLOWED_ACTIONS)))
-        if not re.match(r"^(A[1-4]|R|V|E|C|B|X)$", grp):
-            errors.append("%s: group must be A1, A2, A3, A4, R (Recommended), V (Advanced), E (Expert), C (background) or X (extra round)." % tag)
+        if not re.match(r"^(A[1-4]|R|V|E|C|B|X|U)$", grp):
+            errors.append("%s: group must be A1, A2, A3, A4, R (Recommended), V (Advanced), E (Expert), C (background), X (extra round) or U (unknown)." % tag)
         if grp == "E" and act not in ("disable", "suspend", "bg_restrict", "keep"):
             errors.append("%s: Expert items may only be disabled, suspended or background-restricted, never uninstalled." % tag)
         if grp == "A4" and not play and act in ("uninstall", "disable", "suspend"):
@@ -1374,11 +1376,21 @@ def validate_plan(plan, run, summary, packages_csv_rows, protector):
         if not r:
             errors.append("%s: package is not on this device (not in packages.csv)." % tag)
             continue
+        if grp == "U":
+            lock = planner.unknown_lock(r)
+            if lock:
+                errors.append("%s: an unknown app that stays as it is: %s." % (tag, lock))
+            if act not in ("disable", "bg_restrict", "keep"):
+                errors.append("%s: an unknown app may only be limited or turned off." % tag)
+            if act == "disable" and r["downloaded_type"] != "yes":
+                unknown_off += 1
         if r["state"] == "removed_for_user0" and act != "keep":
             warnings.append("%s: already removed for user 0; it will be skipped." % tag)
         why = protector.reason(pkg)
         if why and act != "keep":
             errors.append("%s: REFUSED by local protection rules (%s)." % (tag, why))
+    if unknown_off > planner.UNKNOWN_OFF_PER_RUN:
+        errors.append("Only %d unknown system app can be turned off in one run." % planner.UNKNOWN_OFF_PER_RUN)
     for s in plan.get("settings") or []:
         if not isinstance(s, dict):
             errors.append("every setting must be a JSON object.")
@@ -1483,16 +1495,14 @@ def cmd_save_plan(ws, args):
 
 def load_catalog(ws):
     user = read_json(os.path.join(ws.config_dir, "catalog_user.json"), default={})
-    problems = planner.check_catalog(user) if user else []
+    problems = planner.check_catalog(user) + planner.check_notes(user) if user else []
     if problems:
         raise ToolError("config/catalog_user.json has problems: " + " | ".join(problems[:5]))
     return planner.Catalog(read_json(os.path.join(DATA_DIR, "catalog.json")), user)
 
 
-def cmd_plan(ws, args):
-    """Suggest and save a plan with the built-in catalog. No LLM and no network."""
-    run_dir = find_run(ws, args.run, status=("snapshot", "planned"))
-    run = read_json(os.path.join(run_dir, "run.json"))
+def find_candidates(ws, run_dir, run):
+    """The suggestions and unknown apps of a run, from its snapshot."""
     snap = os.path.join(run_dir, "snapshot")
     summary = read_json(os.path.join(snap, "device_summary.json"))
     rows = load_csv_rows(os.path.join(snap, "packages.csv"))
@@ -1509,6 +1519,14 @@ def cmd_plan(ws, args):
     for i in found["items"]:
         if i["package"].lower() in blocked:
             i["level"], i["note"] = 0, "another app needs it"
+    return found, summary, catalog
+
+
+def cmd_plan(ws, args):
+    """Suggest and save a plan with the built-in catalog. No LLM and no network."""
+    run_dir = find_run(ws, args.run, status=("snapshot", "planned"))
+    run = read_json(os.path.join(run_dir, "run.json"))
+    found, summary, catalog = find_candidates(ws, run_dir, run)
     heading("Suggestions for %s (%s, Android %s)" % (summary["label"], summary["skin"], summary["android"]))
     count = {}
     for i in found["items"]:
@@ -1516,7 +1534,7 @@ def cmd_plan(ws, args):
     for g in ("A1", "A2", "A3", "A4", "R", "V", "E", "Y", "C"):
         if count.get(g):
             say("  %-28s %d" % (planner.TITLES[g], count[g]))
-    say("  %-28s %d" % ("Unknown, kept", len(found["unknown"])))
+    say("  %-28s %d" % ("Unknown", len(found["unknown"])))
     prompt = read_text(os.path.join(DATA_DIR, "assistant", "PLANNER_PROMPT.md"))
     page = os.path.join(run_dir, "review.html")
     write_text(page, planner.review_page(prompt, planner.page_data(found, summary, catalog), os.path.join(DATA_DIR, "brand")))
@@ -1524,7 +1542,7 @@ def cmd_plan(ws, args):
     write_json(os.path.join(run_dir, "unknown_packages.json"), {"device": {k: summary.get(k) for k in ("brand", "model", "skin", "android", "sdk", "build")}, "packages": found["unknown"]})
     say("Review page: " + page)
     level = args.level or "none"
-    if not (args.level or args.code or args.add):
+    if not (args.level or args.code or args.add or args.limit or args.turn_off):
         if IS_WINDOWS and not ws.settings().get("fast_mode") and not args.no_open:
             try:
                 os.startfile(page)
@@ -1533,13 +1551,16 @@ def cmd_plan(ws, args):
         say("Nothing is selected yet. Tick the apps on the page and press Copy choices, then run:")
         say('  %s plan --code "<the copied text>"' % CMD)
         say("Or take a ready selection: %s plan --level minimal   (or recommended)" % CMD)
+        if found["unknown"]:
+            say("To look at the unknown apps: %s unknown" % CMD)
         return 0
 
     def names(text):
         return [x.strip() for x in (text or "").split(",") if x.strip()]
-    chosen, policy = planner.choose(found, level, args.code, names(args.add), names(args.skip))
+    chosen, policy, unknown = planner.choose(found, level, args.code, names(args.add), names(args.skip), names(args.limit), names(args.turn_off))
     policy = args.if_refused or policy or "restrict"
-    plan = planner.build_plan(found, chosen, summary, PLAN_SCHEMA, policy, "level %s; code %s; add %s; skip %s" % (level, args.code or "-", args.add or "-", args.skip or "-"))
+    plan = planner.build_plan(found, chosen, summary, PLAN_SCHEMA, policy, "level %s; code %s; add %s; skip %s; limit %s; turn off %s" % (
+        level, args.code or "-", args.add or "-", args.skip or "-", args.limit or "-", args.turn_off or "-"), unknown)
     if not plan["items"] and not plan["settings"] and not plan["optimize"]["bg_dexopt"]:
         raise ToolError("Nothing is selected. No plan was saved.")
     path = os.path.join(run_dir, "suggested_plan.json")
@@ -1568,11 +1589,78 @@ def cmd_catalog(ws, args):
     old = read_json(dest, default={"schema": planner.SCHEMA, "entries": []})
     merged = {e["match"]: e for e in old["entries"]}
     merged.update({e["match"]: e for e in new["entries"] if e["match"] not in refused})
-    write_json(dest, {"schema": planner.SCHEMA, "updated": today(), "entries": [merged[k] for k in sorted(merged)]})
+    write_json(dest, {"schema": planner.SCHEMA, "updated": today(), "entries": [merged[k] for k in sorted(merged)], "notes": old.get("notes") or []})
     say("Added or updated: %d entries." % (len(new["entries"]) - len(refused)))
     for x in refused:
         say("  Not added, because the protection rules cover it: " + x)
     say("The next plan uses them. Nothing on a device changed.")
+    return 0
+
+
+def set_clipboard_text(text):
+    """True when the text is on the clipboard."""
+    if IS_WINDOWS:
+        tries = [(["clip"], "utf-16")]
+    elif sys.platform == "darwin":
+        tries = [(["pbcopy"], "utf-8")]
+    else:
+        tries = [(["wl-copy"], "utf-8"), (["xclip", "-selection", "clipboard"], "utf-8")]
+    for command, encoding in tries:
+        if shutil.which(command[0]):
+            try:
+                p = subprocess.run(command, input=text.encode(encoding), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
+            except (OSError, subprocess.SubprocessError):
+                continue
+            if p.returncode == 0:
+                return True
+    return False
+
+
+def cmd_unknown(ws, args):
+    """List the unknown apps, write a research prompt for them, or read the answer to it."""
+    run_dir = find_run(ws, args.run, status=("snapshot", "planned"))
+    run = read_json(os.path.join(run_dir, "run.json"))
+    found, summary, _catalog = find_candidates(ws, run_dir, run)
+    dest = os.path.join(ws.config_dir, "catalog_user.json")
+    if args.add_answer or args.paste:
+        text = read_text(args.add_answer) if args.add_answer else get_clipboard_text()
+        entries, notes, problems = planner.read_answer(text, [u["package"] for u in found["unknown"]])
+        merged = planner.merge_user_catalog(read_json(dest, default={}), entries, notes, today())
+        wrong = planner.check_catalog(merged) + planner.check_notes(merged)
+        if wrong:
+            raise ToolError("The answer was not added: " + " | ".join(wrong[:5]))
+        if entries or notes:
+            write_json(dest, merged)
+        heading("Answer read")
+        say("  %-34s %d" % ("Now offered, never selected", len(entries)))
+        say("  %-34s %d" % ("Described, still your own choice", sum(1 for n in notes if not n["keep"])))
+        say("  %-34s %d" % ("Described and locked", sum(1 for n in notes if n["keep"])))
+        for x in problems:
+            say("  skipped: " + x)
+        say("Your library is %s. Nothing on the device changed." % dest)
+        say("Next: %s plan" % CMD)
+        return 0
+    heading("Unknown apps on %s: %d" % (summary["label"], len(found["unknown"])))
+    for u in found["unknown"]:
+        if not u["lock"]:
+            say("  %-5s %s%s%s" % (u["id"], u["package"], "  (downloaded)" if u["downloaded"] else "", "  " + u["does"] if u["does"] else ""))
+    locked = [u for u in found["unknown"] if u["lock"]]
+    if locked:
+        say("Locked, because the device needs them to start or research says so: %d" % len(locked))
+        for u in locked:
+            say("  %-5s %s  (%s)" % (u["id"], u["package"], u["lock"]))
+    prompt = planner.research_prompt(found, summary)
+    if prompt:
+        path = os.path.join(run_dir, "unknown_prompt.txt")
+        write_text(path, prompt)
+        left = len(planner.to_research(found)) - planner.PROMPT_PACKAGES
+        say("Research prompt: " + path + ("  (the first %d apps, %d follow after the answer)" % (planner.PROMPT_PACKAGES, left) if left > 0 else ""))
+        if args.copy:
+            say("The prompt is on the clipboard." if set_clipboard_text(prompt) else "The clipboard is not available. Copy the text from the file.")
+        else:
+            say("To copy it: %s unknown --copy" % CMD)
+        say("Then copy the answer of the LLM and run: %s unknown --paste   (or --add-answer FILE)" % CMD)
+    say("To limit or turn off an unknown app: %s plan --limit U1,U2 --turn-off U3" % CMD)
     return 0
 
 
@@ -3239,10 +3327,17 @@ def build_parser():
     p.add_argument("--code", help="the text copied from the review page")
     p.add_argument("--add", help="more items, by id or package name, separated by commas")
     p.add_argument("--skip", help="items to leave out, by id or package name, separated by commas")
+    p.add_argument("--limit", help="unknown apps to limit in the background, by id or package name")
+    p.add_argument("--turn-off", help="unknown apps to turn off, by id or package name. One system app per run")
     p.add_argument("--if-refused", choices=list(REFUSAL_POLICIES))
     p.add_argument("--no-open", action="store_true", help="do not open the review page")
     p = sub.add_parser("catalog", help="show the catalog, or add a file with researched packages")
     p.add_argument("--add-file")
+    p = sub.add_parser("unknown", help="list unknown apps, write a research prompt for them, or add the answer")
+    p.add_argument("--run")
+    p.add_argument("--copy", action="store_true", help="put the prompt on the clipboard")
+    p.add_argument("--paste", action="store_true", help="read the answer from the clipboard")
+    p.add_argument("--add-answer", metavar="FILE", help="read the answer from a file")
     p = sub.add_parser("save-plan", help="check an approved plan and save it")
     p.add_argument("--file")
     p.add_argument("--clipboard", action="store_true")
@@ -3291,7 +3386,7 @@ def main(argv=None):
     ws = Workspace(args.home)
     ws.ensure()
     handlers = {"init": cmd_init, "doctor": cmd_doctor, "upstream": lambda w, a: sync_upstream(w, (w.ensure() or w.settings()), a.offline),
-                "snapshot": cmd_snapshot, "plan": cmd_plan, "catalog": cmd_catalog, "save-plan": cmd_save_plan, "apply": cmd_apply, "finish": cmd_finish,
+                "snapshot": cmd_snapshot, "plan": cmd_plan, "catalog": cmd_catalog, "unknown": cmd_unknown, "save-plan": cmd_save_plan, "apply": cmd_apply, "finish": cmd_finish,
                 "reconcile": cmd_reconcile, "inspect": cmd_inspect, "set-keep": cmd_set_keep, "restore": cmd_restore,
                 "status": cmd_status, "owners": cmd_owners, "adb-setup": cmd_adb_setup, "selftest": cmd_selftest, "shizuku-start": cmd_shizuku_start}
     try:

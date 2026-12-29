@@ -85,3 +85,15 @@ def test_company_owner_cannot_be_confirmed(dump):
     with pytest.raises(owners.OwnerError):
         owners.confirm(found, package)
     assert owners.judge(found, package).blocked
+
+
+def test_real_output_of_an_unmanaged_oneplus_pad_pro():
+    """OPD2404, ColorOS 17.0.0.101(CN01), 2026-12-30. The old check matched the words "Device Owner". "dumpsys user" had no owner line."""
+    dump = """  Device Owner Type: -1
+  Has PO:
+
+PersonalAppsSuspensionHelper
+  critical packages: 1 app
+"""
+    v = judge(dump)
+    assert not v.blocked and not v.notes

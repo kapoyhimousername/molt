@@ -1,6 +1,12 @@
 # GUI plan
 
-Nothing here is built. The owner approves a mockup before work on the window starts.
+The window is not built. The owner approves the mockup before work on it starts.
+
+## Mockup
+
+`design/mockup/Main.dc.html` is the source of the clickable mockup, dated 2026-12-30. It is a Design artifact on the owner's Claude account with the title "Molt app mockup". Its data is an example. The pictures are uploads of that artifact and are not in the repository, see [device-pictures.md](device-pictures.md).
+
+The mockup replaces the older text below where they differ.
 
 ## Principles
 
@@ -55,6 +61,22 @@ After every run, a card asks the user to turn Developer options off. It stays un
 
 - Motion: the logo's peel is the theme. A finished item peels away from the list. Switches slide like the logo's sliders. The run screen moves the three sliders with its real progress. Motion follows the system setting for reduced motion.
 - Every state has text or a shape besides its color.
+
+### Rules from the mockup
+
+| Part | Rule |
+| --- | --- |
+| Contrast | Body text 7:1 or more, small labels 4.5:1 or more, measured on every surface in both themes |
+| Names of controls | Bold, in the color of the control, on a light tint with a rim. A press scrolls to the control, and the control answers with one pulse |
+| Large selection moves | A spring of 0.36 s with bounce 0.15. The thumb stretches while it moves and settles |
+| Small switches | A spring of 0.38 s with bounce 0.32 |
+| One choice that changes many rows | The rows follow with 34 ms between them and at most 300 ms in total. Counter, sliders and button text change in the same moment |
+| Theme switch | All colors fade together in 0.42 s. The sun turns into the moon |
+| Done items | They peel off to the right and the list closes the gap |
+| Interruption | A new press starts from the current position. No animation blocks a press |
+| Reduced motion | Every animation is off, and every state is reached at once |
+| Qt | `SpringAnimation` or `NumberAnimation` with a custom curve on `x`, `scale` and `opacity` only. No blur over moving content |
+
 
 ## Logo files
 

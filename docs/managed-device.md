@@ -73,3 +73,11 @@ The setup wizard runs this check by itself after the device is authorized. When 
 | Check again | Repeats the check |
 | This is my own device | Shows the package name and asks for a tick, then records the confirmation. Hidden for company apps |
 | Show details | Shows the two raw answers of Android, without account names |
+
+## Checked devices
+
+| Device | ROM | Date | Output | Result |
+| --- | --- | --- | --- | --- |
+| OnePlus Pad Pro (OPD2404) | ColorOS 17.0.0.101(CN01) | 2026-12-30 | `Device Owner Type: -1`, `Has PO:` with nothing after it, no owner line in `dumpsys user` | Not managed. cndebloat 1.0.1 stopped because it matched the words "Device Owner" |
+
+The output is a test in `tests/test_owners.py`.

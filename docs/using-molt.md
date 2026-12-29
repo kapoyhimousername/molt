@@ -30,6 +30,7 @@ Run `py -3 molt-cli.py doctor`. A good result ends with `Doctor OK.` If it names
 | --- | --- | --- |
 | Read | `snapshot --profile A` | no |
 | See the suggestions | `plan`. It opens the review page. Tick the apps and press **Copy choices** | no |
+| Look at the unknown apps | `unknown`. `unknown --copy` copies a research prompt, and `unknown --paste` reads the answer | no |
 | Save the choice | `plan --code "<the copied text>"`, or a ready selection: `plan --level minimal` or `plan --level recommended` | no |
 | Dry run | `apply` | no |
 | Apply | `apply --execute` | yes |

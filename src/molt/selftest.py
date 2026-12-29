@@ -780,7 +780,7 @@ def scenario_without_llm():
         page = open(os.path.join(rd, "review.html"), encoding="utf-8").read()
         check(rc == 0 and "Nothing is selected yet" in o and not os.path.exists(os.path.join(rd, "plan.json")), "plan shows a review page and selects nothing by itself")
         check("com.heytap.pictorial" in page and "data:image/png;base64," in page and "http" not in re.sub(r"https?://www.w3.org\S*", "", page.split("DATA END")[1]), "the review page holds the device's apps and needs no network")
-        check("com.unknown.oem.thing" in open(os.path.join(rd, "unknown_packages.json"), encoding="utf-8").read() and "com.unknown.oem.thing" not in page, "an unknown package is kept and listed for later research")
+        check("com.unknown.oem.thing" in open(os.path.join(rd, "unknown_packages.json"), encoding="utf-8").read() and "com.unknown.oem.thing" in page.split("const DATA")[1].split('"unknown"')[1], "an unknown package is listed for research and offered in its own section only")
         rc, o = env.run("plan", "--code", "Remove: A9-A99")
         check(rc == 2 and "one snapshot only" in o, "ids of another review are refused")
         rc, o = env.run("plan", "--add", "com.unknown.oem.thing")
@@ -809,8 +809,63 @@ def scenario_without_llm():
         env.run("plan", "--level", "minimal", "--no-open")
         acts = [i["package"] for i in json.load(open(os.path.join(env.run_dir(did), "plan.json"), encoding="utf-8"))["items"]]
         check("com.heytap.pictorial" not in acts, "an app that the user restored is not selected again")
+        # unknown apps: limits, locks, prompt and answer
+        env.patch(lambda s: s["packages"].update({"com.unknown.oem.sync": pkg("/system/app/S/S.apk", uid=10410), "com.unknown.oem.core": pkg("/system/priv-app/K/K.apk", uid=1000, shared_user="android.uid.system"),
+                                                  "com.unknown.oem.always": pkg("/system/app/W/W.apk", uid=10411, persistent=True), "com.unknown.oem.skin": pkg("/product/overlay/O.apk", uid=10412),
+                                                  "com.unknown.mine": pkg("/data/app/m/base.apk", system=False, uid=10413)}))
+        env.run("snapshot", "--profile", "A")
+        rd = env.run_dir(did)
+        rc, o = env.run("unknown", "--copy")
+        ask = open(os.path.join(rd, "unknown_prompt.txt"), encoding="utf-8").read()
+        check(rc == 0 and "com.unknown.oem.thing" in ask and "(OPD2404)" in ask and env.dev()["serial"] not in ask and "com.unknown.mine" not in ask, "unknown writes a prompt without the serial number and without the apps that the owner installed")
+        check(all(re.search(re.escape(p) + r"\s+\(", o) for p in ("com.unknown.oem.core", "com.unknown.oem.always", "com.unknown.oem.skin")), "parts that share the system identity, always run or are overlays are locked")
+        for p in ("com.unknown.oem.core", "com.unknown.oem.always", "com.unknown.oem.skin"):
+            rc, o = env.run("plan", "--limit", p, "--no-open")
+            check(rc == 2 and "stays as it is" in o, "  ... %s gets no action" % p)
+        rc, o = env.run("plan", "--turn-off", "com.unknown.oem.thing,com.unknown.oem.sync", "--no-open")
+        check(rc == 2 and "one unknown system app per run" in o, "two unknown system apps cannot be turned off in one run")
+        rc, o = env.run("plan", "--turn-off", "com.oplus.camera", "--no-open")
+        check(rc == 2, "a protected package is not an unknown app")
+        rc, o = env.run("plan", "--turn-off", "com.unknown.oem.thing,com.unknown.mine", "--limit", "com.unknown.oem.sync", "--no-open")
+        plan = json.load(open(os.path.join(rd, "plan.json"), encoding="utf-8"))
+        acts = {i["package"]: (i["action"], i["group"]) for i in plan["items"]}
+        check(rc == 0 and acts == {"com.unknown.oem.thing": ("disable", "U"), "com.unknown.mine": ("disable", "U"), "com.unknown.oem.sync": ("bg_restrict", "U")}, "an unknown app can be turned off or limited, and is never uninstalled")
+        bad = dict(plan, items=[dict(i, action="uninstall") for i in plan["items"]])
+        bp = os.path.join(env.root, "bad.json")
+        json.dump(bad, open(bp, "w", encoding="utf-8"))
+        rc, o = env.run("save-plan", "--file", bp)
+        check(rc == 2 and "may only be limited or turned off" in o, "  ... also when a plan comes from outside")
+        env.run("plan", "--code", "Limit unknown: U1 | Turn off unknown: U2", "--no-open")
+        check(len(json.load(open(os.path.join(rd, "plan.json"), encoding="utf-8"))["items"]) == 2, "the code of the page carries the choices for unknown apps")
+        env.run("plan", "--turn-off", "com.unknown.oem.thing", "--limit", "com.unknown.oem.sync", "--no-open")
+        env.run("apply", "--execute")
+        rc, o = env.run("finish", "--skip-wait")
+        check(rc == 0 and env.dev()["packages"]["com.unknown.oem.thing"]["enabled"] == 3, "the change is applied and checked")
+        rc, o = env.run("restore", "--package", "com.unknown.oem.thing")
+        check(rc == 0 and env.dev()["packages"]["com.unknown.oem.thing"]["enabled"] != 3, "  ... and undone")
+        env.run("snapshot", "--profile", "A")
+        rd = env.run_dir(did)
+        answer = os.path.join(env.root, "answer.txt")
+        open(answer, "w", encoding="utf-8").write("Here is the list [1]:\n```json\n" + json.dumps([
+            {"package": "com.unknown.oem.thing", "name": "Offer <b>sync</b>", "does": "Loads offers.", "lose": "Offers.", "kind": "ads", "safe": "yes", "source": "https://example.com/a"},
+            {"package": "com.unknown.oem.sync", "name": "Pen helper", "does": "Pairs the pen.", "lose": "The pen.", "kind": "system", "safe": "no", "source": "https://example.com/b"},
+            {"package": "com.unknown.mine", "name": "Mine", "does": "A game.", "lose": "The game.", "kind": "feature", "safe": "yes", "source": ""},
+            {"package": "com.oplus.camera", "name": "Camera", "does": "Ads.", "lose": "Nothing.", "kind": "ads", "safe": "yes", "source": "https://example.com/c"}]) + "\n```\nDone.")
+        rc, o = env.run("unknown", "--add-answer", answer)
+        lib = json.load(open(os.path.join(env.root, "config", "catalog_user.json"), encoding="utf-8"))
+        check(rc == 0 and [e["match"] for e in lib["entries"]] == ["com.unknown.oem.thing"] and len(lib["notes"]) == 2 and "com.oplus.camera: not an unknown app" in o, "the answer is added, and it cannot name a protected package")
+        rc, o = env.run("plan", "--level", "recommended", "--no-open")
+        acts = {i["package"] for i in json.load(open(os.path.join(rd, "plan.json"), encoding="utf-8"))["items"]}
+        page = open(os.path.join(rd, "review.html"), encoding="utf-8").read()
+        check(not acts & {"com.unknown.oem.thing", "com.unknown.oem.sync", "com.unknown.mine"} and "Offer <b>sync" in page, "an added app is offered with its description and never selected in advance")
+        rc, o = env.run("plan", "--limit", "com.unknown.oem.sync", "--no-open")
+        check(rc == 2 and "research says to keep it" in o, "an app that research calls unsafe is locked")
+        open(answer, "w", encoding="utf-8").write("I could not find anything.")
+        rc, o = env.run("unknown", "--add-answer", answer)
+        check(rc == 2 and "No list was found" in o, "an answer without a list is refused")
+        os.remove(os.path.join(env.root, "config", "catalog_user.json"))
         # research from outside
-        good = {"schema": "molt-catalog/1", "entries": [{"match": "com.unknown.oem.thing", "name": "Thing", "group": "R", "action": "disable", "level": 2, "risk": "safe", "does": "Test.", "lose": "Nothing.", "evidence": "proven-cn", "source": "test"},
+        good = {"schema": "molt-catalog/1", "entries": [{"match": "com.unknown.oem.sync", "name": "Thing", "group": "R", "action": "disable", "level": 2, "risk": "safe", "does": "Test.", "lose": "Nothing.", "evidence": "proven-cn", "source": "test"},
                                                         {"match": "com.oplus.camera", "name": "Camera", "group": "R", "action": "disable", "level": 0, "risk": "use", "does": "Test.", "lose": "Camera.", "evidence": "unverified", "source": "test"}]}
         cp = os.path.join(env.root, "cat.json")
         json.dump(good, open(cp, "w", encoding="utf-8"))
@@ -818,7 +873,7 @@ def scenario_without_llm():
         check(rc == 0 and "Not added, because the protection rules cover it: com.oplus.camera" in o, "researched packages can be added, but not against the protection rules")
         env.run("plan", "--level", "recommended", "--no-open")
         acts = [i["package"] for i in json.load(open(os.path.join(env.run_dir(did), "plan.json"), encoding="utf-8"))["items"]]
-        check("com.unknown.oem.thing" in acts, "  ... and the next plan uses them")
+        check("com.unknown.oem.sync" in acts, "  ... and the next plan uses them")
         good["entries"][0].update({"evidence": "unverified"})
         json.dump(good, open(cp, "w", encoding="utf-8"))
         rc, o = env.run("catalog", "--add-file", cp)

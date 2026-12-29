@@ -1,7 +1,8 @@
 """Builds a plan from a snapshot without an LLM and without a network.
 
 Sources, in this order: the user's catalog, the shipped catalog, name patterns of lock-screen feeds, the UAD-ng rating.
-Protection rules win over all of them. A package that no source covers is reported as unknown and never offered.
+Protection rules win over all of them. A package that no source covers is unknown: Molt never suggests a change for it.
+The user can still limit it or turn it off, within the locks of unknown_locks().
 A device that nobody has researched works the same way: it gets fewer suggestions.
 """
 from __future__ import annotations
@@ -15,11 +16,17 @@ import re
 SCHEMA = "molt-catalog/1"
 LEVELS = {"none": 0, "minimal": 1, "recommended": 2}
 ACTIONS = ("uninstall", "disable", "suspend", "mute", "restrict_overlay", "bg_restrict")
+UNKNOWN_ACTIONS = {"limit": "bg_restrict", "off": "disable"}
+UNKNOWN_OFF_PER_RUN = 1  # system apps that nobody described: one at a time, so that a fault has one possible cause
 GROUPS = ("A1", "A2", "A3", "A4", "R", "V", "E", "C")
 RISKS = ("safe", "use", "data")
 EVIDENCE = {"proven-cn": "proven on a Chinese ROM", "proven-global": "proven on other ROMs", "unverified": "not verified", "rating": "rating of UAD-ng, not tested on this ROM", "pattern": "found by its name"}
 AD_TEXT = re.compile(r"\b(ads?|adverts?|advertis\w+|adware|sponsored|promotional|promotions?)\b", re.I)
 SECTION_CODES = {"remove": "Remove", "restrict": "Restrict", "settings": "Settings", "optimize": "Optimize"}
+KINDS = {"feed": ("A1", "disable"), "ads": ("A2", "disable"), "store": ("A4", "mute"), "leftover": ("R", "disable"), "feature": ("V", "disable")}
+
+
+PACKAGE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$")
 
 
 class PlannerError(Exception):
@@ -61,9 +68,21 @@ def check_catalog(data):
     return problems
 
 
+def check_notes(data):
+    """Problems of the notes in the user's catalog. A note describes a package. It never suggests a change."""
+    problems = []
+    for n in data.get("notes") or []:
+        if not isinstance(n, dict) or not PACKAGE.match(str(n.get("package", ""))) or n.get("keep") not in (True, False):
+            problems.append("note %r: package and keep are needed" % (n.get("package") if isinstance(n, dict) else n))
+        elif not all(isinstance(n.get(k), str) for k in ("name", "does", "lose", "source")):
+            problems.append("note %s: name, does, lose and source must be text" % n["package"])
+    return problems
+
+
 class Catalog:
     def __init__(self, shipped, user=None):
         self.data = shipped
+        self.notes = {n["package"].lower(): n for n in (user or {}).get("notes") or []}
         self.exact, self.prefix = {}, []
         for origin, source in (("shipped", shipped), ("user", user or {})):
             for e in source.get("entries", []):
@@ -125,9 +144,21 @@ def short_name(pkg):
 
 
 def first_sentence(text, limit=160):
-    text = re.sub(r"\s+", " ", re.sub(r"https?://\S+", "", text or "")).strip()
+    text = re.sub(r"\s+", " ", re.sub(r"\(\s*\)|\(\s*$", "", re.sub(r"https?://[^\s)]+", "", text or ""))).strip()
     m = re.match(r"^(.{12,%d}?[.!])(\s|$)" % limit, text)
     return m.group(1) if m else (text[:limit].rsplit(" ", 1)[0] + "..." if len(text) > limit else text)
+
+
+def unknown_lock(row):
+    """Why an unknown package gets no action at all, or an empty text. These are the parts whose loss can stop a start."""
+    path, uid = row.get("path", ""), str(row.get("uid", "") or "")
+    if row.get("shared_user", "").startswith("android.uid.") or (uid.isdigit() and int(uid) % 100000 < 10000):
+        return "it runs with the identity of the system"
+    if row.get("persistent") == "yes":
+        return "the system keeps it running all the time"
+    if "/overlay/" in path or path.startswith("/apex/"):
+        return "it is a part of the system without a switch"
+    return ""
 
 
 def candidates(rows, summary, catalog, overlay_allowed=(), busy=(), desired=None):
@@ -176,7 +207,10 @@ def candidates(rows, summary, catalog, overlay_allowed=(), busy=(), desired=None
             it.update(name=short_name(pkg), group="C", action="bg_restrict", risk="use", evidence="pattern", source="CPU measurement",
                       does="It was busy in the background during the snapshot.", lose="Its notifications can be late.")
         else:
-            unknown.append({"package": pkg, "downloaded": downloaded, "path": r.get("path", "")})
+            note = catalog.notes.get(pkg.lower()) or {}
+            unknown.append({"package": pkg, "downloaded": downloaded, "yours": downloaded and not preload, "path": r.get("path", ""), "name": note.get("name") or short_name(pkg),
+                            "does": note.get("does", ""), "lose": note.get("lose", ""), "source": note.get("source", ""),
+                            "lock": "research says to keep it" if note.get("keep") else unknown_lock(r)})
             continue
         if downloaded and it["action"] in ("disable", "uninstall"):
             # Uninstalling a downloaded app deletes it with its data, so it is never selected in advance.
@@ -197,6 +231,9 @@ def candidates(rows, summary, catalog, overlay_allowed=(), busy=(), desired=None
         letter = it["group"][0]
         count[letter] = count.get(letter, 0) + 1
         it["id"] = "%s%d" % (letter, count[letter])
+    unknown.sort(key=lambda u: (bool(u["lock"]), not u["downloaded"], u["package"]))
+    for n, u in enumerate(unknown):
+        u["id"] = "U%d" % (n + 1)
     return {"items": items, "unknown": unknown, "protected": protected, "already_off": off, "brand": brand}
 
 
@@ -227,8 +264,9 @@ def expand_ids(text):
 
 
 def parse_code(code):
-    """Read the text that the review page copies, for example "Remove: A1-A4, R1 | If refused: restrict"."""
-    ids, policy = [], None
+    """Read the text that the review page copies, for example "Remove: A1-A4, R1 | If refused: restrict".
+    Return the ids, the policy, and the actions for unknown apps as {id: "limit" or "off"}."""
+    ids, policy, unknown = [], None, {}
     for part in (code or "").split("|"):
         if not part.strip():
             continue
@@ -238,21 +276,41 @@ def parse_code(code):
         head = head.strip().lower()
         if head == "if refused":
             policy = tail.strip().lower()
+        elif head in ("limit unknown", "turn off unknown"):
+            unknown.update({i: "off" if head.startswith("turn") else "limit" for i in expand_ids(tail)})
         elif head in ("remove", "restrict", "settings", "optimize"):
             ids += expand_ids(tail)
         else:
             raise PlannerError("%r is not a section of the review page." % head)
-    return ids, policy
+    return ids, policy, unknown
 
 
-def choose(found, level="none", code=None, add=(), skip=()):
-    """Ids that are selected by level, page code and package names, after the skips."""
+def choose_unknown(found, wanted):
+    """Check {id or package: "limit" or "off"} against the unknown apps of this snapshot. Return {id: action}."""
+    by, chosen = {}, {}
+    for u in found["unknown"]:
+        by[u["id"]] = by[u["package"]] = u
+    for key, action in wanted.items():
+        u = by.get(key)
+        if not u:
+            raise PlannerError("%s is not one of the unknown apps in this review." % key)
+        if u["lock"]:
+            raise PlannerError("%s stays as it is: %s." % (u["package"], u["lock"]))
+        chosen[u["id"]] = action
+    off = [u["package"] for u in found["unknown"] if chosen.get(u["id"]) == "off" and not u["downloaded"]]
+    if len(off) > UNKNOWN_OFF_PER_RUN:
+        raise PlannerError("Turn off one unknown system app per run, restart, and use the device for a while. Limit the others for now: %s." % ", ".join(off[1:]))
+    return chosen
+
+
+def choose(found, level="none", code=None, add=(), skip=(), limit=(), turn_off=()):
+    """Selected ids, the refusal policy, and the actions for unknown apps. By level, page code and package names, after the skips."""
     items = {i["id"]: i for i in found["items"]}
     known = set(items) | {s[0] for s in settings_for(found["brand"])} | {"O1"}
     chosen = {i["id"] for i in found["items"] if 0 < i["level"] <= LEVELS[level]}
-    policy = None
+    policy, wanted = None, {}
     if code:
-        ids, policy = parse_code(code)
+        ids, policy, wanted = parse_code(code)
         wrong = [i for i in ids if i not in known]
         if wrong:
             raise PlannerError("Not in this review: %s. The ids belong to one snapshot only." % ", ".join(wrong))
@@ -260,28 +318,113 @@ def choose(found, level="none", code=None, add=(), skip=()):
     by_package = {i["package"]: i["id"] for i in found["items"]}
     for name in add:
         if name not in by_package and name not in known:
-            raise PlannerError("%s is not in the review. Unknown and protected packages cannot be added." % name)
+            raise PlannerError("%s is not in the review. A protected package cannot be added. For an unknown one use --limit or --turn-off." % name)
         chosen.add(by_package.get(name, name))
     for name in skip:
         if name not in by_package and name not in known:
             raise PlannerError("%s is not in the review." % name)
         chosen.discard(by_package.get(name, name))
-    return chosen, policy
+    wanted.update({x: "limit" for x in limit})
+    wanted.update({x: "off" for x in turn_off})
+    return chosen, policy, choose_unknown(found, wanted)
 
 
-def build_plan(found, chosen, summary, schema, policy, approval):
+def build_plan(found, chosen, summary, schema, policy, approval, unknown=None):
     items = [{"id": i["id"], "package": i["package"], "action": i["action"], "group": "V" if i["group"] == "Y" else i["group"], "name": i["name"],
               "evidence": i["evidence"], "reason": i["does"], "network_block": False} for i in found["items"] if i["id"] in chosen]
+    items += [{"id": u["id"], "package": u["package"], "action": UNKNOWN_ACTIONS[unknown[u["id"]]], "group": "U", "name": u["name"], "evidence": "unknown",
+               "reason": u["does"] or "Unknown app. The user chose this action.", "network_block": False} for u in found["unknown"] if u["id"] in (unknown or {})]
     return {"plan_schema": schema, "device_id": summary["device_id"], "run_id": summary["run_id"], "snapshot_sha256": summary["snapshot_sha256"],
             "network_profile": summary.get("network_profile", "A"), "if_refused": policy, "approval_text": approval, "items": items,
             "settings": [{"id": s[0], "namespace": s[1], "key": s[2], "value": "0"} for s in settings_for(found["brand"]) if s[0] in chosen],
             "optimize": {"bg_dexopt": "O1" in chosen}}
 
 
+# ---------------------------------------------------------------- research of unknown apps
+
+PROMPT_PACKAGES = 40
+
+
+def to_research(found):
+    return [u["package"] for u in found["unknown"] if not u["does"] and not u["yours"]]
+
+
+def research_prompt(found, summary):
+    """A short text for any LLM. It holds the model and package names, and nothing about the owner. Apps that the owner
+    installed are left out: they are private, and the owner knows them. Empty when nothing is left to ask."""
+    names = to_research(found)[:PROMPT_PACKAGES]
+    if not names:
+        return ""
+    return """Look up these Android packages. Device: %s (%s), %s, Android %s.
+Search in English and Chinese. Do not guess: use "unknown" when no source explains a package.
+"safe" means that people turned it off on a real device and nothing important broke.
+Answer with this JSON only, one object for each package:
+[{"package":"","name":"short everyday name","does":"one short sentence","lose":"what stops without it","kind":"feed | ads | store | leftover | feature | system | unknown","safe":"yes | no | unknown","source":"link"}]
+
+%s
+""" % (summary.get("label"), summary.get("model"), summary.get("skin"), summary.get("android"), "\n".join(names))
+
+
+def clean(value, limit=200):
+    text = re.sub(r"\s+", " ", "".join(c if c.isprintable() else " " for c in value)).strip() if isinstance(value, str) else ""
+    return text if len(text) <= limit else text[:limit - 3].rstrip() + "..."
+
+
+def read_answer(text, expected):
+    """Turn the answer to research_prompt() into (entries, notes, problems).
+
+    An entry is offered in the review, never selected. A note only describes a package. "safe: no" locks the package.
+    Only packages of the prompt count, so an answer cannot name anything else."""
+    parts = re.findall(r"```[A-Za-z]*\s*\n(.*?)\n\s*```", text, re.S) + [text]
+    rows = None
+    for part in parts:
+        a, b = part.find("["), part.rfind("]")
+        try:
+            rows = json.loads(part[a:b + 1]) if 0 <= a < b else None
+        except ValueError:
+            rows = None
+        if isinstance(rows, list) and rows and all(isinstance(x, dict) for x in rows):
+            break
+        rows = None
+    if rows is None:
+        raise PlannerError("No list was found in the answer. Copy the whole answer, from [ to ].")
+    by_name = {p.lower(): p for p in expected}
+    entries, notes, problems, seen = [], [], [], set()
+    for x in rows:
+        pkg = by_name.get(str(x.get("package", "")).strip().lower())
+        if not pkg or pkg in seen:
+            problems.append("%s: %s" % (clean(str(x.get("package", ""))) or "an entry without a name", "listed twice" if pkg else "not an unknown app of this device"))
+            continue
+        seen.add(pkg)
+        source = x.get("source") or x.get("sources") or ""
+        source = clean(", ".join(map(str, source)) if isinstance(source, list) else source)
+        name, does, lose = clean(x.get("name"), 60) or short_name(pkg), clean(x.get("does")), clean(x.get("lose")) or "Not known."
+        safe, kind = str(x.get("safe", "")).strip().lower(), str(x.get("kind", "")).strip().lower()
+        if not does or does.lower().rstrip(".") == "unknown":
+            problems.append("%s: still unknown" % pkg)
+            continue
+        if safe == "yes" and kind in KINDS and source.lower() not in ("", "unknown", "link", "none"):
+            group, action = KINDS[kind]
+            entries.append({"match": pkg, "name": name, "group": group, "action": action, "level": 0, "risk": "use", "does": does, "lose": lose, "evidence": "unverified", "source": source})
+        else:
+            notes.append({"package": pkg, "name": name, "does": does, "lose": lose, "source": source or "no source", "keep": safe == "no" or kind == "system"})
+    return entries, notes, problems
+
+
+def merge_user_catalog(old, entries, notes, updated):
+    merged = {e["match"]: e for e in old.get("entries") or []}
+    merged.update({e["match"]: e for e in entries})
+    texts = {n["package"]: n for n in old.get("notes") or [] if n["package"] not in merged}
+    texts.update({n["package"]: n for n in notes})
+    for pkg in [n["package"] for n in notes]:
+        merged.pop(pkg, None)
+    return {"schema": SCHEMA, "updated": updated, "entries": [merged[k] for k in sorted(merged)], "notes": [texts[k] for k in sorted(texts)]}
+
+
 # ---------------------------------------------------------------- review page
 
 TITLES = {"A1": "Lock-screen feeds", "A2": "Ads and promotions", "A3": "Windows over other apps", "A4": "App stores (kept, but silent)", "R": "Recommended",
-          "V": "Features some people use", "E": "Experts only", "Y": "Apps you may use", "C": "Busy in the background"}
+          "V": "Features some people use", "E": "Experts only", "Y": "Apps you may use", "C": "Busy in the background", "U": "Unknown apps"}
 VERBS = {"uninstall": "Uninstall", "disable": "Turn off", "suspend": "Suspend", "mute": "Mute", "restrict_overlay": "No windows over other apps", "bg_restrict": "Limit in the background"}
 
 
@@ -307,7 +450,9 @@ def page_data(found, summary, catalog):
             {"id": "M%d" % (n + 1), "name": m["name"], "path": m["path"]} for n, m in enumerate(x for x in catalog.data["manual"] if x["brand"] in ("any", found["brand"]))]}]},
     ]
     return {"title": "Molt: choose what changes", "phone": "%s, %s, Android %s" % (summary.get("label"), summary.get("skin"), summary.get("android")),
-            "sections": [s for s in sections if any(g["items"] for g in s["groups"])]}
+            "sections": [s for s in sections if any(g["items"] for g in s["groups"])],
+            "unknown": {"prompt": research_prompt(found, summary), "items": [{k: u[k] for k in ("id", "name", "package", "does", "lose", "downloaded")} for u in found["unknown"] if not u["lock"]],
+                        "locked": ["%s: %s" % (u["package"], u["lock"]) for u in found["unknown"] if u["lock"]]}}
 
 
 def picture(folder, name):
@@ -322,8 +467,10 @@ def review_page(prompt_text, data, brand_folder):
     start, end = page.index("const DATA ="), page.index("/* ===== DATA END")
     page = page[:start] + "const DATA = " + blob + ";\n" + page[end:]
     page = page.replace("<title>Phone Cleanup</title>", '<title>Molt</title>\n<link rel="icon" href="%s">' % picture(brand_folder, "square-simple.png"))
-    page = page.replace("When you're done, press Copy choices and paste the result into the chat. Nothing on your phone changes until then.",
-                        "Copy choices copies one line of text for Molt's plan command. Nothing on the device changes before you apply the plan.")
+    for old, new in ((" and paste the result into the chat. Nothing on your phone changes until then.", ". It copies one line of text for Molt's <b>plan</b> command. Nothing on the device changes before you apply the plan."),):
+        if old not in page:
+            raise PlannerError("The page template changed. planner.review_page() must be updated.")
+        page = page.replace(old, new)
     page = page.replace("If the phone won't remove an app:", "If the ROM refuses:").replace("Phone may refuse", "The ROM may refuse")
     page = page.replace('<h1 id="title"></h1>', '<img src="%s" alt="" width="52" height="96" style="float:right;margin:0 0 12px 16px"><h1 id="title"></h1>' % picture(brand_folder, "phone-detailed.png"))
     return page
@@ -335,5 +482,5 @@ def review_text(found):
         lines.append("| %s | %s | `%s` | %s | %s | %s | %s |" % tuple(html.escape(str(x), quote=False).replace("|", "/") for x in (
             i["id"], i["name"], i["package"], i["action"], i["lose"], i["evidence"] + ", " + i["source"], i["refuse"] or "works")))
     lines += ["", "## Kept for safety", ""] + ["- `%s`: %s" % (p["package"], p["why"]) for p in found["protected"]]
-    lines += ["", "## Unknown, kept (%d)" % len(found["unknown"]), ""] + ["- `%s`" % u["package"] for u in found["unknown"]]
+    lines += ["", "## Unknown, kept (%d)" % len(found["unknown"]), ""] + ["- %s `%s`%s" % (u["id"], u["package"], ": " + (u["lock"] or u["does"]) if u["lock"] or u["does"] else "") for u in found["unknown"]]
     return "\n".join(lines) + "\n"

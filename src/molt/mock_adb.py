@@ -39,7 +39,7 @@ def pkg_block(name, p):
         lines.append("    sharedUser=SharedUserSetting{9f8e7d %s/%d}" % (p["shared_user"], p["uid"]))
     lines += ["    pkg=Package{4d5e6f %s}" % name, "    codePath=%s" % os.path.dirname(p["path"]),
               "    versionName=%s" % p.get("version", "1.0"),
-              "    pkgFlags=[ %sHAS_CODE ALLOW_CLEAR_USER_DATA ]" % ("SYSTEM " if p.get("system") else ""),
+              "    pkgFlags=[ %s%sHAS_CODE ALLOW_CLEAR_USER_DATA ]" % ("SYSTEM " if p.get("system") else "", "PERSISTENT " if p.get("persistent") else ""),
               ] + (["    queriesPackages=[%s]" % ", ".join(p["queries"])] if p.get("queries") else []) + [
               "    User 0: ceDataInode=123 installed=%s hidden=false suspended=%s distractionFlags=0 stopped=false notLaunched=false enabled=%d instant=false virtual=false"
               % (str(p["installed"]).lower(), str(p.get("suspended", False)).lower(), p.get("enabled", 0)),

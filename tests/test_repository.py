@@ -62,7 +62,8 @@ def test_catalog():
 
 
 def test_code_of_the_review_page():
-    assert planner.parse_code("Remove: A1-A3, R2 | Restrict: C1 | Settings: S1 | If refused: ask") == (["A1", "A2", "A3", "R2", "C1", "S1"], "ask")
+    assert planner.parse_code("Remove: A1-A3, R2 | Restrict: C1 | Settings: S1 | If refused: ask") == (["A1", "A2", "A3", "R2", "C1", "S1"], "ask", {})
+    assert planner.parse_code("Limit unknown: U1-U2 | Turn off unknown: U4")[2] == {"U1": "limit", "U2": "limit", "U4": "off"}
     for bad in ("A1-A3", "Delete: A1", "Remove: com.example.app", "Remove: A3-R5"):
         with pytest.raises(planner.PlannerError):
             planner.parse_code(bad)

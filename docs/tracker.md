@@ -29,6 +29,12 @@ Last update: 2026-12-30.
 | Q19 | The name is Molt everywhere | done, checked by a test |
 | Q21 | All four logos are used throughout the tool | icons and review page done, GUI places in `icons.md` |
 | Q20 | ADB versions and other facts are current | 37.0.3 is Google's newest stable release on 2026-12-30 |
+| Q22 | More contrast, more color, satisfying motion. Professional, fast, not childish | mockup and review page done 2026-12-30. The window follows |
+| Q23 | Names of controls stand out in the text | done in the mockup and the review page |
+| Q24 | One choice moves everything that depends on it, smoothly | done in the mockup and the review page |
+| Q25 | Real pictures of the connected device, undistorted, in both themes | four devices in the mockup. Loading is task G8 |
+| Q26 | Actions on unknown apps, with precautions and locks | done in the core, 2026-12-30 |
+| Q27 | A short research prompt to copy, and an import of the answer that cannot pass the safety rules | done in the core, 2026-12-30 |
 
 ## Phase 1: repository and core fixes
 
@@ -69,8 +75,8 @@ Each has a check in the self-test.
 
 | Id | Task | State |
 | --- | --- | --- |
-| D1 | OnePlus Pad Pro, ColorOS 17 (`OPD2404_17.0.0.101(CN01)`): find what the old check matched. `dpm list-owners` prints nothing on this ROM. The lines of `dumpsys device_policy` and `dumpsys user` are needed | waiting |
-| D2 | First snapshot of the tablet | blocked by D1 |
+| D1 | OnePlus Pad Pro, ColorOS 17 (`OPD2404_17.0.0.101(CN01)`): owner check | done, 2026-12-30. The tablet is not managed. The old check matched `Device Owner Type: -1`. The output is a test |
+| D2 | First snapshot of the tablet. It is read-only | waiting |
 | D3 | First snapshot of the X300 Ultra, OriginOS 7 | waiting |
 | D4 | Tests per ROM: uninstall, disable, suspend, app-ops, standby bucket, notification permission, each with undo | open |
 | D5 | `settings put` against `content insert` on OriginOS 7. Sources disagree | open |
@@ -83,7 +89,7 @@ Each has a check in the self-test.
 | --- | --- | --- |
 | C1 | Catalog format with a check: package, action, risk, plain text, evidence, source | done |
 | C2 | Suggestions from the catalog, name patterns and UAD-ng, with levels | done |
-| C3 | Import of research, and a list of unknown packages for it | done |
+| C3 | Import of research, and a list of unknown packages for it | done. `unknown` writes a short prompt and reads the answer |
 | C4 | First catalog: 92 entries from the knowledge file and PROMPT.md | done. The entries have not been tested by this project |
 | C5 | More entries for OriginOS 7 and ColorOS 17 from the real snapshots | next, after D2 and D3 |
 | C6 | ROM range and test date per entry | open |
@@ -92,7 +98,9 @@ Each has a check in the self-test.
 
 | Id | Task | State |
 | --- | --- | --- |
-| G1 | Mockup for approval by the owner | next |
+| G1 | Mockup for approval by the owner | built 2026-12-30, `design/mockup`. Waiting for the owner |
+| G8 | Device pictures: load from the maker, keep on the PC, drawn fallback, color choice | open, `device-pictures.md` |
+| G9 | Unknown apps in the window: Keep, Limit, Turn off, Copy prompt, Add answer | in the mockup. The core is done |
 | G2 | Python API below the command line, with progress events | open |
 | G3 | App shell from Resolvent: theme, title bar, taskbar id, resources | open |
 | G4 | Setup wizard: ADB, cable, Developer options, authorization, owner check | open |

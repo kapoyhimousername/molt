@@ -16,7 +16,7 @@ This file is the entry point for every contributor, human or LLM. Read it, then 
 3. Every change is read back. A result counts only after the read-back.
 4. Molt changes user 0 only.
 5. Protection rules win over every plan. The user's own rules in `config/protect_user.json` survive updates.
-6. An unknown package stays untouched.
+6. An unknown package is never suggested and never uninstalled. The user may limit it, or turn off one unknown system app per run. The locks in `planner.unknown_lock()` and the protection rules stay.
 7. No LLM and no network is needed at run time, for known and unknown devices. Research may add catalog entries, but it never becomes a step that a user has to do.
 8. Serial numbers, account names and owner names never reach a file or a log.
 9. Text from other projects never reaches a device by itself. A person merges it here first.
