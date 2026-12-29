@@ -1,5 +1,7 @@
 # Claude Project
 
+This page is about developing Molt. Nobody needs Claude to use it.
+
 The repository holds the knowledge. The Project only points to it, so nothing is lost when a chat or the Project ends.
 
 ## Create it

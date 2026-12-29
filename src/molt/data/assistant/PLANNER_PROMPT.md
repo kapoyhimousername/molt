@@ -1,6 +1,6 @@
 # Planner prompt
 
-This file tells an assistant how to turn a Molt review bundle into a plan. It merges PROMPT.md and PROMPT_v2.md of
+This file tells an assistant how to turn a Molt review bundle into a plan. It is optional: `molt plan` builds a plan without an assistant. The file merges PROMPT.md and PROMPT_v2.md of
 [beebom-team/android-debloat-prompt](https://github.com/beebom-team/android-debloat-prompt) (MIT, Copyright Beebom) and
 adapts them to Molt. `reference/upstream/android-debloat-prompt/MERGE_NOTES.md` in the repository lists every difference.
 
@@ -44,9 +44,9 @@ Look only at packages in `02_packages.csv`. Leave out every row with a `local_pr
 
 ### Group A: feeds, ads and stores
 
-- **A1, lock-screen feeds.** A name part contains `glance`, `pictorial`, `fashiongallery` or `magazine`, or the name starts with `com.glance.`, `com.inmobi.` or `com.taboola.`. Exceptions: `com.lge.faceglance.trustagent`, `com.google.android.apps.magazines`, `com.oplus.keyguard.clock.magazine` and `com.coloros.pictorial` (part of the lock screen). On Samsung, `com.samsung.android.dynamiclock` is the Glance feed. Action: `disable`.
-- **A2, ad services and promo installers.** The UAD-ng description names ads, promotions, sponsored installs or telemetry for ads. Known families: `com.miui.msa.global`, `com.miui.systemAdSolution`, `com.aura.oobe.*`, `com.ironsource.appcloud.*`, `com.dti.*`, `com.digitalturbine.*`, `com.facebook.appmanager`, `com.facebook.services`, `com.facebook.system`, `com.opos.ads`. Action: `disable` for system apps, `uninstall` for †.
-- **A3, pop-ups over other apps.** User-facing apps in `03_appops_display_over_apps.txt` with an icon of their own, such as weather, music, cleaner, games or a store. Action: `restrict_overlay`. Never for in-call screens, caller ID, screen recorders, floating tools the user wants, or system services.
+- **A1, lock-screen feeds.** A name part contains `glance`, `pictorial`, `fashiongallery` or `magazine`, or the name starts with `com.glance.`, `com.inmobi.` or `com.taboola.`. Exceptions: `com.lge.faceglance.trustagent`, `com.samsung.android.service.pentastic` (pen gestures), `com.google.android.apps.magazines`, `com.oplus.keyguard.clock.magazine` and `com.coloros.pictorial` (part of the lock screen). On Samsung, `com.samsung.android.dynamiclock` is the Glance feed. Name LockStar of Good Lock as the loss when it is installed. Action: `disable`. If a feed is rated Unsafe or belongs to the lock screen, give the Settings path instead.
+- **A2, ad services and promo installers.** The UAD-ng description names ads, promotions, sponsored installs or telemetry for ads. Known families: `com.miui.msa.global`, `com.miui.systemAdSolution`, `com.aura.oobe.*`, `com.ironsource.appcloud.*`, `com.dti.*`, `com.digitalturbine.*`, `com.facebook.appmanager`, `com.facebook.services`, `com.facebook.system`, `com.opos.ads`, `com.miui.hybrid`, `com.orange.aura.oobe`, `net.oneplus.push`, `com.tblenovo.lenovotips`, `com.transsion.chromecustomization`, `com.android.partnerbrowsercustomizations.*`, `android.autoinstalls.config.*`, the Motorola packages `com.motorola.ccc.notification`, `.brapps`, `.paks`, `.playautoinstallext` and `.smartfeed`, and the Samsung packages `mapsagent`, `omcagent`, `stplatform`, `mfi` and `discover`. Action: `disable` for system apps, `uninstall` for †.
+- **A3, pop-ups over other apps.** User-facing apps in `03_appops_display_over_apps.txt` with an icon of their own, such as weather, music, cleaner, games or a store. Action: `restrict_overlay`. Never for in-call screens, caller ID (Truecaller, Hiya), messaging, video players, screen recorders, floating tools the user wants, or system services.
 - **A4, app stores other than Google Play.** Action: `mute` on Chinese ROMs, because V-Appstore and App Market also update system apps. Elsewhere `uninstall` only when UAD-ng says Recommended and Google Play is installed. Never touch `com.android.vending`.
 
 ### Group B: other bloatware
@@ -55,7 +55,8 @@ Look only at packages in `02_packages.csv`. Leave out every row with a `local_pr
 - **V, Advanced:** features that some people use. Never selected in advance.
 - **E, Expert:** `disable`, `suspend` or `bg_restrict` only. Never `uninstall`, and never selected in advance.
 - For packages of the phone maker (`com.vivo.*`, `com.bbk.*`, `com.iqoo.*`, `com.oplus.*`, `com.coloros.*`, `com.heytap.*`, `com.nearme.*`, `com.oppo.*`, `com.oneplus.*`, `com.miui.*`, `com.xiaomi.*`) plan `disable` first.
-- Partner preloads (games, shopping, short video, news, loan apps) are †. Risk `data`.
+- Partner preloads (games, shopping, short video, news, loan apps) are †. Risk `data`, level 0. A path with `/del-app/`, `/data-app/`, `/my_preload/`, `/my_stock/`, `/cust/` or `/system/custom/` shows that the maker installed it. `/data/app` alone shows nothing.
+- Preinstalled web shells can have random names, for example `com.lgzddt.sk.yfv.opcyzl.bitjiz`. List them as unknown. The user finds the name under Settings > Apps > App details.
 
 ### Group C: keep, and stop in the background
 
@@ -75,6 +76,9 @@ These form the group "Apps you may use". They have risk `use`, level 0, and are 
 
 - core Android, Google Play services, Play Store, WebView, setup wizard and mainline modules
 - SIM, IMS, VoLTE, Wi-Fi calling, emergency alerts, Wi-Fi, Bluetooth, NFC and location parts
+- parts with a name part that starts with or equals `uim`, `atfwd`, `iwlan`, `volte`, `vowifi`, `wfc`, `wfo`, `xdivert`, `qcrilmsgtunnel`, `confdialer`, `vsim`, `simactivate`, `entitlement`, `kryten` or `xrcb`
+- payment and account protection: `ifaa`, `soter`, `trustservice`, `credentialmanager`, `com.oplus.securepay`, Samsung `authfw` and `samsungpass`
+- phone managers and finders: `com.iqoo.secure`, `com.oplus.phonemanager`, `com.samsung.android.fmm`, `com.samsung.android.rampart`
 - camera, gallery, media providers, fingerprint, face unlock, lock screen, launcher, navigation gestures and always-on display
 - updater and OTA packages, thermal, power, battery and scheduling services, security and permission centers
 - secure keyboards, for example `com.vivo.secime.service`
@@ -106,7 +110,7 @@ Then stop and wait for the code from the page or for the user's words. If the re
 
 - Settings: only `wifi_scan_always_enabled` 0, `ble_scan_always_enabled` 0 and, on vivo, `switch_quick_app_service` 0. Level 0.
 - Optimize: only `bg_dexopt`. Level 0. Never offer `compile -m speed` for all apps, because it costs storage and Android reverts it.
-- Manual: autostart list, battery limits per app, recommendation switches inside the store and the phone manager, Remove animations, and Private DNS. Give the Chinese label with an English translation. Animation scales are not offered as a setting, because several ROMs reset them when Developer options goes off.
+- Manual: switches that ADB cannot reach, above all in App Market ("Security test for apps not from App Market", "Hot apps & hot games") and V-Appstore ("Create Apps on the home screen", "Create Games on the home screen"), sponsored home-screen tiles, autostart list, battery limits per app, recommendation switches inside the store and the phone manager, Remove animations, and Private DNS. Give the Chinese label with an English translation. Animation scales are not offered as a setting, because several ROMs reset them when Developer options goes off.
 
 ## 6. The plan
 

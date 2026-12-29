@@ -51,6 +51,21 @@ def test_empty_values_are_no_owner(line):
     assert not judge("  %s\n" % line).blocked
 
 
+USERS = "Users:\n  UserInfo{0:x:c13}\n    Has profile owner: %s\n  UserInfo{10:y:1030}\n    Has profile owner: true\nDevice properties:\n  Device managed: %s\n"
+
+
+def test_user_record_settles_unknown_lines():
+    """ColorOS 17 prints nothing for "dpm list-owners"."""
+    assert not owners.judge(owners.read("  Device Owner Type: 0\n", "", USERS % ("false", "false"))).blocked
+    assert owners.judge(owners.read("  Device Owner Type: 0\n", "", "")).blocked
+
+
+def test_managed_without_a_name_stops():
+    assert owners.judge(owners.read("", "", USERS % ("false", "true"))).blocked
+    assert owners.judge(owners.read("", "", USERS % ("true", "false"))).blocked
+    assert owners.judge(owners.read(DEVICE, "", USERS % ("false", "true")), "com.corp.mdm").blocked is False
+
+
 def test_confirmation():
     found = owners.read(DEVICE)
     owners.confirm(found, "com.corp.mdm")

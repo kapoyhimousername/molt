@@ -18,3 +18,7 @@ Newest last. A decision changes only with new evidence, as a new entry that name
 | 12 | 2026-12-30 | No migration from cndebloat | No device was changed with it |
 | 13 | 2026-12-30 | Developer options are on only while Molt works. Features that need them permanently are off by default and say so | Banking apps such as GCash object to them |
 | 14 | 2026-12-30 | No automated taps on the screen | Labels differ per ROM and language |
+| 15 | 2026-12-30 | Molt plans by itself. The catalog, name patterns and UAD-ng give suggestions, and the user chooses. An LLM is optional and can only add catalog entries | Requirement of the owner. Results are the same on every run |
+| 16 | 2026-12-30 | A downloaded app is never selected in advance | An uninstall deletes its data, and Android does not show who installed it |
+| 17 | 2026-12-30 | One icon with a grey rim for both themes | The grey reaches 3:1 on dark and light. Two icon sets would need theme code. See `icons.md` |
+| 18 | 2026-12-30 | Molt is signed with the Resolvent certificate | It names the publisher. PCs that trust Resolvent trust Molt |

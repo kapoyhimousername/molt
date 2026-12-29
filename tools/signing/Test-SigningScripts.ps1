@@ -13,7 +13,8 @@ $cert = Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert | Sort-Object NotBef
 try {
     foreach ($f in 'Publisher-signing.pfx', 'Publisher.cer') { if (-not (Test-Path (Join-Path $tmp $f))) { throw "$f was not written." } }
     $exe = Join-Path $tmp 'sample.exe'
-    Copy-Item "$env:SystemRoot\System32\whoami.exe" $exe
+    # A program of our own. System files carry a catalog signature of Microsoft, which hides an added one.
+    Add-Type -TypeDefinition 'public static class Sample { public static void Main() { } }' -OutputAssembly $exe -OutputType ConsoleApplication
     & powershell.exe @ps (Join-Path $here 'Sign-File.ps1') -Path $exe -Thumbprint $cert.Thumbprint
     if ($LASTEXITCODE -ne 0) { throw 'Sign-File.ps1 failed.' }
     $sig = Get-AuthenticodeSignature $exe

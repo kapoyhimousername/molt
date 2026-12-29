@@ -32,7 +32,7 @@ import time
 import urllib.error
 import urllib.request
 
-from . import __version__, adbtools, owners
+from . import __version__, adbtools, owners, planner
 
 TOOL_VERSION = __version__
 PACKAGE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -884,10 +884,16 @@ def package_is_disabled(adb, pkg):
     return f.get("user0_enabled") in (2, 3, 4)
 
 
+def read_owners(adb, policy=None):
+    """Three sources, because a ROM can leave one of them out. The user names in "dumpsys user" are not kept."""
+    policy = adb.shell("dumpsys device_policy") if policy is None else policy
+    return owners.read(policy, adb.shell("dpm list-owners"), adb.shell("dumpsys user"))
+
+
 def check_not_managed(adb, settings, did, policy=None):
     """Stop on a device that an organization manages. Returns notes about owners that do not matter here."""
     policy = adb.shell("dumpsys device_policy") if policy is None else policy
-    verdict = owners.judge(owners.read(policy, adb.shell("dpm list-owners")),
+    verdict = owners.judge(read_owners(adb, policy),
                            (settings.get("devices", {}).get(did) or {}).get("own_device_owner"))
     if verdict.blocked:
         raise ToolError(verdict.message(CMD))
@@ -933,6 +939,12 @@ def _download(url, dest, timeout=60):
     return len(data)
 
 
+def uad_path(ws):
+    """The refreshed list, or the copy that ships with Molt."""
+    p = os.path.join(ws.upstream_dir, "uad_lists.json")
+    return p if os.path.exists(p) else os.path.join(DATA_DIR, "uad_lists.json")
+
+
 def sync_upstream(ws, settings, offline=False):
     """Refresh the UAD-ng package list. A failed download keeps the earlier copy and never stops a snapshot.
 
@@ -966,7 +978,7 @@ def sync_upstream(ws, settings, offline=False):
                                "changed_since_previous": bool(old_hash) and h != old_hash, "url": settings["upstream"]["uad_url"]}
         say("  %-16s %s  %s" % (name, h[:12], "changed" if old_hash and h != old_hash else ("unchanged" if fresh and old_hash else ("new" if fresh else "earlier copy"))))
     else:
-        meta["warnings"].append("No UAD-ng list is available. Packages have no public safety rating in this snapshot, so unknown packages stay untouched.")
+        meta["warnings"].append("The copy that ships with Molt is used.")
     write_json(meta_path, meta)
     for w in meta["warnings"]:
         say("  WARNING: " + w)
@@ -1105,8 +1117,8 @@ def cmd_snapshot(ws, args):
     summ = summarize_measurements(meas, "before")
     rules = load_rules(ws)
     prot = Protector(rules, roles, desired.get("protected_overrides"))
-    uad = Uad(os.path.join(ws.upstream_dir, "uad_lists.json"))
-    shutil.copy2(os.path.join(ws.upstream_dir, "uad_lists.json"), os.path.join(snap, "uad_lists.json")) if os.path.exists(os.path.join(ws.upstream_dir, "uad_lists.json")) else None
+    uad = Uad(uad_path(ws))
+    shutil.copy2(uad_path(ws), os.path.join(snap, "uad_lists.json"))
     mem = parse_meminfo(meas["meminfo_before.txt"])
     all_paths = dict(parse_pm_list(lists["packages_before_all.txt"], with_paths=True))
     installed = set(parse_pm_list(lists["packages_before.txt"]))
@@ -1182,13 +1194,9 @@ def cmd_snapshot(ws, args):
             len(drift["regressed"]), len(drift["new_since_last_run"]), len(drift["removed_by_ota"]),
             drift["compliant_count"], drift["os_change"]))
     say("")
-    say("REVIEW BUNDLE: " + bundle)
     say("RUN ID: " + run_id)
-    if IS_WINDOWS and not settings.get("fast_mode") and not args.no_open:
-        try:
-            os.startfile(bundle)  # opens the folder in File Explorer for drag-and-drop
-        except OSError:
-            pass
+    say("Next: %s plan" % CMD)
+    say("Optional, for an assistant: REVIEW BUNDLE in " + bundle)
     return run_dir
 
 
@@ -1471,6 +1479,101 @@ def cmd_save_plan(ws, args):
         say("    %-17s %d" % (k, by[k]))
     say("Next: the dry run (changes nothing):")
     say("  " + CMD + " apply")
+
+
+def load_catalog(ws):
+    user = read_json(os.path.join(ws.config_dir, "catalog_user.json"), default={})
+    problems = planner.check_catalog(user) if user else []
+    if problems:
+        raise ToolError("config/catalog_user.json has problems: " + " | ".join(problems[:5]))
+    return planner.Catalog(read_json(os.path.join(DATA_DIR, "catalog.json")), user)
+
+
+def cmd_plan(ws, args):
+    """Suggest and save a plan with the built-in catalog. No LLM and no network."""
+    run_dir = find_run(ws, args.run, status=("snapshot", "planned"))
+    run = read_json(os.path.join(run_dir, "run.json"))
+    snap = os.path.join(run_dir, "snapshot")
+    summary = read_json(os.path.join(snap, "device_summary.json"))
+    rows = load_csv_rows(os.path.join(snap, "packages.csv"))
+    catalog = load_catalog(ws)
+    overlay = set(re.findall(r"^\s*(?:package:)?([\w]+(?:\.[\w]+)+)", read_text(os.path.join(snap, "appops_saw_allow.txt"), default=""), re.M))
+    busy = {re.split(r":", a)[0] for _c, a in (summary.get("measurements_before") or {}).get("busy") or []}
+    desired = read_json(os.path.join(ws.device_dir(run["device_id"]), "desired_state.json"), default={})
+    found = planner.candidates(rows, summary, catalog, overlay, busy, desired)
+    # A package that a staying app needs is not selected in advance. Apply checks this again.
+    uad = Uad(os.path.join(snap, "uad_lists.json"))
+    running = [r["package"] for r in rows if r["state"] == "enabled"]
+    off = [i["package"] for i in found["items"] if i["level"] and i["action"] in ("disable", "uninstall")]
+    blocked = dependency_blocks(off, running, uad)
+    for i in found["items"]:
+        if i["package"].lower() in blocked:
+            i["level"], i["note"] = 0, "another app needs it"
+    heading("Suggestions for %s (%s, Android %s)" % (summary["label"], summary["skin"], summary["android"]))
+    count = {}
+    for i in found["items"]:
+        count[i["group"]] = count.get(i["group"], 0) + 1
+    for g in ("A1", "A2", "A3", "A4", "R", "V", "E", "Y", "C"):
+        if count.get(g):
+            say("  %-28s %d" % (planner.TITLES[g], count[g]))
+    say("  %-28s %d" % ("Unknown, kept", len(found["unknown"])))
+    prompt = read_text(os.path.join(DATA_DIR, "assistant", "PLANNER_PROMPT.md"))
+    page = os.path.join(run_dir, "review.html")
+    write_text(page, planner.review_page(prompt, planner.page_data(found, summary, catalog), os.path.join(DATA_DIR, "brand")))
+    write_text(os.path.join(run_dir, "review.md"), planner.review_text(found))
+    write_json(os.path.join(run_dir, "unknown_packages.json"), {"device": {k: summary.get(k) for k in ("brand", "model", "skin", "android", "sdk", "build")}, "packages": found["unknown"]})
+    say("Review page: " + page)
+    level = args.level or "none"
+    if not (args.level or args.code or args.add):
+        if IS_WINDOWS and not ws.settings().get("fast_mode") and not args.no_open:
+            try:
+                os.startfile(page)
+            except OSError:
+                pass
+        say("Nothing is selected yet. Tick the apps on the page and press Copy choices, then run:")
+        say('  %s plan --code "<the copied text>"' % CMD)
+        say("Or take a ready selection: %s plan --level minimal   (or recommended)" % CMD)
+        return 0
+
+    def names(text):
+        return [x.strip() for x in (text or "").split(",") if x.strip()]
+    chosen, policy = planner.choose(found, level, args.code, names(args.add), names(args.skip))
+    policy = args.if_refused or policy or "restrict"
+    plan = planner.build_plan(found, chosen, summary, PLAN_SCHEMA, policy, "level %s; code %s; add %s; skip %s" % (level, args.code or "-", args.add or "-", args.skip or "-"))
+    if not plan["items"] and not plan["settings"] and not plan["optimize"]["bg_dexopt"]:
+        raise ToolError("Nothing is selected. No plan was saved.")
+    path = os.path.join(run_dir, "suggested_plan.json")
+    write_json(path, plan)
+    args.file, args.run, args.clipboard = path, run["run_id"], False
+    return cmd_save_plan(ws, args)
+
+
+def cmd_catalog(ws, args):
+    """Add researched packages to the user's catalog. The research can come from a person or an LLM. Molt works without it."""
+    dest = os.path.join(ws.config_dir, "catalog_user.json")
+    if not args.add_file:
+        cat = load_catalog(ws)
+        own = sum(1 for e in list(cat.exact.values()) + cat.prefix if e["origin"] == "user")
+        say("Shipped catalog: %d entries of %s. Your own entries: %d (%s)." % (len(cat.data["entries"]), cat.data["updated"], own, dest))
+        return 0
+    new = read_json(args.add_file)
+    problems = planner.check_catalog(new)
+    if problems:
+        for x in problems[:20]:
+            say("  ERROR: " + x)
+        raise ToolError("The file was not added (%d problems)." % len(problems))
+    rules = load_rules(ws)
+    guard = Protector(rules)
+    refused = [e["match"] for e in new["entries"] if guard.reason(e["match"].replace(".*", ".x"))]
+    old = read_json(dest, default={"schema": planner.SCHEMA, "entries": []})
+    merged = {e["match"]: e for e in old["entries"]}
+    merged.update({e["match"]: e for e in new["entries"] if e["match"] not in refused})
+    write_json(dest, {"schema": planner.SCHEMA, "updated": today(), "entries": [merged[k] for k in sorted(merged)]})
+    say("Added or updated: %d entries." % (len(new["entries"]) - len(refused)))
+    for x in refused:
+        say("  Not added, because the protection rules cover it: " + x)
+    say("The next plan uses them. Nothing on a device changed.")
+    return 0
 
 
 # ----------------------------------------------------------------------------
@@ -1841,10 +1944,7 @@ class Applier(object):
     def forecast(self, it):
         """What this ROM is expected to do, from its version and from refusals recorded on this device. Dry run only."""
         pkg, act = it["package"], it["action"]
-        row = self.rows.get(pkg, {})
-        system = row.get("downloaded_type") != "yes"
-        vivo = bool(self.dev.props.get("ro.vivo.os.name") or self.dev.props.get("ro.vivo.os.build.display.id"))
-        oplus = bool(self.dev.props.get("ro.build.version.oplusrom") or self.dev.props.get("ro.build.version.oplusrom.display"))
+        system = self.rows.get(pkg, {}).get("downloaded_type") != "yes"
         old = (read_json(os.path.join(self.ws.device_dir(self.did), "desired_state.json"), default={}).get("refused") or {}).get(pkg)
         after = {"restrict": "background restriction follows", "suspend": "background restriction, then suspend follow",
                  "disable": "disable, then background restriction follow"}.get(self.policy, "the item stays unchanged")
@@ -1852,13 +1952,8 @@ class Applier(object):
             after = "the store is muted"
         if old and old.get("requested_action") == act and old.get("status") in ("refused", "failed", "protected_by_phone"):
             return "this device refused it in run %s; %s" % (old.get("run_id"), after)
-        if act == "uninstall" and system and self.dev.sdk >= 37:
-            return "Android 17 refuses to uninstall system apps through pm; " + after
-        if act in ("disable", "suspend") and system and vivo and self.dev.sdk >= 37 and re.match(r"com\.(vivo|bbk|iqoo)\.", pkg):
-            return "OriginOS 7 is reported to refuse this for its own apps; " + after
-        if act in ("mute", "bg_restrict", "restrict_overlay") and oplus and self.dev.sdk >= 36:
-            return "ColorOS may refuse app-op changes while permission monitoring is on"
-        return ""
+        why = planner.expected_refusal(self.dev.sdk, planner.brand_of({"brand": self.dev.brand, "skin": self.dev.skin}), act, pkg, system)
+        return why + ("; " + after if act in ("uninstall", "disable", "suspend") else "") if why else ""
 
     def run_item(self, it):
         rec = {"id": it["id"], "package": it["package"], "group": it["group"], "name": it.get("name", ""),
@@ -2133,7 +2228,7 @@ def cmd_apply(ws, args):
         st = read_json(os.path.join(last, "run.json"), default={}).get("status")
         if st in ("applied", "finished"):
             raise ToolError("The newest run (%s) was already applied (status: %s). Next step is finish; for another round take a new snapshot." % (os.path.basename(last), st))
-        raise ToolError("No saved plan found. Save a plan first (save-plan).")
+        raise ToolError("No saved plan found. Run '%s plan' first." % CMD)
     run = read_json(os.path.join(run_dir, "run.json"))
     plan = read_json(os.path.join(run_dir, "plan.json"))
     settings, adb, dev, did = new_context(ws, run["device_id"])
@@ -2302,6 +2397,16 @@ def cmd_finish(ws, args):
             rec["status"] = "reverted_by_system"
             rec["final_action"] = "none"
         ap.log(rec["package"], rec["group"], "retry after reboot", "ok" if ok else "FAILED " + out)
+    # ColorOS puts apps back in their old standby bucket at a restart. Set the approved ones again.
+    for rec in results["items"]:
+        if rec["final_action"] == "bg_restrict" and "bucket" in (rec.get("achieved") or []) and rec["package"] in installed_now:
+            if parse_bucket(adb.shell("am get-standby-bucket --user 0 " + rec["package"])) not in (45, None):
+                adb.shell("am set-standby-bucket --user 0 %s restricted" % rec["package"])
+                ok = parse_bucket(adb.shell("am get-standby-bucket --user 0 " + rec["package"])) == 45
+                rec["notes"].append("the restart lifted the standby bucket; set again: %s" % ("ok" if ok else "FAILED"))
+                if not [a for a in rec["achieved"] if a != "bucket"]:
+                    rec["notes"].append("this ROM allows only the bucket, so the limit lasts until the next restart")
+                ap.log(rec["package"], rec["group"], "bucket after reboot", "ok" if ok else "FAILED")
     # wait until 3 minutes after boot
     up = parse_uptime(adb.shell("cat /proc/uptime")) or 0
     if up < 180 and not args.skip_wait:
@@ -2329,6 +2434,8 @@ def cmd_finish(ws, args):
         say("  Optimizing apps now (cmd package bg-dexopt-job). This can take 5-20 minutes; keep the device connected.")
         out = adb.shell("cmd package bg-dexopt-job", timeout=2400)
         write_text(os.path.join(after, "bg_dexopt_output.txt"), out + "\n")
+        if "success" not in out.lower():
+            say("  NOTE: Android did not finish this job (%s). Leave the device on the charger with the screen off. Android repeats the job by itself at night." % (out.strip()[:80] or "no answer"))
         write_text(os.path.join(after, "dexopt_after.txt"), adb.shell("dumpsys package dexopt", timeout=300) + "\n")
     report = build_report(run_dir, run, results, dev, lists, meas, crash, health, retried_ok)
     write_text(os.path.join(run_dir, "report.md"), report)
@@ -2364,6 +2471,13 @@ def redact_crash_log(text):
         l = re.sub(r"\d{7,}", "<number>", l)
         out.append(l)
     return ("\n".join(out) or "no crash entries") + "\n"
+
+
+HAND_CHECKS = (
+    "Unlock with PIN, fingerprint and face", "The lock screen shows a normal wallpaper and no stories", "Home screen, widgets, Back, Home and Recents",
+    "Control Center opens", "Calls and SMS in both directions, on devices with a SIM", "Mobile data, Wi-Fi and Bluetooth", "Camera and gallery",
+    "A notification of a messaging app", "The app store opens and updates an app", "Alarm", "Payment and banking apps open and accept the PIN",
+    "The screen for system updates opens")
 
 
 def build_report(run_dir, run, results, dev, lists_after, meas_after, crash, health, retried_ok):
@@ -2464,6 +2578,9 @@ def build_report(run_dir, run, results, dev, lists_after, meas_after, crash, hea
     if results.get("network_skipped"):
         L += ["", "Could not be network-blocked: " + "; ".join("%s (%s)" % tuple(x) for x in results["network_skipped"])]
     dl = [r["package"] for r in results["items"] if r.get("downloaded_type") and r["final_action"] == "uninstall"]
+    L += ["", "## Check these on the device", ""] + ["- [ ] " + x for x in HAND_CHECKS]
+    L += ["", "If one of them fails, undo the item that belongs to it (restore --package <name>) and restart. A payment app that complains about "
+          "Developer options works again after you turn them off.", ""]
     L += ["", "## Undo", "",
           "Connect the device with USB debugging ON, open a terminal in this run folder and run `.\\rollback.bat` (PowerShell) or `sh rollback.sh`. "
           "To undo every run on this device, newest first, run `ROLLBACK_ALL.bat` in the device folder.",
@@ -2736,7 +2853,7 @@ def cmd_reconcile(ws, args):
     ddir = ws.device_dir(did)
     desired = read_json(os.path.join(ddir, "desired_state.json"), default={})
     if not desired:
-        raise ToolError("No desired_state.json for %s yet. Do a first run with a reviewed plan first." % did)
+        raise ToolError("No desired_state.json for %s yet. Do a first run first: snapshot, plan, apply, finish." % did)
     if (desired.get("model") or "").lower() != dev.model.lower():
         raise ToolError("Model mismatch: desired_state is for %s but the device is %s. Nothing was changed." % (desired.get("model"), dev.model))
     check_not_managed(adb, settings, did)
@@ -2770,9 +2887,7 @@ def cmd_reconcile(ws, args):
     write_text(os.path.join(snap, "package_dump.txt"), dump + "\n")
     roles = collect_roles(adb, dev.sdk)
     meas = capture_measurements(adb, dev.sdk, snap, "before")
-    uadp = os.path.join(ws.upstream_dir, "uad_lists.json")
-    if os.path.exists(uadp):
-        shutil.copy2(uadp, os.path.join(snap, "uad_lists.json"))
+    shutil.copy2(uad_path(ws), os.path.join(snap, "uad_lists.json"))
     rows = []
     downloaded = set(parse_pm_list(lists["packages_before_downloaded.txt"]))
     inst = set(parse_pm_list(lists["packages_before.txt"]))
@@ -2880,7 +2995,7 @@ def cmd_doctor(ws, args):
     ch = adb.shell("cmd connectivity help")
     say("  chain3    : %s" % ("available (network profile B possible)" if "set-package-networking-enabled" in ch else "NOT available on this build (network profile B impossible)"))
     desired = read_json(os.path.join(ws.device_dir(did), "desired_state.json"), default={})
-    say("  state     : %s" % ("desired_state.json present (re-runs possible)" if desired else "no runs yet (the first run needs a plan)"))
+    say("  state     : %s" % ("desired_state.json present (re-runs possible)" if desired else "no runs yet (next: snapshot, then plan)"))
     say("Doctor OK.")
     return 0
 
@@ -2889,7 +3004,7 @@ def cmd_owners(ws, args):
     """Read-only: which apps are registered as device or profile owner, and what that means here."""
     settings, adb, dev, did = new_context(ws, args.device_id)
     heading("Device and profile owners of %s" % dev.label)
-    found = owners.read(adb.shell("dumpsys device_policy"), adb.shell("dpm list-owners"))
+    found = read_owners(adb)
     info = settings["devices"][did]
     if args.confirm_own_device:
         owners.confirm(found, args.confirm_own_device)
@@ -2955,7 +3070,7 @@ def cmd_inspect(ws, args):
         if not PKG_RE.match(p):
             raise ToolError("Invalid package name: " + p)
     queries = adb.shell("dumpsys package queries", timeout=180)
-    uad = Uad(os.path.join(ws.upstream_dir, "uad_lists.json"))
+    uad = Uad(uad_path(ws))
     L = ["# Package inspection (%s, %s)" % (dev.label, now_iso()), ""]
     for p in pkgs:
         dump = adb.shell("dumpsys package " + p, timeout=120)
@@ -3118,7 +3233,16 @@ def build_parser():
     p.add_argument("--mode", choices=["auto", "initial", "rerun"], default="auto")
     p.add_argument("--skip-upstream", action="store_true")
     p.add_argument("--offline", action="store_true")
-    p.add_argument("--no-open", action="store_true", help="do not open the upload folder in File Explorer")
+    p = sub.add_parser("plan", help="suggest changes with the built-in catalog and save the chosen ones (no LLM)")
+    p.add_argument("--run")
+    p.add_argument("--level", choices=["none", "minimal", "recommended"], help="minimal: feeds, ads and stores. recommended: also safe leftovers")
+    p.add_argument("--code", help="the text copied from the review page")
+    p.add_argument("--add", help="more items, by id or package name, separated by commas")
+    p.add_argument("--skip", help="items to leave out, by id or package name, separated by commas")
+    p.add_argument("--if-refused", choices=list(REFUSAL_POLICIES))
+    p.add_argument("--no-open", action="store_true", help="do not open the review page")
+    p = sub.add_parser("catalog", help="show the catalog, or add a file with researched packages")
+    p.add_argument("--add-file")
     p = sub.add_parser("save-plan", help="check an approved plan and save it")
     p.add_argument("--file")
     p.add_argument("--clipboard", action="store_true")
@@ -3167,14 +3291,14 @@ def main(argv=None):
     ws = Workspace(args.home)
     ws.ensure()
     handlers = {"init": cmd_init, "doctor": cmd_doctor, "upstream": lambda w, a: sync_upstream(w, (w.ensure() or w.settings()), a.offline),
-                "snapshot": cmd_snapshot, "save-plan": cmd_save_plan, "apply": cmd_apply, "finish": cmd_finish,
+                "snapshot": cmd_snapshot, "plan": cmd_plan, "catalog": cmd_catalog, "save-plan": cmd_save_plan, "apply": cmd_apply, "finish": cmd_finish,
                 "reconcile": cmd_reconcile, "inspect": cmd_inspect, "set-keep": cmd_set_keep, "restore": cmd_restore,
                 "status": cmd_status, "owners": cmd_owners, "adb-setup": cmd_adb_setup, "selftest": cmd_selftest, "shizuku-start": cmd_shizuku_start}
     try:
         with contextlib.nullcontext() if args.cmd in ("status", "selftest") else workspace_lock(ws):
             rc = handlers[args.cmd](ws, args)
         return rc if isinstance(rc, int) else 0
-    except (ToolError, owners.OwnerError, adbtools.AdbSetupError) as e:
+    except (ToolError, owners.OwnerError, adbtools.AdbSetupError, planner.PlannerError) as e:
         say("")
         say("STOPPED: " + str(e))
         return 2

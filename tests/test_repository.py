@@ -4,7 +4,9 @@ import json
 import re
 from pathlib import Path
 
-from molt import core
+import pytest
+
+from molt import core, planner
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -32,6 +34,49 @@ def test_rules():
     assert protect.reason("com.heytap.appplatform") and protect.reason("com.coloros.lockassistant")
     assert protect.reason("com.baidu.map.location") and not protect.reason("com.oplus.powermonitor")
     assert protect.reason("com.sohu.inputmethod.sogou.oem").startswith("protected role")
+
+
+def test_upstream_keep_lists_are_protected():
+    """Every package and name pattern that PROMPT.md keeps for safety."""
+    protect = core.Protector(core.load_rules(core.Workspace(str(ROOT / "build" / "none"))))
+    for p in ("com.oplus.securepay com.oplus.phonemanager com.sec.spp.push com.samsung.android.app.updatecenter com.samsung.android.rampart com.hiya.star "
+              "com.samsung.android.smartcallprovider com.samsung.android.fmm com.samsung.android.authfw com.samsung.android.samsungpassautofill com.qualcomm.qti.xrcb "
+              "com.vivo.upslide com.vivo.secime.service com.vivo.daemonService com.volte.config com.mediatek.wfo.impl com.iqoo.secure com.android.stk com.android.mms.service").split():
+        assert protect.reason(p), p
+    for part in ("uimremoteclient simappdialog atfwd iwlan volte vowifi wfc wfo xdivert qcrilmsgtunnel confdialer vsim simactivate entitlement kryten colorservice qcolor "
+                 "powersavemode ifaa soter trustservice touchservice credentialmanager mainline adservices ondevicepersonalization federatedcompute "
+                 "cellbroadcastreceiver sos fota facerecognition snapcam album").split():
+        assert protect.reason("com.oem." + part), part
+    for feed in "com.glance.lockscreenM com.mfashiongallery.emag com.miui.android.fashiongallery com.vivo.magazine com.heytap.pictorial".split():
+        assert not protect.reason(feed), feed
+
+
+def test_catalog():
+    data = json.loads(Path(core.DATA_DIR, "catalog.json").read_text(encoding="utf-8"))
+    assert planner.check_catalog(data) == []
+    protect = core.Protector(core.load_rules(core.Workspace(str(ROOT / "build" / "none"))))
+    uad = json.loads(Path(core.DATA_DIR, "uad_lists.json").read_text(encoding="utf-8"))
+    for e in data["entries"]:
+        assert not protect.reason(e["match"].replace(".*", ".x")), e["match"]
+        assert uad.get(e["match"], {}).get("removal") != "Unsafe", e["match"]
+
+
+def test_code_of_the_review_page():
+    assert planner.parse_code("Remove: A1-A3, R2 | Restrict: C1 | Settings: S1 | If refused: ask") == (["A1", "A2", "A3", "R2", "C1", "S1"], "ask")
+    for bad in ("A1-A3", "Delete: A1", "Remove: com.example.app", "Remove: A3-R5"):
+        with pytest.raises(planner.PlannerError):
+            planner.parse_code(bad)
+
+
+def test_all_four_logos_are_used():
+    text = (ROOT / "tools" / "make_icons.py").read_text(encoding="utf-8")
+    assert "Molt_{shape}simple.png" in text and "Molt_{shape}detailed.png" in text
+    for name in ("Molt_square_simple", "Molt_square_detailed", "Molt_simple", "Molt_detailed"):
+        assert (ROOT / "assets" / "brand" / "source" / (name + ".png")).is_file()
+        assert name in (ROOT / "docs" / "icons.md").read_text(encoding="utf-8")
+    ico = (ROOT / "assets" / "icons" / "Molt.ico").read_bytes()
+    count = int.from_bytes(ico[4:6], "little")
+    assert sorted((ico[6 + 16 * i] or 256) for i in range(count)) == [16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 256]
 
 
 def test_planner_prompt_has_the_template():

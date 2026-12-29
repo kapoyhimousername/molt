@@ -2,7 +2,9 @@
 
 Android registers at most one device owner and at most one profile owner per user. AOSP prints such a record in
 "dumpsys device_policy" only when an app is registered (OwnersData.dump). A CA certificate, a VPN app or a plain
-device admin creates no record. "dpm list-owners" prints the same records in one line each.
+device admin creates no record. "dpm list-owners" prints the same records in one line each. "dumpsys user" holds
+"Device managed" and "Has profile owner" for each user, without the name of the app (UserManagerService). A ROM can
+leave one source out: ColorOS 17 on OPD2404 printed nothing for "dpm list-owners" on 2026-12-30.
 """
 from __future__ import annotations
 
@@ -89,7 +91,15 @@ def _from_list(text):
     return owners or None
 
 
-def read(dumpsys_text, list_text=""):
+def _from_users(text):
+    """(device managed, user 0 has a profile owner). None means that the ROM does not say."""
+    device = re.search(r"^\s*Device managed:\s*(true|false)\s*$", text or "", re.M)
+    main = re.search(r"UserInfo\{0:.*?(?=UserInfo\{|\Z)", text or "", re.S)
+    profile = re.search(r"^\s*Has profile owner:\s*(true|false)\s*$", main.group(0), re.M) if main else None
+    return tuple(None if m is None else m.group(1) == "true" for m in (device, profile))
+
+
+def read(dumpsys_text, list_text="", users_text=""):
     owners, unclear = _from_dumpsys(dumpsys_text)
     listed = _from_list(list_text)
     if listed is not None:
@@ -103,6 +113,14 @@ def read(dumpsys_text, list_text=""):
                 same[0].admin = same[0].admin or o.admin
             else:
                 owners.append(o)
+    managed, profile = _from_users(users_text)
+    named = {o.kind for o in owners if o.kind == "device" or o.user in (0, None)}
+    if managed is False and profile is False:
+        unclear = []
+    if managed and "device" not in named:
+        unclear.append("Device managed: true, but no app is named")
+    if profile and "profile" not in named:
+        unclear.append("Has profile owner: true for user 0, but no app is named")
     return Found(owners, unclear)
 
 

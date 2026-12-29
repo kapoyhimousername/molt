@@ -58,11 +58,6 @@ After every run, a card asks the user to turn Developer options off. It stays un
 
 ## Logo files
 
-| Place | File |
-| --- | --- |
-| Taskbar, Start menu, window, installer | `assets/icons/Molt.ico` (square, simple up to 48 px) |
-| Lists and small places in the window | `assets/icons/png/square-<N>.png` |
-| Start page, about page, installer picture | `assets/brand/source/Molt_detailed.png`, scaled |
-| Tall narrow places | `assets/icons/Molt-phone.ico`, `phone-<N>.png` |
+[icons.md](icons.md) names the place of each of the four logos.
 
 `python tools/make_icons.py` rebuilds every size. A stable taskbar icon needs three things, as in Resolvent: the icon inside the exe, a fixed AppUserModelID set before the first window, and the same id on the Start menu shortcut.

@@ -4,6 +4,9 @@
 
 ### Added
 
+- `plan` suggests changes with a built-in catalog, shows a review page and saves the choice. No LLM and no network is needed.
+- `catalog --add-file` adds researched packages.
+- The report lists the checks to do by hand.
 - `owners` names the app that manages a device and says whether Molt can work there.
 - `adb-setup` finds, downloads and checks Google's newest stable Platform-Tools.
 - `restore --setting` undoes one setting.
@@ -20,6 +23,8 @@
 
 ### Fixed
 
+- Standby buckets that ColorOS lifts at a restart are set again.
+- Packages that the newest upstream prompt keeps for safety are protected. Three lock-screen feeds are no longer blocked.
 - The defects of cndebloat 1.0.1 that `docs/tracker.md` lists.
 
 ## 1.0.1 (cndebloat)

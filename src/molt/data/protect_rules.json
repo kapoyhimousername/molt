@@ -141,7 +141,16 @@
     "com.fido.fido2client",
     "com.oplus.securitykeyboard",
     "com.heytap.appplatform",
-    "com.coloros.lockassistant"
+    "com.coloros.lockassistant",
+    "com.oplus.securepay",
+    "com.oplus.phonemanager",
+    "com.sec.spp.push",
+    "com.samsung.android.app.updatecenter",
+    "com.samsung.android.rampart",
+    "com.hiya.star",
+    "com.samsung.android.smartcallprovider",
+    "com.samsung.android.fmm",
+    "com.samsung.android.authfw"
   ],
   "prefixes": [
     "com.android.providers.",
@@ -158,7 +167,8 @@
     "com.google.android.providers.",
     "com.google.android.overlay",
     "com.android.internal.",
-    "com.oplus.keyguard"
+    "com.oplus.keyguard",
+    "com.samsung.android.samsungpass"
   ],
   "name_part_tokens": [
     "ims",
@@ -229,7 +239,30 @@
     "gnss",
     "gps",
     "account",
-    "res"
+    "res",
+    "uim",
+    "atfwd",
+    "wfc",
+    "xdivert",
+    "qcrilmsgtunnel",
+    "confdialer",
+    "vsim",
+    "simactivate",
+    "simapp",
+    "entitlement",
+    "kryten",
+    "colorservice",
+    "qcolor",
+    "ifaa",
+    "soter",
+    "trustservice",
+    "touchservice",
+    "credentialmanager",
+    "mainline",
+    "adservices",
+    "ondevicepersonalization",
+    "federatedcompute",
+    "xrcb"
   ],
   "_name_part_rule": "Split the package name on '.' and '_'. A part matches a token if the part (lowercased) starts with or ends with the token. Example: com.vivo.daemonService -> part 'daemonservice' starts with 'daemon' -> protected. Short tokens (ims, cam, sos, ota, ime, nlp, gps, isp, hdr, pem, sps, res, rro, wfo) must match the WHOLE part, not only its start or end, to avoid false hits such as 'gamecube'.",
   "short_tokens_whole_part_only": [
@@ -258,7 +291,10 @@
     "com.oplus.powermonitor",
     "com.meitu.meiyancamera",
     "com.sohu.inputmethod.sogouoem",
-    "com.sohu.inputmethod.sogou.oem"
+    "com.sohu.inputmethod.sogou.oem",
+    "com.glance.lockscreenM",
+    "com.mfashiongallery.emag",
+    "com.miui.android.fashiongallery"
   ],
   "allow_reasons": {
     "com.vivo.magazine": "Lock-screen magazine feed (Group A1). Not the lock screen itself; disable-user tested on OriginOS 6 (upstream PROMPT.md).",
@@ -269,7 +305,10 @@
     "com.oplus.powermonitor": "Uploads temperature control logs (UAD-ng: Recommended). It does not control power. The 'power' rule matched it by name.",
     "com.meitu.meiyancamera": "Third-party camera app. The default camera app stays protected by its role.",
     "com.sohu.inputmethod.sogouoem": "Preloaded Chinese keyboard (UAD-ng: Expert). Every enabled keyboard stays protected by its role.",
-    "com.sohu.inputmethod.sogou.oem": "Preloaded Chinese keyboard (UAD-ng: Recommended). Every enabled keyboard stays protected by its role."
+    "com.sohu.inputmethod.sogou.oem": "Preloaded Chinese keyboard (UAD-ng: Recommended). Every enabled keyboard stays protected by its role.",
+    "com.glance.lockscreenM": "Glance feed of Motorola. The name part 'lockscreen' matched it.",
+    "com.mfashiongallery.emag": "Lock-screen feed of Xiaomi. The name part 'gallery' matched it.",
+    "com.miui.android.fashiongallery": "Lock-screen feed of Xiaomi. The name part 'gallery' matched it."
   },
   "overlay_restrict_never": [
     "com.truecaller",

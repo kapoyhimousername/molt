@@ -29,12 +29,20 @@ Run `py -3 molt-cli.py doctor`. A good result ends with `Doctor OK.` If it names
 | Step | Command | Changes the device |
 | --- | --- | --- |
 | Read | `snapshot --profile A` | no |
-| Save the approved plan | `save-plan --file plan.json` | no |
+| See the suggestions | `plan`. It opens the review page. Tick the apps and press **Copy choices** | no |
+| Save the choice | `plan --code "<the copied text>"`, or a ready selection: `plan --level minimal` or `plan --level recommended` | no |
 | Dry run | `apply` | no |
 | Apply | `apply --execute` | yes |
 | Restart, check and report | `finish --health-minutes 10` | restarts once |
 
-`finish` asks for one unlock after the restart. The plan comes from an assistant that reads the review bundle, until the built-in catalog exists.
+`finish` asks for one unlock after the restart.
+
+| Selection | Contains |
+| --- | --- |
+| `minimal` | Lock-screen feeds, ad services and silent app stores |
+| `recommended` | The same, and leftovers that are rated safe |
+
+Neither selects a downloaded app, because an uninstall deletes its data. `--add` and `--skip` take ids or package names. No LLM is part of these steps. [improving-the-catalog.md](improving-the-catalog.md) describes optional research.
 
 ## 5. Turn Developer options off
 
@@ -42,7 +50,7 @@ Turn Developer options off after each use. Some banking and payment apps, GCash 
 
 ## After a system update
 
-Turn Developer options on, connect the device, and run `reconcile`. It lists what the update undid and changes nothing. `reconcile --execute` repairs the approved items, then `finish` follows. After a new major version, take a new snapshot and plan again.
+Turn Developer options on, connect the device, and run `reconcile`. It lists what the update undid and changes nothing. `reconcile --execute` repairs the approved items, then `finish` follows. After a new major version, run `snapshot` and `plan` again. The same steps work for a new device.
 
 ## Undo
 

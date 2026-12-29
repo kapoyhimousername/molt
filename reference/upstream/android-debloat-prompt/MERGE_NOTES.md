@@ -30,6 +30,28 @@ Both files are unchanged copies. The merged result is `src/molt/data/assistant/P
 | PROMPT_v2.md loads a web font | The template has no network access |
 | Restrict items use the ids B1, B2 in v2 and C1, C2 in v1 | C ids only |
 
+## Second comparison, 2026-12-30
+
+Upstream made `PROMPT.md` its only prompt on 2026-12-17 (commit `6913903`: "Keeping one prompt means safety fixes only need to be made once"). The current text is version 2026-12-18.2, and its file is the copy in this folder. Its newest commit `79b2797` changes the README only.
+
+Every package and rule of `PROMPT.md` was compared with the merged prompt and with the protection rules. Corrections:
+
+| Found | Correction |
+| --- | --- |
+| 10 packages of the brand keep lists were not protected (payment protection, Find My Mobile, Samsung Pass, phone managers, caller ID, push) | Added to the rules |
+| `com.qualcomm.qti.xrcb` and 22 other name patterns for SIM, Wi-Fi calling, payment, color, touch and mainline parts were not protected | Added to the rules |
+| Three lock-screen feeds were blocked by our own word rules: `com.glance.lockscreenM`, `com.mfashiongallery.emag`, `com.miui.android.fashiongallery` | Allowed by name |
+| The exception `com.samsung.android.service.pentastic` was missing | Added |
+| The merged list of ad services was shorter | Completed, and part of the catalog |
+| ColorOS puts apps back in the old standby bucket at a restart | `finish` sets approved ones again and names the limit as temporary |
+| "Job cancelled" of the compile job was not noticed | `finish` says so |
+| The list of checks by hand after the restart was missing | Part of the report |
+| Store switches and sponsored tiles were missing | Part of the manual steps |
+
+Kept different on purpose: partner preloads are never selected in advance, because an uninstall deletes their data and `/data/app` does not show who installed an app. Everything in the first table above also stays.
+
+`tests/test_repository.py` checks the keep lists, so a later change cannot drop them.
+
 ## Updating
 
 Upstream text never reaches a device by itself. To take over a change, compare the new upstream file with the copy here, edit the merged prompt by hand, replace the copy and record the commit in the table above.

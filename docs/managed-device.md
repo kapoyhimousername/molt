@@ -27,7 +27,13 @@ It changes nothing. Without Molt, this command shows the same record:
 adb shell dpm list-owners
 ```
 
-| Output | Meaning |
+ColorOS 17 on the OnePlus Pad Pro printed nothing for this command on 2026-12-30. Standard Android always prints at least `no owners`. Molt then uses `dumpsys user`, which holds "Device managed" and "Has profile owner". This command shows the same lines by hand:
+
+```powershell
+adb shell "dumpsys device_policy | grep -iE -A4 '(device|profile) owner'; dumpsys user | grep -iE 'device managed|profile owner'"
+```
+
+| Output of `dpm list-owners` | Meaning |
 | --- | --- |
 | `no owners` | No app owns the device |
 | `User  0: admin=<package>/...,DeviceOwner` | This app owns the whole device |

@@ -88,7 +88,7 @@ def handle_shell(st, cmd):
     if a[0] == "dpm" and g(1) == "list-owners":
         rows = st.get("owners", [])
         if st.get("no_list_owners"):
-            return err("Unknown command: list-owners"), 255
+            return None, 0  # as on ColorOS 17: no text at all
         if not rows:
             return out("no owners"), 0
         return out("%d owner%s:\n" % (len(rows), "s" if len(rows) > 1 else "") + "\n".join("User %2d: admin=%s/.Admin,%s" % (
@@ -272,6 +272,13 @@ def handle_shell(st, cmd):
             text += st.get("policy_extra", "")
             text += "\n  Enabled Device Admins (User 0, provisioningState: 3):\n    com.google.android.gms/.mdm.receivers.MdmDeviceAdminReceiver:\n      uid=10050\n      testOnlyAdmin=false\n"
             return out(text), 0
+        if what == "user":
+            if st.get("no_user_dump"):
+                return out("Users:"), 0
+            own = st.get("owners", [])
+            return out("Current user: 0\n\nUsers:\n  UserInfo{0:Private Owner Name:c13} serialNo=0 isPrimary=true\n    Has profile owner: %s\n  UserInfo{10:Work:1030} serialNo=10\n    Has profile owner: %s\n\nDevice properties:\n\n  Device managed: %s" % tuple(
+                str(x).lower() for x in (any(o["kind"] == "profile" and o["user"] == 0 for o in own), any(o["kind"] == "profile" and o["user"] == 10 for o in own),
+                                         any(o["kind"] == "device" for o in own) or bool(st.get("managed_flag"))))), 0
         if what == "webviewupdate":
             return out("Current WebView Update Service state\n  Current WebView package (name, version): (com.google.android.webview, 140.0.1)"), 0
         if what == "diskstats":
@@ -362,6 +369,10 @@ def handle_shell(st, cmd):
 
 
 def reboot(st):
+    if st.get("reset_buckets_on_boot"):
+        for p in st["packages"].values():
+            if p.get("bucket") == 45:
+                p["bucket"] = 10
     st["boots"] = st.get("boots", 0) + 1
     st["uptime"] = 25.0
     for p in st["packages"].values():

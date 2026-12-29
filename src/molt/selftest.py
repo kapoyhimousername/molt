@@ -731,8 +731,14 @@ def scenario_regressions():
         check(rc == 0, "extra ROM lines without a registered owner do not stop Molt")
         env.patch(lambda s: s.update({"no_list_owners": True}))
         rc, o = env.run("doctor")
-        check(rc == 2 and "Device Owner Type: 0" in o, "an unreadable entry without a second source stops Molt and is shown")
-        env.patch(lambda s: s.update({"no_list_owners": False, "policy_extra": "", "owners": [{"kind": "device", "user": 0, "package": "com.example.dhizuku"}]}))
+        check(rc == 0, "ColorOS 17 prints nothing for dpm list-owners: the user record settles it")
+        env.patch(lambda s: s.update({"no_user_dump": True}))
+        rc, o = env.run("doctor")
+        check(rc == 2 and "Device Owner Type: 0" in o, "an unreadable entry without any other source stops Molt and is shown")
+        env.patch(lambda s: s.update({"no_user_dump": False, "policy_extra": "", "managed_flag": True}))
+        rc, o = env.run("doctor")
+        check(rc == 2 and "no app is named" in o, "a managed device whose ROM hides the app still stops Molt")
+        env.patch(lambda s: s.update({"managed_flag": False, "no_list_owners": False, "owners": [{"kind": "device", "user": 0, "package": "com.example.dhizuku"}]}))
         rc, o = env.run("owners")
         check(rc == 1 and "com.example.dhizuku" in o and "--confirm-own-device" in o, "owners names the app and the way out")
         rc, o = env.run("owners", "--confirm-own-device", "com.example.other")
@@ -754,7 +760,90 @@ def scenario_regressions():
         shutil.rmtree(os.path.join(env.root, "upstream"))
         os.remove(os.path.join(env.fx, "uad_lists.json"))
         rc, o = env.run("snapshot", "--profile", "B")
-        check(rc == 0 and "No UAD-ng list is available" in o, "a snapshot works when the package list cannot be downloaded")
+        check(rc == 0 and "The copy that ships with Molt is used" in o, "a snapshot works when the package list cannot be downloaded")
+    finally:
+        env.cleanup()
+
+
+def scenario_without_llm():
+    print("\n--- Scenario 8: from snapshot to report without an LLM and without a network ---")
+    env = Env()
+    try:
+        env.use_device(coloros_state())
+        os.remove(os.path.join(env.fx, "uad_lists.json"))
+        did = "oneplus_opd2404"
+        env.patch(lambda s: (s["props"].update({"ro.build.version.sdk": "37", "ro.build.version.release": "17", "ro.build.version.oplusrom.display": "17.0"}),
+                             s["packages"].update({"com.unknown.oem.thing": pkg("/system/app/U/U.apk", uid=10400), "com.taobao.taobao": pkg("/my_stock/del-app/T/T.apk", system=False, uid=10401)})))
+        env.run("snapshot", "--profile", "A")
+        rc, o = env.run("plan", "--no-open")
+        rd = env.run_dir(did)
+        page = open(os.path.join(rd, "review.html"), encoding="utf-8").read()
+        check(rc == 0 and "Nothing is selected yet" in o and not os.path.exists(os.path.join(rd, "plan.json")), "plan shows a review page and selects nothing by itself")
+        check("com.heytap.pictorial" in page and "data:image/png;base64," in page and "http" not in re.sub(r"https?://www.w3.org\S*", "", page.split("DATA END")[1]), "the review page holds the device's apps and needs no network")
+        check("com.unknown.oem.thing" in open(os.path.join(rd, "unknown_packages.json"), encoding="utf-8").read() and "com.unknown.oem.thing" not in page, "an unknown package is kept and listed for later research")
+        rc, o = env.run("plan", "--code", "Remove: A9-A99")
+        check(rc == 2 and "one snapshot only" in o, "ids of another review are refused")
+        rc, o = env.run("plan", "--add", "com.unknown.oem.thing")
+        check(rc == 2, "an unknown package cannot be added")
+        rc, o = env.run("plan", "--level", "minimal", "--no-open")
+        plan = json.load(open(os.path.join(rd, "plan.json"), encoding="utf-8"))
+        acts = {i["package"]: i["action"] for i in plan["items"]}
+        check(acts.get("com.heytap.pictorial") == "disable" and acts.get("com.heytap.market") == "mute" and acts.get("com.opos.ads") == "disable" and "com.heytap.browser" not in acts, "level minimal: feeds, ads and stores")
+        rc, o = env.run("plan", "--level", "recommended", "--no-open")
+        acts = {i["package"]: i["action"] for i in json.load(open(os.path.join(rd, "plan.json"), encoding="utf-8"))["items"]}
+        check("com.heytap.browser" in acts and "com.taobao.taobao" not in acts, "level recommended: adds safe leftovers, never a downloaded app")
+        ids = re.findall(r'"id": "(\w\d+)",\s+"name": "Taobao"', page)
+        rc, o = env.run("plan", "--level", "recommended", "--code", "Remove: %s | If refused: restrict" % ids[0], "--skip", "com.heytap.browser", "--no-open")
+        acts = {i["package"]: i["action"] for i in json.load(open(os.path.join(rd, "plan.json"), encoding="utf-8"))["items"]}
+        check(acts.get("com.taobao.taobao") == "uninstall" and "com.heytap.browser" not in acts, "the code of the page adds an app, and skip leaves one out")
+        env.run("apply")
+        rc, o = env.run("apply", "--execute")
+        rc2, o2 = env.run("finish", "--skip-wait")
+        rep = open(os.path.join(rd, "report.md"), encoding="utf-8").read()
+        check(rc == 0 and rc2 == 0 and env.dev()["packages"]["com.heytap.pictorial"]["enabled"] == 3 and "Check these on the device" in rep, "apply, finish and report work with that plan")
+        rc, o = env.run("reconcile")
+        check(rc == 0 and "COMPLIANT: nothing to re-apply" in o, "drift check works with that plan")
+        # an app that the user restored is not suggested again
+        env.run("restore", "--package", "com.heytap.pictorial")
+        env.run("snapshot", "--profile", "A")
+        env.run("plan", "--level", "minimal", "--no-open")
+        acts = [i["package"] for i in json.load(open(os.path.join(env.run_dir(did), "plan.json"), encoding="utf-8"))["items"]]
+        check("com.heytap.pictorial" not in acts, "an app that the user restored is not selected again")
+        # research from outside
+        good = {"schema": "molt-catalog/1", "entries": [{"match": "com.unknown.oem.thing", "name": "Thing", "group": "R", "action": "disable", "level": 2, "risk": "safe", "does": "Test.", "lose": "Nothing.", "evidence": "proven-cn", "source": "test"},
+                                                        {"match": "com.oplus.camera", "name": "Camera", "group": "R", "action": "disable", "level": 0, "risk": "use", "does": "Test.", "lose": "Camera.", "evidence": "unverified", "source": "test"}]}
+        cp = os.path.join(env.root, "cat.json")
+        json.dump(good, open(cp, "w", encoding="utf-8"))
+        rc, o = env.run("catalog", "--add-file", cp)
+        check(rc == 0 and "Not added, because the protection rules cover it: com.oplus.camera" in o, "researched packages can be added, but not against the protection rules")
+        env.run("plan", "--level", "recommended", "--no-open")
+        acts = [i["package"] for i in json.load(open(os.path.join(env.run_dir(did), "plan.json"), encoding="utf-8"))["items"]]
+        check("com.unknown.oem.thing" in acts, "  ... and the next plan uses them")
+        good["entries"][0].update({"evidence": "unverified"})
+        json.dump(good, open(cp, "w", encoding="utf-8"))
+        rc, o = env.run("catalog", "--add-file", cp)
+        check(rc == 2 and "only a safe and verified entry" in o, "an unverified entry cannot select itself")
+    finally:
+        env.cleanup()
+    env = Env()
+    try:
+        # a device that did not exist when Molt was written
+        st = coloros_state()
+        st["serial"] = "MOCKSERIAL0077"
+        st["props"] = {"ro.product.manufacturer": "Acme", "ro.product.brand": "Acme", "ro.product.model": "A-99", "ro.build.version.release": "19", "ro.build.version.sdk": "39", "ro.build.display.id": "ACME19"}
+        st["appops_blocked"], st["reset_buckets_on_boot"] = False, True
+        st["packages"].update({"com.acme.magazine": pkg("/system/app/M/M.apk", uid=10500), "com.facebook.appmanager": pkg("/system/app/F/F.apk", uid=10501),
+                               "com.acme.radio": pkg("/system/app/R/R.apk", uid=10502), "com.shop.busy": pkg("/data/app/x/base.apk", system=False, uid=10503, cpu=55.0)})
+        env.use_device(st)
+        env.run("snapshot", "--profile", "A")
+        rc, o = env.run("plan", "--level", "minimal", "--add", "com.shop.busy", "--no-open")
+        rd = env.run_dir("acme_a_99")
+        acts = {i["package"]: i["action"] for i in json.load(open(os.path.join(rd, "plan.json"), encoding="utf-8"))["items"]}
+        check(rc == 0 and acts.get("com.acme.magazine") == "disable" and acts.get("com.facebook.appmanager") == "disable" and "com.acme.radio" not in acts, "an unknown brand on a future Android gets suggestions from names and the public list")
+        check(acts.get("com.shop.busy") == "bg_restrict", "  ... and a limit for an app that was busy")
+        env.run("apply", "--execute")
+        rc, o = env.run("finish", "--skip-wait")
+        check(rc == 0 and env.dev()["packages"]["com.shop.busy"]["bucket"] == 45, "  ... whose standby bucket is set again after the restart")
     finally:
         env.cleanup()
 
@@ -773,6 +862,7 @@ def main():
     finally:
         env.cleanup()
     scenario_regressions()
+    scenario_without_llm()
     print("\nRESULT: %d passed, %d failed" % (len(PASSED), len(FAILED)))
     for f in FAILED:
         print("  FAILED: " + f)

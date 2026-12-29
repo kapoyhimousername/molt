@@ -13,13 +13,15 @@ Output:
     assets/brand/icon-preview.png      every size on light and dark backgrounds, for a visual check
 
 Sizes up to 48 px use the simple logo and larger ones the detailed logo, because grooves, screws and the
-speaker mesh blur below 64 px. Sizes up to 64 px also get a light sharpening. The code comes from
+speaker mesh blur below 60 px. Sizes up to 64 px also get a light sharpening. Sizes up to 96 px get a thin grey
+rim, so the dark body stays visible on a dark taskbar. docs/icons.md has the reasons. The code comes from
 make_resolvent_ico.py of Resolvent, by the same owner.
 
 Needs: python -m pip install pillow numpy
 """
 
 import io
+import shutil
 import struct
 import sys
 from collections import deque
@@ -31,7 +33,8 @@ try:
 except ImportError:
     sys.exit("Missing packages. Run:  py -m pip install --upgrade pillow numpy")
 
-ICO_SIZES = [16, 20, 24, 32, 40, 48, 64, 96, 256]
+# Every size that Windows 11 asks for at 100 to 400% scaling, so it never has to scale the taskbar icon itself.
+ICO_SIZES = [16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 256]
 EXTRA_PNG_SIZES = [512, 1024]
 SIMPLE_UP_TO = 48
 ROOT = Path(__file__).resolve().parent.parent
@@ -42,9 +45,12 @@ TUNING = {
     16:  (0, 0.50, 120, 1.10, 1.10, 28, 228),
     20:  (0, 0.55, 110, 1.08, 1.08, 26, 230),
     24:  (0, 0.60, 100, 1.08, 1.08, 24, 232),
+    30:  (0, 0.68,  85, 1.06, 1.06, 21, 235),
     32:  (0, 0.70,  80, 1.06, 1.06, 20, 236),
+    36:  (1, 0.75,  70, 1.05, 1.05, 17, 240),
     40:  (1, 0.80,  60, 1.04, 1.04, 14, 245),
     48:  (1, 0.80,  50, 1.03, 1.03, 12, 248),
+    60:  (1, 0.88,  42, 1.02, 1.02, 10, 250),
     64:  (1, 0.90,  40, 1.02, 1.02, 10, 250),
 }
 LARGE = (None, 0.0, 0, 1.0, 1.0, 0, 255)   # 96 px and up: plain high-quality downscale, 2% margin
@@ -166,6 +172,56 @@ def render_size(master: Image.Image, box, size: int) -> Image.Image:
     return im
 
 
+def luminance(rgb):
+    c = np.asarray(rgb, float) / 255
+    c = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    return c[..., 0] * 0.2126 + c[..., 1] * 0.7152 + c[..., 2] * 0.0722
+
+
+def contrast(a, b):
+    return (np.maximum(a, b) + 0.05) / (np.minimum(a, b) + 0.05)
+
+
+# The rim keeps the dark body visible on a dark taskbar. Both greys reach 3:1 against the dark (#202020) and
+# the light (#F3F3F3) taskbar, so one icon works in both themes. Lighter greys fail on the light one.
+RIM_TOP, RIM_BOTTOM = (0x8A, 0x90, 0x96), (0x74, 0x7A, 0x80)
+RIM_UP_TO = 96
+
+
+def add_rim(im: Image.Image) -> Image.Image:
+    """One thin line inside the silhouette, lit from the top. The cream corner needs none and gets none."""
+    n, k, pad = im.size[0], 8, 16
+    width = 1.0 if n < 60 else 1.5
+    big = Image.new("RGBA", (n * k + 2 * pad, n * k + 2 * pad), (0, 0, 0, 0))
+    big.paste(im.resize((n * k, n * k), Image.NEAREST if n <= 48 else Image.LANCZOS), (pad, pad))
+    arr = np.asarray(big).astype(float)
+    solid = Image.fromarray(np.where(arr[:, :, 3] > 127, 255, 0).astype(np.uint8), "L")
+    inner = solid
+    for _ in range(round(width * k)):
+        inner = inner.filter(ImageFilter.MinFilter(3))
+    ring = (np.asarray(solid, float) - np.asarray(inner, float)) / 255
+    dark = np.clip((0.16 - luminance(arr[:, :, :3])) / 0.06, 0, 1)
+    weight = (ring * dark)[:, :, None]
+    t = np.linspace(0, 1, big.size[1])[:, None, None]
+    color = np.array(RIM_TOP, float) * (1 - t) + np.array(RIM_BOTTOM, float) * t
+    rgb = arr[:, :, :3] * (1 - weight) + color * weight
+    # Half-transparent edge pixels under the rim become solid enough to carry the line.
+    out = Image.fromarray(np.dstack([rgb, arr[:, :, 3]]).clip(0, 255).astype(np.uint8), "RGBA")
+    return out.crop((pad, pad, pad + n * k, pad + n * k)).resize((n, n), Image.BOX)
+
+
+def edge_share(im: Image.Image, background) -> float:
+    """Share of the outline pixels that reach 3:1 against the background."""
+    arr = np.pad(np.asarray(im).astype(float), ((1, 1), (1, 1), (0, 0)))
+    a = arr[:, :, 3:4] / 255
+    shown = luminance(arr[:, :, :3] * a + np.array(background, float) * (1 - a))
+    solid = a[:, :, 0] > 0.75
+    inside = np.zeros_like(solid)
+    inside[1:-1, 1:-1] = solid[:-2, 1:-1] & solid[2:, 1:-1] & solid[1:-1, :-2] & solid[1:-1, 2:]
+    edge = solid & ~inside
+    return float((contrast(shown, luminance(background)) >= 3)[edge].mean())
+
+
 def bmp_entry(im: Image.Image) -> bytes:
     """32-bit BGRA DIB with AND mask, the classic format every Windows version reads for small sizes."""
     w, h = im.size
@@ -259,6 +315,9 @@ def build(shape, ico_name):
     for size in ICO_SIZES + EXTRA_PNG_SIZES:
         master = simple if size <= SIMPLE_UP_TO else detailed
         im = render_size(master, content_box(master), size)
+        if size <= RIM_UP_TO:
+            im = add_rim(im)
+            print(f"  {name} {size:>3} px: outline at 3:1 or better: {edge_share(im, (32, 32, 32)):4.0%} on dark, {edge_share(im, (243, 243, 243)):4.0%} on light")
         im.save(out / "png" / f"{name}-{size}.png", optimize=True)
         if size in ICO_SIZES:
             images[size] = im
@@ -281,6 +340,12 @@ def main():
         sheet.paste(x, (0, y))
         y += x.height
     sheet.save(ROOT / "assets" / "brand" / "icon-preview.png", optimize=True)
+    # Pictures for the review page, which works without a network and without the assets folder.
+    data = ROOT / "src" / "molt" / "data" / "brand"
+    data.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(ROOT / "assets" / "icons" / "png" / "square-32.png", data / "square-simple.png")
+    phone = Image.open(ROOT / "assets" / "icons" / "png" / "phone-256.png")
+    phone.crop(phone.getchannel("A").point(lambda v: 255 if v > ALPHA_VISIBLE else 0).getbbox()).save(data / "phone-detailed.png", optimize=True)
 
 
 if __name__ == "__main__":

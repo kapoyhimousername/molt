@@ -4,7 +4,9 @@
 
 Molt removes, disables or limits unwanted apps on Android phones and tablets over ADB. It needs no root and no unlocked bootloader. It writes an undo line before every change, reads every result back, and repairs the approved state after a system update.
 
-Status: **2.0.0.dev0, command line only.** The core works against simulated devices. It has not changed a real device yet. The Windows app, the installer and the Android app are planned in [docs/tracker.md](docs/tracker.md).
+It works without an LLM and without a cloud service. A built-in catalog and public ratings give the suggestions, and you choose.
+
+Status: **2.0.0.dev0, command line only.** The core passes its tests on Windows, Ubuntu and Fedora with simulated devices. It has not changed a real device yet. The Windows app, the installer and the Android app are planned in [docs/tracker.md](docs/tracker.md).
 
 ## Supported devices
 
@@ -29,9 +31,14 @@ Test devices of the project: vivo X300 Ultra (V2547A, OriginOS 7) and OnePlus Pa
 Python 3.9 or newer is needed until the installer exists.
 
 ```powershell
-py -3 molt-cli.py adb-setup      # finds Google's newest stable ADB
-py -3 molt-cli.py doctor         # checks ADB, the connection and the device
-py -3 molt-cli.py snapshot       # reads the device and changes nothing
+py -3 molt-cli.py adb-setup             # finds Google's newest stable ADB
+py -3 molt-cli.py doctor                # checks ADB, the connection and the device
+py -3 molt-cli.py snapshot              # reads the device, changes nothing
+py -3 molt-cli.py plan                  # opens the review page with the suggestions
+py -3 molt-cli.py plan --code "..."     # saves your choice
+py -3 molt-cli.py apply                 # dry run
+py -3 molt-cli.py apply --execute       # changes the device
+py -3 molt-cli.py finish                # one restart, checks and report
 ```
 
 [docs/using-molt.md](docs/using-molt.md) describes the whole run, from Developer options on to Developer options off.
@@ -48,6 +55,8 @@ py -3 molt-cli.py snapshot       # reads the device and changes nothing
 | [docs/managed-device.md](docs/managed-device.md) | "An app is registered as the owner of this device" |
 | [docs/gui-plan.md](docs/gui-plan.md) | Screens, setup wizard and look of the app |
 | [docs/features.md](docs/features.md) | Features to build, with their sources |
+| [docs/improving-the-catalog.md](docs/improving-the-catalog.md) | Optional research for new packages and devices |
+| [docs/icons.md](docs/icons.md) | The four logos, icon sizes and contrast |
 | [docs/signing.md](docs/signing.md) | Certificate and signing |
 | [docs/claude-project.md](docs/claude-project.md) | Setup of the Claude Project and the handoff prompt |
 

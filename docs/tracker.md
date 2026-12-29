@@ -11,7 +11,7 @@ Last update: 2026-12-30.
 | Q1 | Own repository, documented so that any LLM or person can continue | done, 2026-12-30 |
 | Q2 | Everything can be done in a GUI. Background processes stay hidden | open, phase 4 |
 | Q3 | Windows 11 first. Linux, especially Fedora, is prepared | CI runs the core on Fedora. GUI open |
-| Q4 | No LLM at run time | open, phase 3. A plan still has to be written outside Molt |
+| Q4 | No LLM is required after the setup, for old and new devices. Research with an LLM stays possible | done in the core, 2026-12-30 (`plan`, `catalog`). Tested with a simulated unknown brand and without a network |
 | Q5 | Reuse Resolvent and glass-guide where they fit | icons, signing and layout reused |
 | Q6 | Setup and guide inside the GUI, including ADB, Developer options and the managed-device case | planned in `gui-plan.md` |
 | Q7 | Claude Project with short instructions and a handoff prompt | text ready in `claude-project.md`. The owner creates the Project |
@@ -27,17 +27,20 @@ Last update: 2026-12-30.
 | Q17 | For the owner, friends and family. Never sold | settled |
 | Q18 | Start from scratch: no migration from cndebloat | settled |
 | Q19 | The name is Molt everywhere | done, checked by a test |
+| Q21 | All four logos are used throughout the tool | icons and review page done, GUI places in `icons.md` |
 | Q20 | ADB versions and other facts are current | 37.0.3 is Google's newest stable release on 2026-12-30 |
 
 ## Phase 1: repository and core fixes
 
 | Id | Task | State |
 | --- | --- | --- |
-| T1 | Import cndebloat 1.0.1 unchanged | done, tag `cndebloat-1.0.1` |
+| T1 | Import cndebloat 1.0.1 unchanged | done, commit `58cfc5b` |
 | T2 | Rename and move to a package layout | done |
 | T3 | Merge PROMPT.md and the deleted PROMPT_v2.md | done, `reference/upstream/android-debloat-prompt/MERGE_NOTES.md` |
-| T4 | Icons from the four logos | done, see W1 |
+| T4 | Icons from the four logos, with a rim and all Windows 11 sizes | done, `icons.md` |
 | T5 | Defects of 1.0.1 | done, table below |
+| T6 | Second comparison with PROMPT.md 2026-12-18.2 | done, `MERGE_NOTES.md` |
+| T7 | Repository on GitHub, private | done, 2026-12-30. Tags cannot be pushed from the assistant's session, so the import is found by its commit `58cfc5b` |
 
 ### Defects of cndebloat 1.0.1
 
@@ -66,7 +69,7 @@ Each has a check in the self-test.
 
 | Id | Task | State |
 | --- | --- | --- |
-| D1 | OnePlus Pad Pro, ColorOS 17 (`OPD2404_17.0.0.101(CN01)`): find the registered owner with `owners` | waiting |
+| D1 | OnePlus Pad Pro, ColorOS 17 (`OPD2404_17.0.0.101(CN01)`): find what the old check matched. `dpm list-owners` prints nothing on this ROM. The lines of `dumpsys device_policy` and `dumpsys user` are needed | waiting |
 | D2 | First snapshot of the tablet | blocked by D1 |
 | D3 | First snapshot of the X300 Ultra, OriginOS 7 | waiting |
 | D4 | Tests per ROM: uninstall, disable, suspend, app-ops, standby bucket, notification permission, each with undo | open |
@@ -78,17 +81,18 @@ Each has a check in the self-test.
 
 | Id | Task | State |
 | --- | --- | --- |
-| C1 | Catalog format: package, ROM range, action, risk, text in plain words, source, evidence | next |
-| C2 | Import of the UAD-ng entries for vivo, OPPO, OnePlus and Xiaomi | open |
-| C3 | Entries from the knowledge file, with the Chinese app names and menu labels | open |
-| C4 | Rules that build a plan with the levels Minimal and Recommended. Unknown packages are kept | open |
-| C5 | Export of unknown packages, so the catalog can grow in the repository | open |
+| C1 | Catalog format with a check: package, action, risk, plain text, evidence, source | done |
+| C2 | Suggestions from the catalog, name patterns and UAD-ng, with levels | done |
+| C3 | Import of research, and a list of unknown packages for it | done |
+| C4 | First catalog: 92 entries from the knowledge file and PROMPT.md | done. The entries have not been tested by this project |
+| C5 | More entries for OriginOS 7 and ColorOS 17 from the real snapshots | next, after D2 and D3 |
+| C6 | ROM range and test date per entry | open |
 
 ## Phase 4: Windows app
 
 | Id | Task | State |
 | --- | --- | --- |
-| G1 | Mockup for approval by the owner | open, after C1 |
+| G1 | Mockup for approval by the owner | next |
 | G2 | Python API below the command line, with progress events | open |
 | G3 | App shell from Resolvent: theme, title bar, taskbar id, resources | open |
 | G4 | Setup wizard: ADB, cable, Developer options, authorization, owner check | open |
@@ -107,8 +111,8 @@ Each has a check in the self-test.
 
 ## Questions for the owner
 
-| Id | Question | Default until answered |
+| Id | Question | Answer |
 | --- | --- | --- |
-| W1 | The dark logo body disappears on a dark taskbar. A light rim on the 16 to 48 px icons would keep its shape. Add it? | No change to the artwork |
-| W2 | The taskbar icon uses the square simple logo. The phone-shaped one is 9 px wide in a 16 px icon. Keep the square one? | Square |
-| W3 | Use the Resolvent certificate for Molt too? | Yes |
+| W1 | Rim on the small icons | answered 2026-12-30: yes. Done |
+| W2 | Square logo in the taskbar | answered 2026-12-30: yes, and all four are used in the tool |
+| W3 | Resolvent certificate for Molt | answered 2026-12-30: yes |

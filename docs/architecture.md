@@ -5,7 +5,8 @@
 ```
 molt-cli.py ─> molt.core ──> adb ──> device (user 0)
                  │  ├─ molt.owners     device and profile owners
-                 │  └─ molt.adbtools   ADB download and check
+                 │  ├─ molt.adbtools   ADB download and check
+                 │  └─ molt.planner    suggestions, review page and plan
                  ├─ src/molt/data      shipped rules, prompt and knowledge (read only)
                  └─ workspace          runs, state, user rules (one folder per device)
 ```
@@ -15,16 +16,19 @@ molt-cli.py ─> molt.core ──> adb ──> device (user 0)
 | `src/molt/core.py` | Commands, parsers, plan check, apply, rollback files, finish, drift |
 | `src/molt/owners.py` | Reads owner records and gives a verdict |
 | `src/molt/adbtools.py` | Finds, downloads and checks Platform-Tools |
+| `src/molt/planner.py` | Catalog check, suggestions, choice, plan and review page. No LLM, no network |
 | `src/molt/mock_adb.py`, `selftest.py` | Simulated devices and the end-to-end test |
 | `src/molt/data/protect_rules.json` | Shipped protection rules |
-| `src/molt/data/assistant/` | Planner prompt and knowledge files. The catalog replaces them in phase 3 |
+| `src/molt/data/catalog.json` | Researched packages, name patterns and manual steps |
+| `src/molt/data/uad_lists.json` | Copy of the UAD-ng list for use without a network |
+| `src/molt/data/assistant/` | Optional prompt and knowledge files for an assistant. They also hold the page template |
 | `archive/cndebloat-1.0.1/` | The prototype, byte for byte, with its manuals |
 | `reference/upstream/` | Unchanged copies of merged texts, with notes |
 
 ## A run
 
-1. `snapshot` reads the device and writes the review bundle.
-2. A plan is written from the bundle and approved. `save-plan` checks it against the snapshot and the rules.
+1. `snapshot` reads the device.
+2. `plan` builds suggestions, shows the review page and saves the choice as `plan.json`. The plan is checked against the snapshot and the rules. `save-plan` accepts a plan from elsewhere through the same check.
 3. `apply` shows the dry run. `apply --execute` changes the device: undo line, change, read-back, log.
 4. `finish` restarts once, waits for the unlock, checks the results, measures and writes the report and the state.
 5. `reconcile` compares the device with the state after a system update and repairs approved items only.
@@ -38,6 +42,7 @@ When an uninstall is refused, the plan's `if_refused` choice decides what follow
 | Path | Content |
 | --- | --- |
 | `config/settings.json` | ADB path and registered devices (id, model, key) |
+| `config/catalog_user.json` | Entries from own research. Optional |
 | `config/protect_user.json` | The user's own rules, with the same keys as the shipped file. Optional |
 | `platform-tools/` | ADB from `adb-setup` |
 | `upstream/uad_lists.json` | Package list of UAD-ng, with earlier copies in `history/` |
