@@ -1,0 +1,56 @@
+name: Tests
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONUTF8: "1"
+
+jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-2025, python: "3.13" }
+          - { os: ubuntu-24.04, python: "3.13" }
+          - { os: ubuntu-24.04, python: "3.9" }
+    name: ${{ matrix.os }}, Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -e ".[dev]"
+      - run: python -m ruff check .
+      - run: python -m pytest -q
+      - name: Self-test with simulated devices (runs the real rollback scripts)
+        run: python molt-cli.py selftest
+      - name: Signing scripts with a throwaway certificate
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: ./tools/signing/Test-SigningScripts.ps1
+
+  fedora:
+    name: Fedora
+    runs-on: ubuntu-24.04
+    container: fedora:latest
+    timeout-minutes: 30
+    steps:
+      - run: dnf -y install git python3 python3-pip android-tools
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install --break-system-packages -e ".[dev]"
+      - run: python3 -m pytest -q
+      - run: python3 molt-cli.py selftest

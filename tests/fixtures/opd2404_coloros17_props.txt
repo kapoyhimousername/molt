@@ -1,0 +1,14 @@
+ro.product.manufacturer=OnePlus
+ro.product.brand=OnePlus
+ro.product.model=OPD2404
+ro.product.device=OP5D77L1
+ro.build.version.release=17
+ro.build.version.sdk=37
+ro.build.display.id=OPD2404_17.0.0.101(CN01)
+ro.build.version.incremental=U.391e486-1234287-123428b
+ro.build.version.security_patch=2026-11-01
+ro.build.version.oplusrom=V17.0.0
+ro.build.version.oplusrom.display=17.0
+ro.vendor.oplus.market.name=一加平板 Pro
+ro.oplus.image.my_region.type=CN_all
+ro.product.locale=zh-CN

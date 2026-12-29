@@ -1,0 +1,24 @@
+__pycache__/
+*.py[cod]
+/.venv/
+/.ruff_cache/
+/.pytest_cache/
+/src/*.egg-info/
+/build/
+/dist/
+/installer/output/
+
+# Workspaces hold package lists and undo files of real devices. They stay on the PC.
+/devices/
+/upstream/
+/config/
+/platform-tools/
+molt.lock
+
+# Signing material must never be committed (anywhere)
+*.pfx
+*.p12
+*.key
+*.pem
+*.cer
+.env
