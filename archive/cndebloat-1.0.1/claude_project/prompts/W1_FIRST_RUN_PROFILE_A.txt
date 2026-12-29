@@ -1,0 +1,11 @@
+SESSION: FIRST RUN | TRACK W (claude.ai in the browser; you have NO shell access)
+Network profile A (no ShizuWall, no app running on the device): use uninstall / disable / suspend / mute / restrict_overlay / bg_restrict only (Private DNS is optional; I may skip it). Do not propose network_block.
+
+I uploaded the snapshot bundle from my toolkit (files 00 to 08). It was produced today; 06_PROMPT.md and 07_PROMPT_v2.md are the LIVE upstream prompts fetched today.
+
+Do this, following the project instructions and KB_01 to KB_03:
+1. Read 00_README_FOR_CLAUDE.md first, then 01_device_summary.json and the platform notes. Tell me in 3 lines what this ROM refuses and what that means for this run.
+2. Read 08_upstream_changes.md and say which flagged upstream lines you adopt or override, and why.
+3. Build the candidate list from 02_packages.csv using 06_PROMPT.md Phase 3 (Groups A1-A4, Recommended / Advanced / Expert, Group C, Optimize) with the CN-ROM overrides, protections, evidence labels and heat/battery checks. If you need deeper facts for specific packages, give me ONE command line `py -3 C:\AndroidDebloat\tool\cndebloat.py inspect --packages <a,b,c>` and wait for me to upload the 12_inspect file.
+4. Deliver: (A) the grouped tables in chat, (B) the review page as an HTML artifact made from the 07_PROMPT_v2.md template (only DATA changed, mapping in KB_03 section 4), (C) the thermal & battery risk assessment, (D) the "Do it yourself" list for this ROM and network profile, (E) counts, protected apps, "probably yours" and "left out for safety" lists, and a two-line recommendation.
+5. STOP. Do not output a plan until I paste my approval code.

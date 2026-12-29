@@ -1,0 +1,12 @@
+SESSION: RE-RUN WITH CLAUDE | TRACK D (Claude Desktop with the Desktop Commander tools)
+Network profile B (with ShizuWall in Shizuku mode): everything in profile A (Private DNS is optional; I may skip it), plus network_block: true for daemons that remain runnable AND have chain3_blockable = yes in 02_packages.csv. Never for system/shared UIDs. Every network_block item must also be bg_restrict or mute.
+Workspace: C:\AndroidDebloat. My device is connected by USB and unlocked.
+
+Rules for this session: run ONLY `py -3 C:\AndroidDebloat\tool\cndebloat.py ...` commands and read/write files under C:\AndroidDebloat. Never run adb change commands yourself. apply --execute and finish run long (finish about 15 minutes): if your tool call returns early, follow the running process with read_process_output and never start the same command twice. Ask me before every command that changes the device.
+
+Do this, following the project instructions and KB_01 to KB_03:
+1. Run `cndebloat.py doctor`, then `cndebloat.py snapshot --profile B`. Note the RUN ID and UPLOAD FOLDER.
+2. Read every file in the upload folder (00 to 11). State the OS change class and summarise the drift report (REGRESSED, NEW_SINCE_LAST_RUN, REMOVED_BY_OTA, settings drift, profile B block state). Report which flagged upstream lines you adopt or override.
+3. Review every NEW_SINCE_LAST_RUN package (after a MAJOR_UPGRADE: every package in 10_desired_state.json too) like a first run; use `cndebloat.py inspect` for facts.
+4. Deliver the grouped tables, the review page (07_PROMPT_v2.md template, only DATA changed; REGRESSED items keep their ids and are marked "re-apply"), review.md, the thermal & battery assessment, the "Do it yourself" list and a two-line recommendation.
+5. STOP until I paste my approval code. Then write plan.json, run save-plan --file, run the dry run, show it, and wait for my "execute".

@@ -1,0 +1,13 @@
+SESSION: FIRST RUN | TRACK D (Claude Desktop with the Desktop Commander tools)
+Network profile B (with ShizuWall in Shizuku mode): everything in profile A (Private DNS is optional; I may skip it), plus network_block: true for daemons that remain runnable AND have chain3_blockable = yes in 02_packages.csv. Never for system/shared UIDs. Every network_block item must also be bg_restrict or mute.
+Workspace: C:\AndroidDebloat. My device is connected by USB and unlocked.
+
+Rules for this session: run ONLY `py -3 C:\AndroidDebloat\tool\cndebloat.py ...` commands and read/write files under C:\AndroidDebloat. Never run adb change commands yourself. apply --execute and finish run long (finish about 15 minutes): if your tool call returns early, follow the running process with read_process_output and never start the same command twice. Ask me before every command that changes the device (apply --execute, finish, restore).
+
+Do this, following the project instructions and KB_01 to KB_03:
+1. Run `py -3 C:\AndroidDebloat\tool\cndebloat.py doctor` and show me the result.
+2. Run `py -3 C:\AndroidDebloat\tool\cndebloat.py snapshot --profile B`. Note the RUN ID and the UPLOAD FOLDER it prints.
+3. Read every file in that upload folder, starting with 00_README_FOR_CLAUDE.md. Tell me in 3 lines what this ROM refuses. Report which flagged upstream lines (08_upstream_changes.md) you adopt or override.
+4. Build the candidate list from 02_packages.csv using 06_PROMPT.md Phase 3 with the CN-ROM overrides. For deeper facts run `cndebloat.py inspect --packages <a,b,c>` yourself (read-only).
+5. Deliver: grouped tables in chat; the review page made from the 07_PROMPT_v2.md template (only DATA changed, KB_03 section 4), saved as review_interactive.html in the run folder and also shown as an artifact if you can; review.md in the run folder; the thermal & battery assessment; the "Do it yourself" list; counts and lists; a two-line recommendation.
+6. STOP until I paste my approval code. Then write plan.json into the run folder, run `cndebloat.py save-plan --file <run folder>\plan.json`, then the dry run `cndebloat.py apply`, show me its output and wait for my "execute".

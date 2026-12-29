@@ -1,0 +1,4 @@
+SESSION: AFTER THE RUN | TRACK W
+I ran apply --execute and finish. I uploaded the files from the run's upload_to_claude_after folder: report.md, results.json, removal_log.csv and logcat_crash_after.txt. My phone checks after the restart: <write here what works and what does not: unlock, lock screen, calls, SMS, mobile data, Wi-Fi, Bluetooth, camera photo + video + lens switch, gallery from the camera thumbnail, notifications, Play Store / app store, alarms, banking apps>.
+
+Follow project instructions section 6: restate the measured table from report.md only, explain every refused or failed item and its manual alternative, flag crash-buffer entries for changed packages, list the † apps that cannot be restored, tell me what to re-check after the next system update, and ask whether I want another round.

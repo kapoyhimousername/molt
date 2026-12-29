@@ -1,0 +1,12 @@
+SESSION: RE-RUN WITH CLAUDE | TRACK W (claude.ai in the browser; you have NO shell access)
+Network profile B (with ShizuWall in Shizuku mode): everything in profile A (Private DNS is optional; I may skip it), plus network_block: true for daemons that remain runnable AND have chain3_blockable = yes in 02_packages.csv. Never for system/shared UIDs. Every network_block item must also be bg_restrict or mute.
+
+I uploaded today's snapshot bundle (files 00 to 11): it includes 09_drift_report.md, 10_desired_state.json and 11_run_history.json from my earlier runs on this device, plus the LIVE upstream prompts fetched today.
+
+Do this, following the project instructions and KB_01 to KB_03:
+1. Read 00_README_FOR_CLAUDE.md and 01_device_summary.json. State the OS change class (none / MINOR_UPDATE / MAJOR_UPGRADE) and what the platform notes mean now.
+2. Summarise 09_drift_report.md: REGRESSED, NEW_SINCE_LAST_RUN, REMOVED_BY_OTA, settings drift, and (profile B) ShizuWall block state.
+3. Read 08_upstream_changes.md and say which flagged upstream lines you adopt or override.
+4. Review every NEW_SINCE_LAST_RUN package (and, after a MAJOR_UPGRADE, re-check every package in 10_desired_state.json) exactly like a first run. If you need deeper facts, give me ONE `py -3 C:\AndroidDebloat\tool\cndebloat.py inspect --packages <a,b,c>` line and wait.
+5. Deliver the grouped tables, the review page artifact (07_PROMPT_v2.md template, only DATA changed; put REGRESSED items in their original groups with the same ids and mark them "re-apply"), the thermal & battery assessment, the "Do it yourself" list, and a two-line recommendation.
+6. STOP until I paste my approval code.
