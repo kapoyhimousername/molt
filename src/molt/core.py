@@ -32,7 +32,7 @@ import time
 import urllib.error
 import urllib.request
 
-from . import __version__, adbtools, owners, planner
+from . import __version__, adbtools, link, owners, planner, present
 
 TOOL_VERSION = __version__
 PACKAGE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -315,8 +315,11 @@ def find_adb(settings):
         "or install them yourself from https://developer.android.com/tools/releases/platform-tools, then run this again." % CMD)
 
 
+LOG = link.Log()  # main() sets the file. Without main() nothing is written.
+
+
 class Adb(object):
-    def __init__(self, settings):
+    def __init__(self, settings, log=None):
         cmd = settings.get("adb_command") or []
         if cmd:
             self.base = [str(x) for x in cmd]
@@ -325,8 +328,14 @@ class Adb(object):
             self.adb_path = find_adb(settings)
             self.base = [self.adb_path]
         self.serial = None
+        self.key = None
         self.fast = bool(settings.get("fast_mode"))
         self.calls = 0
+        self.log = log or LOG
+
+    @property
+    def wireless(self):
+        return link.is_wireless(self.serial)
 
     def run(self, args, timeout=120, use_serial=True):
         full = list(self.base)
@@ -334,9 +343,11 @@ class Adb(object):
             full += ["-s", self.serial]
         full += list(args)
         self.calls += 1
+        self.log.command(args)
         try:
             p = subprocess.run(full, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout)
         except subprocess.TimeoutExpired:
+            self.log.write("E", "adb", "timed out after %ss" % timeout)
             raise ToolError("adb command timed out after %ss: %s" % (timeout, " ".join(args[:3])))
         except OSError as e:
             raise ToolError("Could not start adb (%s)." % e)
@@ -344,14 +355,18 @@ class Adb(object):
         def clean(b):
             t = b.decode("utf-8", "replace").replace("\r\n", "\n").replace("\r", "")
             return "\n".join(l for l in t.split("\n") if not l.startswith("* daemon"))
-        return p.returncode, clean(p.stdout), clean(p.stderr)
+        out, err = clean(p.stdout), clean(p.stderr)
+        if args[:1] == ["devices"]:
+            self.log.hide(*[n for n, _state in link.parse_devices(out) if not link.is_wireless(n)])
+        self.log.answer(args, p.returncode, out, err)
+        return p.returncode, out, err
 
     def shell(self, command, timeout=120):
-        """Run ONE phone-side command line. stdout and stderr are combined (like 2>&1)."""
+        """Run ONE device-side command line. stdout and stderr are combined (like 2>&1)."""
         return self.shell_rc(command, timeout)[1]
 
     def shell_rc(self, command, timeout=120):
-        """Like shell, and also returns the exit code of the phone-side command."""
+        """Like shell, and also returns the exit code of the device-side command."""
         rc, out, err = self.run(["shell", command], timeout=timeout)
         text = out
         if err.strip():
@@ -359,13 +374,18 @@ class Adb(object):
         client_err = " ".join(l.strip().lower() for l in err.split("\n") if l.strip().lower().startswith(("error:", "adb: error", "adb: device")))
         if rc != 0 and ("no devices/emulators found" in client_err or "device offline" in client_err
                         or ("device '" in client_err and "not found" in client_err) or "error: closed" in client_err):
-            raise ToolError("The phone disconnected (adb said: %s). Reconnect it, unlock it, and run the same command again. "
+            raise ToolError("The device disconnected (adb said: %s). Reconnect it, unlock it, and run the same command again. "
                             "Already-finished changes are kept and logged." % text.strip()[:200])
         return rc, text.strip("\n")
 
     def device_key(self):
         """A short hash that tells two devices of the same model apart. The serial number itself is never stored."""
-        serial = self.getprop("ro.serialno") or self.serial or ""
+        serial = self.getprop("ro.serialno") or self.getprop("ro.boot.serialno")
+        if not serial:
+            if self.wireless:
+                # The name of a wireless connection changes, so it cannot stand for the device.
+                raise ToolError("This device does not say over Wi-Fi which device it is. Connect it with the cable. Nothing was changed.")
+            serial = self.serial or ""
         return hashlib.sha256(("molt-device:" + serial).encode("utf-8")).hexdigest()[:16]
 
     def sleep(self, seconds):
@@ -373,29 +393,58 @@ class Adb(object):
             return
         time.sleep(seconds)
 
-    def connect(self):
-        rc, out, err = self.run(["devices", "-l"], use_serial=False, timeout=60)
-        online, unauth, offline = [], [], []
-        for line in out.split("\n")[1:]:
-            parts = line.split()
-            if len(parts) < 2:
-                continue
-            if parts[1] == "device":
-                online.append(parts[0])
-            elif parts[1] == "unauthorized":
-                unauth.append(parts[0])
-            else:
-                offline.append(parts[0])
+    def online(self):
+        """Serials that answer, cable first."""
+        rows = link.parse_devices(self.run(["devices", "-l"], use_serial=False, timeout=60)[1])
+        return sorted((n for n, state in rows if state == "device"), key=link.is_wireless), rows
+
+    def key_of(self, serial):
+        old, self.serial = self.serial, serial
+        try:
+            return self.device_key()
+        except ToolError:
+            return None
+        finally:
+            self.serial = old
+
+    def find_wireless(self):
+        """Connect to every paired device that announces itself in this network. Returns how many addresses answered."""
+        found = link.parse_services(self.run(["mdns", "services"], use_serial=False, timeout=30)[1])
+        return sum("connected to" in self.run(["connect", a], use_serial=False, timeout=30)[1] for a in found)
+
+    def connect(self, wanted=None, wireless=False):
+        """Choose the device. The same device over cable and Wi-Fi counts once, and the cable is preferred.
+        wanted is the key of a registered device. wireless allows a search in the network when nothing is connected."""
+        online, rows = self.online()
+        if not online and wireless and self.find_wireless():
+            online, rows = self.online()
         if len(online) > 1:
-            raise ToolError("More than one device is connected. Unplug every phone/tablet except the one you want to work on, then run this again.")
+            keys = {n: self.key_of(n) for n in online}
+            if wanted and wanted in keys.values():
+                online = [n for n in online if keys[n] == wanted]
+            elif None in keys.values() or len(set(keys.values())) > 1:
+                raise ToolError("More than one device is connected. Disconnect the others, or name one with --device-id. '%s status' lists the names." % CMD)
         if not online:
-            if unauth:
-                raise ToolError("The phone is connected but NOT authorized. Unlock it, tick 'Always allow from this computer' on the USB debugging pop-up, tap Allow, then run this again.")
-            if offline:
-                raise ToolError("The phone shows as offline. Unplug and replug the cable, set USB mode to 'File transfer', run 'adb kill-server', then run this again.")
-            raise ToolError("No phone found. Use a data-capable USB cable, set USB mode to 'File transfer', make sure USB debugging is ON, then run this again.")
+            states = [state for _n, state in rows]
+            if "unauthorized" in states:
+                raise ToolError("The device is connected but NOT authorized. Unlock it, tick 'Always allow from this computer', tap Allow, then run this again.")
+            if states:
+                raise ToolError("The device shows as offline. Unplug the cable and plug it in again. On Wi-Fi, switch Wireless debugging off and on. Then run this again.")
+            raise ToolError("No device found. Cable: use one that carries data, choose 'File transfer' on the device, and check that USB debugging is on. "
+                            "Wi-Fi: turn on Wireless debugging, then run '%s connect'." % CMD)
         self.serial = online[0]
         return True
+
+    def back_online(self):
+        """After a restart a wireless device has a new port. Look for the same device again, on any connection."""
+        online, _rows = self.online()
+        if not online and self.find_wireless():
+            online, _rows = self.online()
+        for n in online:
+            if self.key_of(n) == self.key:
+                self.serial = n
+                return True
+        return False
 
     def getprop(self, name):
         return self.shell("getprop " + name).strip()
@@ -754,7 +803,7 @@ PROPS = [
     "ro.build.version.opporom", "ro.build.version.oplusrom", "ro.build.version.oplusrom.display",
     "ro.build.version.realmeui", "ro.vendor.oplus.market.name", "ro.oplus.image.my_region.type",
     "ro.product.marketname", "ro.product.vendor.marketname", "ro.config.low_ram", "persist.sys.locale",
-    "ro.product.locale",
+    "ro.product.locale", "ro.build.characteristics", "ro.mi.os.version.name", "ro.miui.ui.version.name",
 ]
 
 
@@ -779,6 +828,10 @@ class Device(object):
             return "%s %s" % (p.get("ro.vivo.os.name"), p.get("ro.vivo.os.version", ""))
         if p.get("ro.build.version.oplusrom.display") or p.get("ro.build.version.opporom"):
             return "ColorOS %s" % (p.get("ro.build.version.oplusrom.display") or p.get("ro.build.version.opporom"))
+        if p.get("ro.mi.os.version.name"):
+            return "HyperOS %s" % p["ro.mi.os.version.name"].upper().replace("OS", "").strip()
+        if p.get("ro.miui.ui.version.name"):
+            return "MIUI %s" % p["ro.miui.ui.version.name"].upper().replace("V", "").strip()
         return "unknown skin"
 
     @property
@@ -791,6 +844,14 @@ class Device(object):
         keys = ("ro.build.display.id", "ro.build.version.incremental", "ro.vivo.product.version",
                 "ro.build.version.oplusrom", "ro.build.version.security_patch")
         return "|".join(self.props.get(k, "") for k in keys)
+
+    @property
+    def form(self):
+        """"phone" or "tablet". Read once."""
+        if not hasattr(self, "_form"):
+            hinge = "sensor.hinge_angle" in self.adb.shell("pm list features")
+            self._form = present.form_factor(self.props.get("ro.build.characteristics"), self.adb.shell("wm size"), self.adb.shell("wm density"), hinge)
+        return self._form
 
     @property
     def label(self):
@@ -1052,7 +1113,9 @@ def new_context(ws, device_id_arg=None, need_connect=True):
     ws.ensure()
     settings = ws.settings()
     adb = Adb(settings)
-    adb.connect()
+    known = settings.get("devices") or {}
+    adb.connect((known.get(device_id_arg) or {}).get("key"), wireless=any(d.get("wireless") for d in known.values()))
+    adb.key = adb.device_key()
     props = read_props(adb)
     dev = Device(adb, props)
     if dev.sdk and dev.sdk < 26:
@@ -1060,14 +1123,52 @@ def new_context(ws, device_id_arg=None, need_connect=True):
     cu = adb.shell("am get-current-user").strip()
     if re.match(r"^\d+$", cu) and cu != "0":
         raise ToolError("The device is currently in another user / second space (user %s). Switch back to the main user (owner), then run this again. Nothing was changed." % cu)
-    did = resolve_device_id(ws, settings, dev, adb.device_key(), device_id_arg)
+    did = resolve_device_id(ws, settings, dev, adb.key, device_id_arg)
+    if bool(settings["devices"][did].get("wireless")) != adb.wireless:
+        settings["devices"][did]["wireless"] = adb.wireless
+        ws.save_settings(settings)
     return settings, adb, dev, did
+
+
+SETUP_VERSION = 1
+
+
+def require_setup(settings, did):
+    """Reading for a plan and changing need a finished setup of exactly this device. Undoing never does."""
+    if ((settings.get("devices") or {}).get(did) or {}).get("setup", {}).get("version") != SETUP_VERSION:
+        raise ToolError("The setup of this device is not finished. Run '%s doctor' once with this device connected. Nothing was changed." % CMD)
+
+
+def probe_appops(adb):
+    """Does the ROM accept a limit from ADB? Writes the current mode of the shell app back, so nothing changes."""
+    pkg, op = "com.android.shell", "RUN_IN_BACKGROUND"
+    mode = parse_appops_mode(adb.shell("cmd appops get --user 0 %s %s" % (pkg, op)), op)
+    if mode is None:
+        return "unknown"
+    out = adb.shell("cmd appops set --user 0 %s %s %s" % (pkg, op, mode))
+    return "refused" if "SecurityException" in out or "MANAGE_APP_OPS_MODES" in out else "accepted"
+
+
+def read_present(adb, dev, packages, facts):
+    """The current limits of these apps. Off and uninstalled apps are in the app lists already."""
+    state = {}
+    ops = [op for op, since in (("RUN_ANY_IN_BACKGROUND", 28), ("RUN_IN_BACKGROUND", 24), ("POST_NOTIFICATION", 33), ("SYSTEM_ALERT_WINDOW", 23)) if dev.sdk >= since]
+    for p in sorted(packages):
+        f = facts.get(p, {})
+        state[p] = {"ops": {op: parse_appops_mode(adb.shell("cmd appops get --user 0 %s %s" % (p, op)), op) for op in ops},
+                    "notifications": f.get("post_notifications_granted"), "suspended": bool(f.get("user0_suspended"))}
+    return state
+
+
+def read_present_settings(adb):
+    return {"%s/%s" % (ns, key): adb.shell("settings get %s %s" % (ns, key)).strip() for ns, key in ALLOWED_SETTINGS}
 
 
 def cmd_snapshot(ws, args):
     if not args.skip_upstream:
         sync_upstream(ws, ws.settings(), offline=args.offline)
     settings, adb, dev, did = new_context(ws, args.device_id)
+    require_setup(settings, did)
     ddir = ws.device_dir(did)
     desired = read_json(os.path.join(ddir, "desired_state.json"), default={})
     mode = args.mode
@@ -1162,7 +1263,7 @@ def cmd_snapshot(ws, args):
     summary = {
         "tool_version": TOOL_VERSION, "run_id": run_id, "device_id": did, "label": dev.label,
         "model": dev.model, "brand": dev.brand, "sdk": dev.sdk, "android": dev.props.get("ro.build.version.release"),
-        "skin": dev.skin, "build": dev.build, "build_identity": dev.build_identity, "security_patch": dev.props.get("ro.build.version.security_patch"),
+        "skin": dev.skin, "form": dev.form, "connection": "wifi" if adb.wireless else "usb", "build": dev.build, "build_identity": dev.build_identity, "security_patch": dev.props.get("ro.build.version.security_patch"),
         "network_profile": profile, "mode": mode, "users_count": len(user_ids), "user_ids": user_ids,
         "managed_device": False, "snapshot_sha256": snapshot_sha,
         "counts": {"all_including_removed": len(all_paths), "installed_user0": len(installed),
@@ -1175,6 +1276,11 @@ def cmd_snapshot(ws, args):
         "created_at": now_iso(),
     }
     write_json(os.path.join(snap, "device_summary.json"), summary)
+    say("  reading what is already changed ...")
+    found, _summary, _catalog = find_candidates(ws, run_dir, {"device_id": did})
+    mine = {p for p, d in (desired.get("packages") or {}).items() if d.get("desired_action") not in (None, "keep")}
+    ask = {i["package"] for i in found["items"]} | (mine & installed - disabled)
+    write_json(os.path.join(snap, "present.json"), {"packages": read_present(adb, dev, ask, facts), "settings": read_present_settings(adb)})
     drift = None
     if desired:
         drift = compute_drift(ws, did, adb, dev, desired, lists=lists, current_profile=profile)
@@ -1510,7 +1616,9 @@ def find_candidates(ws, run_dir, run):
     overlay = set(re.findall(r"^\s*(?:package:)?([\w]+(?:\.[\w]+)+)", read_text(os.path.join(snap, "appops_saw_allow.txt"), default=""), re.M))
     busy = {re.split(r":", a)[0] for _c, a in (summary.get("measurements_before") or {}).get("busy") or []}
     desired = read_json(os.path.join(ws.device_dir(run["device_id"]), "desired_state.json"), default={})
-    found = planner.candidates(rows, summary, catalog, overlay, busy, desired)
+    now = read_json(os.path.join(snap, "present.json"), default={})
+    mine = {p: d for p, d in (desired.get("packages") or {}).items() if not rolled_back_run(ws, run["device_id"], d)}
+    found = planner.candidates(rows, summary, catalog, overlay, busy, desired, now, mine)
     # A package that a staying app needs is not selected in advance. Apply checks this again.
     uad = Uad(os.path.join(snap, "uad_lists.json"))
     running = [r["package"] for r in rows if r["state"] == "enabled"]
@@ -1535,6 +1643,7 @@ def cmd_plan(ws, args):
         if count.get(g):
             say("  %-28s %d" % (planner.TITLES[g], count[g]))
     say("  %-28s %d" % ("Unknown", len(found["unknown"])))
+    say("  %-28s %d" % ("No change needed", len(found["applied"])))
     prompt = read_text(os.path.join(DATA_DIR, "assistant", "PLANNER_PROMPT.md"))
     page = os.path.join(run_dir, "review.html")
     write_text(page, planner.review_page(prompt, planner.page_data(found, summary, catalog), os.path.join(DATA_DIR, "brand")))
@@ -1562,6 +1671,9 @@ def cmd_plan(ws, args):
     plan = planner.build_plan(found, chosen, summary, PLAN_SCHEMA, policy, "level %s; code %s; add %s; skip %s; limit %s; turn off %s" % (
         level, args.code or "-", args.add or "-", args.skip or "-", args.limit or "-", args.turn_off or "-"), unknown)
     if not plan["items"] and not plan["settings"] and not plan["optimize"]["bg_dexopt"]:
+        if args.level and args.level != "none" and found["applied"] and not (args.code or args.add or args.limit or args.turn_off):
+            say("Nothing to change: everything in this selection is in place already (%d). %s lists it." % (len(found["applied"]), os.path.join(run_dir, "review.md")))
+            return 0
         raise ToolError("Nothing is selected. No plan was saved.")
     path = os.path.join(run_dir, "suggested_plan.json")
     write_json(path, plan)
@@ -2322,6 +2434,7 @@ def cmd_apply(ws, args):
     settings, adb, dev, did = new_context(ws, run["device_id"])
     if did != run["device_id"]:
         raise ToolError("The connected device (%s) is not the device of this run (%s). Nothing was changed." % (did, run["device_id"]))
+    require_setup(settings, did)
     summary = read_json(os.path.join(run_dir, "snapshot", "device_summary.json"))
     if dev.build != summary.get("build") or summary.get("build_identity", dev.build_identity) != dev.build_identity:
         raise ToolError("The device's build changed since the snapshot (%s -> %s). Take a new snapshot. Nothing was changed." % (summary.get("build"), dev.build))
@@ -2393,12 +2506,18 @@ def wait_for_boot(adb, old_boot_id="", timeout=420):
     t0 = time.time()
     while True:
         try:
-            adb.run(["wait-for-device"], timeout=60)
+            if not adb.wireless:
+                adb.run(["wait-for-device"], timeout=60)
+            elif not adb.back_online():
+                raise ToolError("not back yet")
             bid = read_boot_id(adb)
             if (not old_boot_id or (bid and bid != old_boot_id)) and adb.shell("getprop sys.boot_completed").strip() == "1":
                 return True
         except ToolError:
             pass
+        if adb.wireless and (adb.fast or time.time() - t0 > timeout):
+            raise ToolError("The device restarted and is not back on Wi-Fi yet. Unlock it, open Developer options, turn on Wireless debugging, or plug in the cable. "
+                            "Then run the same finish command again. It will not restart a second time.")
         if time.time() - t0 > timeout:
             raise ToolError("The device did not finish booting within %d s. If it is stuck on the logo and 'adb devices' still lists it, run rollback.bat." % timeout)
         adb.sleep(3) if adb.fast else time.sleep(3)
@@ -2434,9 +2553,11 @@ def cmd_finish(ws, args):
     if not args.no_reboot:
         run["status"] = "finishing"
         write_json(os.path.join(run_dir, "run.json"), run)
-        say("  The device restarts now (once). Do not unplug it.")
+        say("  The device restarts now (once)." + (" " + link.wireless_note(dev.sdk) if adb.wireless else " Do not unplug it."))
         old_bid = read_boot_id(adb)
         adb.run(["reboot"], timeout=60)
+        if adb.wireless:
+            adb.run(["disconnect", adb.serial], use_serial=False, timeout=30)  # the old port would stay in the list as offline
         adb.sleep(10)
         wait_for_boot(adb, old_bid)
         say("  Boot completed.")
@@ -2944,6 +3065,7 @@ def cmd_reconcile(ws, args):
         raise ToolError("No desired_state.json for %s yet. Do a first run first: snapshot, plan, apply, finish." % did)
     if (desired.get("model") or "").lower() != dev.model.lower():
         raise ToolError("Model mismatch: desired_state is for %s but the device is %s. Nothing was changed." % (desired.get("model"), dev.model))
+    require_setup(settings, did)
     check_not_managed(adb, settings, did)
     heading("Step R: Drift check for %s" % dev.label)
     dr = compute_drift(ws, did, adb, dev, desired)
@@ -2989,7 +3111,7 @@ def cmd_reconcile(ws, args):
         for r in rows:
             w.writerow(r)
     summary = {"run_id": run_id, "device_id": did, "label": dev.label, "model": dev.model, "sdk": dev.sdk,
-               "android": dev.props.get("ro.build.version.release"), "skin": dev.skin, "build": dev.build, "build_identity": dev.build_identity,
+               "android": dev.props.get("ro.build.version.release"), "skin": dev.skin, "form": dev.form, "connection": "wifi" if adb.wireless else "usb", "build": dev.build, "build_identity": dev.build_identity,
                "protected_roles": roles, "measurements_before": summarize_measurements(meas, "before"),
                "snapshot_sha256": sha256_file(os.path.join(snap, "packages_before_all.txt")), "network_profile": desired.get("network_profile", "A")}
     write_json(os.path.join(snap, "device_summary.json"), summary)
@@ -3074,8 +3196,13 @@ def cmd_doctor(ws, args):
     say("  managed   : no (OK)")
     for note in notes:
         say("              " + note)
-    probe = adb.shell("cmd appops get --user 0 com.android.settings RUN_IN_BACKGROUND")
-    say("  app-ops   : %s" % ("readable" if parse_appops_mode(probe, "RUN_IN_BACKGROUND") is not None else "NOT readable: " + probe[:120]))
+    say("  type      : %s, connected by %s" % (dev.form, "Wi-Fi" if adb.wireless else "cable"))
+    if adb.wireless:
+        say("              " + link.wireless_note(dev.sdk))
+    limits = probe_appops(adb)
+    say("  limits    : %s" % {"accepted": "accepted", "unknown": "not known, this device does not show them",
+                               "refused": "REFUSED. On ColorOS, switch on 'Disable permission monitoring' (禁止权限监控) in Developer options, then run doctor again. "
+                                          "Molt can still turn apps off."}[limits])
     vend = "com.android.vending" in parse_pm_list(adb.shell("pm list packages --user 0 com.android.vending"))
     say("  Play Store: %s" % ("installed" if vend else "NOT installed (stores will only be muted)"))
     shz = adb.shell("pidof shizuku_server").strip() if dev.sdk >= 23 else ""
@@ -3084,8 +3211,54 @@ def cmd_doctor(ws, args):
     say("  chain3    : %s" % ("available (network profile B possible)" if "set-package-networking-enabled" in ch else "NOT available on this build (network profile B impossible)"))
     desired = read_json(os.path.join(ws.device_dir(did), "desired_state.json"), default={})
     say("  state     : %s" % ("desired_state.json present (re-runs possible)" if desired else "no runs yet (next: snapshot, then plan)"))
-    say("Doctor OK.")
+    settings["devices"][did]["setup"] = {"version": SETUP_VERSION, "done_at": now_iso(), "form": dev.form, "limits": limits, "build": dev.build}
+    ws.save_settings(settings)
+    say("Doctor OK. The setup of %s is finished." % did)
     return 0
+
+
+def cmd_pair(ws, args):
+    """Pair once with the code that the device shows. The key of this PC stays on the device."""
+    ws.ensure()
+    address, code = link.check_address(args.address), link.check_code(args.code)
+    adb = Adb(ws.settings())
+    rc, out, err = adb.run(["pair", address, code], use_serial=False, timeout=60)
+    if "successfully paired" not in out.lower():
+        raise ToolError("Pairing failed: %s. The code and the port change every time the device opens that window, so read both again." % LOG.mask((out + " " + err).strip()[:200] or "no answer"))
+    say("Paired. Next: %s connect" % CMD)
+    return 0
+
+
+def cmd_connect(ws, args):
+    """Connect by Wi-Fi. Without an address, look for paired devices in this network."""
+    ws.ensure()
+    adb = Adb(ws.settings())
+    if args.address:
+        out = adb.run(["connect", link.check_address(args.address)], use_serial=False, timeout=60)[1]
+        if "connected to" not in out:
+            raise ToolError("Not connected: %s. Use the address on the main page of Wireless debugging. The pairing window shows another port." % LOG.mask(out.strip()[:200] or "no answer"))
+    elif not adb.find_wireless():
+        raise ToolError("No paired device was found in this network. Check that Wireless debugging is on and that both use the same Wi-Fi network. "
+                        "Some routers block the search. Then run '%s connect ADDRESS' with the address that the device shows." % CMD)
+    _settings, adb, dev, did = new_context(ws)
+    say("Connected to %s (%s) by %s." % (dev.label, did, "Wi-Fi" if adb.wireless else "cable, which is preferred while it is plugged in"))
+    if adb.wireless:
+        say(link.wireless_note(dev.sdk))
+    return 0
+
+
+def cmd_logcat(ws, args):
+    """Show the live system log of the device. Ends with Ctrl+C. Nothing is saved."""
+    _settings, adb, _dev, _did = new_context(ws, args.device_id)
+    command = "logcat -v threadtime -T 1"
+    if args.package:
+        if not PKG_RE.match(args.package):
+            raise ToolError("%r is not a package name." % args.package)
+        uid = parse_package_dump(adb.shell("dumpsys package " + args.package)).get(args.package, {}).get("uid")
+        if uid is None:
+            raise ToolError("%s is not installed on this device." % args.package)
+        command += " --uid=%s" % uid
+    return subprocess.call(adb.base + ["-s", adb.serial, "shell", command])
 
 
 def cmd_owners(ws, args):
@@ -3308,10 +3481,19 @@ def build_parser():
     ap = argparse.ArgumentParser(prog="molt", description="Reversible Android debloating over ADB, with drift repair after system updates.")
     ap.add_argument("--version", action="version", version="Molt " + TOOL_VERSION)
     ap.add_argument("--home", help="workspace folder (default: MOLT_HOME, else the per-user data folder)")
+    ap.add_argument("-v", "--verbose", action="store_true", help="show every adb command and its answer, in the format of logcat")
     sub = ap.add_subparsers(dest="cmd")
     sub.required = True
     sub.add_parser("init", help="check Python, adb and the workspace")
     p = sub.add_parser("doctor", help="init + check the connected device")
+    p.add_argument("--device-id")
+    p = sub.add_parser("pair", help="Wi-Fi: pair with the address and the 6-digit code that the device shows (once)")
+    p.add_argument("address")
+    p.add_argument("code")
+    p = sub.add_parser("connect", help="Wi-Fi: connect to a paired device; without an address, search this network")
+    p.add_argument("address", nargs="?")
+    p = sub.add_parser("logcat", help="show the live system log of the device, until Ctrl+C")
+    p.add_argument("--package", help="only the lines of this app")
     p.add_argument("--device-id")
     p = sub.add_parser("upstream", help="refresh the UAD-ng package list")
     p.add_argument("--offline", action="store_true")
@@ -3376,7 +3558,7 @@ def build_parser():
     sub.add_parser("status", help="list devices and runs")
     p = sub.add_parser("shizuku-start", help="network profile B: start Shizuku over USB (finds the libshizuku.so path itself)")
     p.add_argument("--device-id")
-    p = sub.add_parser("selftest", help="full mock run against a simulated phone (changes nothing real)")
+    p = sub.add_parser("selftest", help="full mock run against simulated devices (changes nothing real)")
     p.add_argument("--keep", action="store_true")
     return ap
 
@@ -3385,15 +3567,19 @@ def main(argv=None):
     args = build_parser().parse_args(argv)
     ws = Workspace(args.home)
     ws.ensure()
+    if args.cmd != "selftest":
+        LOG.path, LOG.echo = os.path.join(ws.root, "logs", "adb.log"), link.screen if args.verbose else None
+        LOG.write("I", "molt", "molt %s, version %s" % (args.cmd, TOOL_VERSION))
     handlers = {"init": cmd_init, "doctor": cmd_doctor, "upstream": lambda w, a: sync_upstream(w, (w.ensure() or w.settings()), a.offline),
                 "snapshot": cmd_snapshot, "plan": cmd_plan, "catalog": cmd_catalog, "unknown": cmd_unknown, "save-plan": cmd_save_plan, "apply": cmd_apply, "finish": cmd_finish,
                 "reconcile": cmd_reconcile, "inspect": cmd_inspect, "set-keep": cmd_set_keep, "restore": cmd_restore,
-                "status": cmd_status, "owners": cmd_owners, "adb-setup": cmd_adb_setup, "selftest": cmd_selftest, "shizuku-start": cmd_shizuku_start}
+                "status": cmd_status, "owners": cmd_owners, "adb-setup": cmd_adb_setup, "selftest": cmd_selftest, "pair": cmd_pair, "connect": cmd_connect, "logcat": cmd_logcat, "shizuku-start": cmd_shizuku_start}
     try:
-        with contextlib.nullcontext() if args.cmd in ("status", "selftest") else workspace_lock(ws):
+        with contextlib.nullcontext() if args.cmd in ("status", "selftest", "logcat") else workspace_lock(ws):
             rc = handlers[args.cmd](ws, args)
         return rc if isinstance(rc, int) else 0
-    except (ToolError, owners.OwnerError, adbtools.AdbSetupError, planner.PlannerError) as e:
+    except (ToolError, owners.OwnerError, adbtools.AdbSetupError, planner.PlannerError, link.LinkError) as e:
+        LOG.write("E", "molt", str(e))
         say("")
         say("STOPPED: " + str(e))
         return 2

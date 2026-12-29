@@ -77,12 +77,20 @@ def handle_shell(st, cmd):
         clean.append(a[i])
         i += 1
     a = clean
+
     def g(i):
         return a[i] if len(a) > i else ""
     if a[0] == "getprop":
         if g(1) == "sys.boot_completed":
             return out("1"), 0
+        if g(1) == "ro.serialno" and not st.get("hide_serial"):
+            return out(st["serial"]), 0
         return out(st["props"].get(g(1), "")), 0
+    if a[0] == "wm":
+        w, h, dpi = st.get("screen", [1440, 3168, 560])
+        return out("Physical size: %dx%d" % (w, h) if g(1) == "size" else "Physical density: %d" % dpi), 0
+    if a[0] == "pm" and g(1) == "list" and g(2) == "features":
+        return out("feature:android.hardware.wifi" + ("\nfeature:android.hardware.sensor.hinge_angle" if st.get("hinge") else "")), 0
     if a[0] == "cat" and g(1) == "/proc/sys/kernel/random/boot_id":
         return out("b00t-%04d-aaaa" % st.get("boots", 0)), 0
     if a[0] == "dpm" and g(1) == "list-owners":
@@ -172,7 +180,7 @@ def handle_shell(st, cmd):
         if sub == "query-op":
             return out("\n".join(n for n, p in sorted(pk.items()) if p["installed"] and p.get("appops", {}).get(g(3)) == g(4))), 0
         name, op = g(3), g(4)
-        p = pk.get(name)
+        p = pk.get(name) or (st.setdefault("shell_app", {"appops": {}}) if name == "com.android.shell" else None)
         if p is None:
             return err("Error: No UID for %s in user 0" % name), 1
         if sub == "get":
@@ -374,6 +382,13 @@ def reboot(st):
             if p.get("bucket") == 45:
                 p["bucket"] = 10
     st["boots"] = st.get("boots", 0) + 1
+    wifi = st.get("wifi")
+    if wifi:
+        # a restart ends the connection, and Android opens another port when it turns wireless debugging on again
+        wifi["connected"] = False
+        host, port = wifi["address"].rsplit(":", 1)
+        wifi["address"] = "%s:%d" % (host, int(port) + 1111)
+        wifi["on"] = not wifi.get("off_after_reboot")
     st["uptime"] = 25.0
     for p in st["packages"].values():
         if p.get("reenable_on_boot") and p.get("enabled") == 3 and st["boots"] == p.get("reenable_on_boot"):
@@ -414,8 +429,9 @@ def main(argv):
         hook_ota(st)
         save(path, st)
         return 0
+    wifi = st.get("wifi") or {}
     if args[:1] == ["-s"]:
-        if args[1] != st.get("serial"):
+        if args[1] not in ([st.get("serial")] if st.get("usb", True) else []) + ([wifi["address"]] if wifi.get("connected") else []):
             err("adb: device '%s' not found" % args[1])
             return 1
         args = args[2:]
@@ -427,10 +443,38 @@ def main(argv):
         return 0
     if c == "devices":
         rows = ["List of devices attached"]
-        for i in range(st.get("device_count", 1)):
+        for i in range(st.get("device_count", 1) if st.get("usb", True) else 0):
             state = "unauthorized" if st.get("unauthorized") else "device"
             rows.append("%s\t%s product:mock model:%s device:mock transport_id:%d" % (st["serial"] if i == 0 else "OTHER%d" % i, state, st["props"]["ro.product.model"], i + 1))
+        if wifi.get("connected"):
+            rows.append("%s\tdevice product:mock model:%s device:mock transport_id:9" % (wifi["address"], st["props"]["ro.product.model"]))
         out("\n".join(rows) + "\n")
+        return 0
+    if c == "pair":
+        if wifi.get("on") and args[1:] == [wifi.get("pair_address"), wifi.get("code")]:
+            wifi["paired"] = True
+            save(path, st)
+            out("Successfully paired to %s [guid=adb-%s-aB3dEf]" % (args[1], st["serial"]))
+            return 0
+        out("Failed: Unable to start pairing client.")
+        return 1
+    if c == "mdns":
+        out("List of discovered mdns services" + ("\nadb-%s-aB3dEf\t%s\t%s" % (st["serial"], "_adb-tls-connect._tcp", wifi["address"]) if wifi.get("on") and wifi.get("announce", True) else ""))
+        return 0
+    if c == "connect":
+        # like adb, this prints a failure on stdout and returns 0
+        if wifi.get("on") and wifi.get("paired") and args[1] == wifi["address"]:
+            wifi["connected"] = True
+            save(path, st)
+            out("connected to " + args[1])
+        else:
+            out("failed to connect to " + args[1])
+        return 0
+    if c == "disconnect":
+        if wifi.get("connected"):
+            wifi["connected"] = False
+            save(path, st)
+        out("disconnected " + (args[1] if len(args) > 1 else "everything"))
         return 0
     if c == "get-state":
         if st.get("device_count", 1) != 1:

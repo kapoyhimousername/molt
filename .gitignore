@@ -13,6 +13,7 @@ __pycache__/
 /upstream/
 /config/
 /platform-tools/
+/logs/
 molt.lock
 
 # Signing material must never be committed (anywhere)

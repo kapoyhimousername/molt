@@ -1,0 +1,196 @@
+<div class="app {{theme}} {{lit}}" ref="{{root}}" style="--dev: {{dev}}">
+
+<header style="grid-column: 1 / -1; display: flex; align-items: center; gap: 9px; padding: 0 8px 0 14px">
+  <img src="/_blob/53c3749cf2777a225b2aa7e1d6d8dca3" alt="" width="20" height="20">
+  <span style="font-weight: 600">Molt</span>
+  <span style="flex: 1"></span>
+  <button class="press" aria-label="{{themeLabel}}" title="{{themeLabel}}" onClick="{{flipTheme}}" style="width: 40px; height: 32px; display: grid; place-items: center; border-radius: 10px"><span style="position: relative; width: 18px; height: 18px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="position: absolute; inset: 0; transition: rotate .63s, scale .63s, opacity .3s; rotate: {{sunTurn}}; scale: {{sunS}}; opacity: {{sunO}}"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="position: absolute; inset: 0; transition: rotate .63s, scale .63s, opacity .3s; rotate: {{moonTurn}}; scale: {{moonS}}; opacity: {{moonO}}"><path d="M20.5 14.2A8.8 8.8 0 0 1 9.8 3.5a8.8 8.8 0 1 0 10.7 10.7z"/></svg></span></button>
+  <svg width="112" height="20" viewBox="0 0 112 20" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true" style="opacity: .7"><path d="M10 10h10M51 5h10v10H51zM92 5l10 10M102 5 92 15"/></svg>
+</header>
+
+<aside class="scroll" style="padding: 0 10px 12px; display: flex; flex-direction: column; gap: 10px; min-height: 0; scrollbar-width: none">
+  <button class="tile press" onClick="{{toggleMenu}}" aria-expanded="{{menuOpen}}" title="Connection">
+    <img class="thumb {{cn.gray}}" src="{{d.img}}" alt="">
+    <span style="min-width: 0"><span style="display: block; font-weight: 600; line-height: 18px">{{d.name}}</span><span class="dim" style="display: block; font-size: 12.5px; line-height: 17px">{{d.rom}}</span><span class="{{cn.c}}" style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; line-height: 17px; font-weight: 550; color: var(--rc)"><i class="dot {{cn.live}}"></i>{{cn.short}}</span></span>
+  </button>
+  <nav class="nav" aria-label="Pages">
+    <span class="navThumb {{navC}}" data-thumb="nav" style="translate: 0 {{navY}}"></span>
+    <button class="navBtn c-blue {{n.device}}" onClick="{{goDevice}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10.5 18.5h3"/></svg>Device</button>
+    <button class="navBtn c-orange {{n.apps}} {{lk}}" onClick="{{goApps}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="2.2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2.2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2.2"/><path d="M13.5 21v-4a3.5 3.5 0 0 1 3.5-3.5h4z"/></svg>Apps</button>
+    <button class="navBtn c-blue {{n.tweaks}} {{lk}}" onClick="{{goTweaks}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/></svg>Tweaks</button>
+    <button class="navBtn c-green {{n.repair}} {{lk}}" onClick="{{goRepair}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1M20.5 3v4.5H16"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/></svg>Repair</button>
+    <button class="navBtn c-green {{n.undo}} {{lk}}" onClick="{{goUndo}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H9M4 9l4.5-4.5M4 9l4.5 4.5"/></svg>Undo</button>
+    <button class="navBtn c-orange {{n.setup}}" onClick="{{goSetup}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/></svg>Setup<span style="flex: 1"></span><span class="num" style="font-size: 12.5px; color: var(--rc)">{{setupTag}}</span></button>
+  </nav>
+  <span style="flex: 1"></span>
+  <button class="press about" onClick="{{about}}" style="display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 12px"><img src="/_blob/6d8680c215a696d4b1635972e5218f41" alt="" width="34" height="34"><span class="sm dim">About Molt</span></button>
+</aside>
+
+<sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}">
+<div class="menu">
+  <p class="sm" style="padding: 6px 10px 8px"><span class="ln" style="font-weight: 600">{{cn.long}}</span><span class="ln dim">{{cn.help}}</span></p>
+  <button class="{{cn.usb}}" onClick="{{useUsb}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V4M9 7l3-3 3 3M12 17l-5-3v-3M12 14l5-3V8"/></svg>Use the cable</button>
+  <button class="{{cn.wifi}}" onClick="{{useWifi}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 9.5a13 13 0 0 1 18 0M6.3 13a8.3 8.3 0 0 1 11.4 0M9.4 16.4a3.8 3.8 0 0 1 5.2 0M12 19.6h.01"/></svg>Use Wi-Fi</button>
+  <button onClick="{{unplug}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Disconnect</button>
+  <p class="sm dim" style="padding: 8px 10px 4px">Mockup only: show <button class="ref" onClick="{{showUnauth}}">not authorized</button> or <button class="ref" onClick="{{showOffline}}">offline</button></p>
+</div>
+</sc-if>
+
+<sc-if value="{{aboutOpen}}" hint-placeholder-val="{{ false }}">
+<div class="menu low">
+  <div style="display: flex; align-items: center; gap: 14px; padding: 8px 10px 10px"><img src="/_blob/6d8680c215a696d4b1635972e5218f41" alt="" width="60" height="60"><span><span class="ln" style="font-weight: 600; font-size: 17px; line-height: 24px">Molt 2.0</span><span class="ln dim sm">GPL-3.0, free of charge</span></span></div>
+  <button onClick="{{aboutUpd}}">Check for a new version</button>
+  <button onClick="{{aboutSrc}}">Source code on GitHub</button>
+  <button onClick="{{aboutLic}}">Licenses of the parts it uses</button>
+</div>
+</sc-if>
+
+<main class="scroll" ref="{{mainRef}}" style="min-height: 0; overflow-x: hidden; position: relative; --from: {{from}}">
+
+<sc-if value="{{is.device}}" hint-placeholder-val="{{ true }}">
+<section class="duo pad" style="grid-template-columns: minmax(380px, 1fr) minmax(0, 1.1fr); padding: 6px 28px 14px 30px; gap: 0 30px; grid-template-rows: minmax(0, 1fr) auto">
+  <div class="enter" style="align-self: center; display: grid; gap: 22px; max-width: 480px; padding: 18px 0">
+    <div><h1 style="font-size: 46px; line-height: 50px; letter-spacing: -.025em">{{d.name}}</h1><p style="font-size: 17px; line-height: 24px; margin-top: 6px" class="dim">{{d.os}}</p></div>
+    <dl class="facts" style="gap: 9px 26px; font-size: 14px"><dt>Connection</dt><dd class="{{cn.c}}" style="color: var(--rc); font-weight: 600">{{cn.long}}</dd><dt>Model</dt><dd>{{d.model}}</dd><sc-if value="{{canRead}}" hint-placeholder-val="{{ true }}"><dt>Storage</dt><dd><span class="num">{{d.used}} of {{d.size}} GB used</span><div class="bar" style="max-width: 220px; margin-top: 6px"><i style="width: {{d.pct}}"></i></div></dd><dt>Battery</dt><dd class="num">{{d.bat}}</dd></sc-if><dt>Last run</dt><dd>{{d.last}}</dd></dl>
+    <sc-if value="{{canRun}}" hint-placeholder-val="{{ true }}"><div style="display: grid; gap: 14px"><div style="display: flex; gap: 10px; flex-wrap: wrap"><button class="btn main big press" data-ui="find" onClick="{{find}}">{{findLabel}}</button><button class="btn big press" onClick="{{goRepair}}">Check after an update</button></div><p class="dim"><span class="ln">The check only reads the {{kind}}.</span><span class="ln">Nothing changes until you press <strong style="color: var(--tx); font-weight: 650">Apply</strong>.</span></p></div></sc-if>
+    <sc-if value="{{noRun}}" hint-placeholder-val="{{ false }}"><div style="display: grid; gap: 12px; justify-items: start"><p>{{noRunText}}</p><button class="btn main big press" onClick="{{noRunGo}}">{{noRunLabel}}</button></div></sc-if>
+  </div>
+  <div style="display: grid; grid-template-rows: minmax(260px, 1fr) auto; min-width: 0">
+    <div style="position: relative; margin: 20px 10px 14px"><sc-for list="{{stack}}" as="s" hint-placeholder-count="1"><img class="dev {{s.cls}}" src="{{s.img}}" alt="{{s.alt}}" style="padding: {{s.pad}}"></sc-for></div>
+    <div style="display: flex; justify-content: center; height: 36px"><sc-for list="{{d.colors}}" as="c" hint-placeholder-count="2"><button class="press" aria-label="{{c.label}}" title="{{c.label}}" onClick="{{c.pick}}" style="width: 36px; height: 36px; display: grid; place-items: center"><span style="width: 20px; height: 20px; border-radius: 10px; background: {{c.hex}}; box-shadow: {{c.ring}}; transition: box-shadow .25s"></span></button></sc-for></div>
+  </div>
+    <div class="dock scroll" style="grid-column: 1 / -1; display: flex; gap: 2px; justify-content: safe center; padding-top: 8px"><sc-for list="{{devices}}" as="v" hint-placeholder-count="8"><button class="press {{v.cls}}" onClick="{{v.pick}}" aria-label="{{v.name}}"><img class="thumb" src="{{v.img}}" alt="" style="display: block; margin: 0 auto 4px">{{v.name}}</button></sc-for></div>
+</section>
+</sc-if>
+
+<sc-if value="{{is.list}}" hint-placeholder-val="{{ false }}">
+<section class="duo" style="grid-template-columns: minmax(0, 1fr) {{sideW}}">
+<div style="min-width: 0">
+<sc-if value="{{is.apps}}" hint-placeholder-val="{{ false }}">
+  <div class="apps" style="min-width: 0; padding: 0 22px 40px 26px">
+    <div style="position: sticky; top: 0; z-index: 3; background: linear-gradient(var(--bg) 88%, transparent); padding: 6px 0 16px">
+      <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap"><h1>Apps</h1><span style="flex: 1"></span><input class="field" type="search" aria-label="Search apps" placeholder="Name or package" value="{{query}}" onChange="{{typeQuery}}" style="width: 220px"></div>
+      <div style="display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; margin-top: 10px"><span id="lv" style="font-weight: 600">Start from</span><div class="seg" role="group" aria-labelledby="lv" style="width: 372px"><span class="segThumb" data-thumb="level" style="width: calc((100% - 6px) / 3); translate: {{levelX}} 0; opacity: {{levelO}}"></span><button class="segBtn {{lv.none}}" onClick="{{setNone}}" aria-pressed="{{lvP.none}}">None</button><button class="segBtn {{lv.minimal}}" onClick="{{setMinimal}}" aria-pressed="{{lvP.minimal}}">Minimal</button><button class="segBtn {{lv.recommended}}" onClick="{{setRecommended}}" aria-pressed="{{lvP.recommended}}">Recommended</button></div><span class="dim sm">{{levelText}}</span></div>
+    </div>
+    <sc-for list="{{groups}}" as="g" hint-placeholder-count="4">
+    <div style="margin-bottom: 16px"><div style="display: flex; align-items: baseline; gap: 8px; margin: 0 12px 6px"><h3>{{g.title}}</h3><span class="num sm" style="color: var(--tx3)">{{g.tally}}</span></div>
+      <div class="list">
+      <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="2">
+        <div class="row {{r.cls}} {{r.na}}" data-row="{{r.id}}" style="--d: {{r.d}}">
+          <div class="rowMain">
+            <span class="ic {{r.peel}}" style="--g: {{r.g1}}; --fg: {{r.fg}}"><span class="face"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.glyph}}"/></svg></span><i class="curl"></i></span>
+            <span class="rowTx"><span style="font-weight: 600">{{r.name}}</span><span class="dim sm cut" title="{{r.does}}">{{r.does}}</span></span>
+            <span class="st">{{r.state}}</span>
+            <button class="press more" onClick="{{r.toggleOpen}}" aria-expanded="{{r.openP}}" aria-label="{{r.moreLabel}}" title="Details" style="width: 26px; height: 32px; display: grid; place-items: center; border-radius: 8px"><svg class="chev {{r.open}}" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9.5 6 6 6-6"/></svg></button>
+            <button class="sw {{r.cls}}" role="switch" aria-checked="{{r.on}}" aria-label="{{r.swLabel}}" disabled="{{r.fixed}}" onClick="{{r.toggle}}"><i></i></button>
+          </div>
+          <div class="fold {{r.open}}"><div><dl class="facts" style="padding: 4px 16px 14px 58px"><dt>Now</dt><dd>{{r.now}}</dd><dt>What changes</dt><dd>{{r.how}}</dd><dt>You lose</dt><dd>{{r.lose}}</dd><dt>Source</dt><dd>{{r.ev}}</dd><dt>Package</dt><dd class="mono" style="user-select: text">{{r.pkg}}</dd></dl></div></div>
+        </div>
+      </sc-for>
+      </div>
+    </div>
+    </sc-for>
+
+    <sc-if value="{{showUnk}}" hint-placeholder-val="{{ true }}">
+    <div style="margin-bottom: 18px"><div style="display: flex; align-items: baseline; gap: 8px; margin: 0 12px 6px"><h3>Unknown apps</h3><span class="num sm" style="color: var(--tx3)">{{unk.count}}</span></div>
+      <div class="list">
+      <div style="padding: 12px 14px 12px 16px; display: grid; gap: 10px"><div style="display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap"><p class="dim" style="flex: 1 1 320px"><span class="ln">Molt has no description for these, so they stay on.</span><span class="ln">An AI with web search can look them up for you.</span></p><button class="btn tiny press" data-ui="copy" onClick="{{copyPrompt}}">{{unk.copyLabel}}</button><button class="btn tiny press" data-ui="import" onClick="{{openAnswer}}" aria-expanded="{{unk.ansP}}">{{unk.importLabel}}</button></div>
+        <div class="fold {{unk.promptO}}"><div><pre class="mono" style="margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--well); color: var(--tx2); white-space: pre-wrap; overflow-wrap: anywhere">{{unk.prompt}}</pre></div></div>
+        <div class="fold {{unk.ansO}}"><div><label for="ans" style="display: block; font-weight: 600; margin-bottom: 6px">Answer from the AI</label><textarea id="ans" rows="5" value="{{unk.answer}}" onChange="{{typeAnswer}}" style="display: block; font: 400 12px/18px 'Google Sans Code', monospace; width: 100%; padding: 10px 14px; border: 0; border-radius: 12px; background: var(--well); color: var(--tx2); resize: vertical"></textarea><div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 10px"><button class="btn main tiny press" onClick="{{addAnswer}}">Add to library</button><span class="dim sm">Protected apps stay protected, whatever the answer says.</span></div></div></div>
+      </div>
+      <sc-for list="{{unk.rows}}" as="u" hint-placeholder-count="2">
+        <div class="row {{u.cls}}" data-row="{{u.id}}"><div class="g3"><span class="ic {{u.peel}}" style="--g: {{u.g1}}; --fg: {{u.fg}}"><span class="face"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{u.glyph}}"/></svg></span><i class="curl"></i></span><span style="min-width: 0"><span class="cut" style="display: block; font-weight: 600">{{u.name}}</span><span class="dim sm cut" style="display: block">{{u.does}}</span></span><div class="seg" role="group" aria-label="{{u.pkg}}" style="width: 222px"><span class="segThumb" data-thumb="{{u.id}}" style="width: calc((100% - 6px) / 3); translate: {{u.x}} 0"></span><button class="segBtn {{u.k0}}" onClick="{{u.s0}}">Keep</button><button class="segBtn {{u.k1}}" onClick="{{u.s1}}">Limit</button><button class="segBtn {{u.k2}}" onClick="{{u.s2}}">Turn off</button></div></div>
+          <div class="fold {{u.warn}}"><div><p class="sm" style="padding: 0 16px 12px 58px"><span class="ln">Use the device for a day before you turn off another unknown app.</span><span class="ln dim">You can bring this one back under <strong style="color: var(--tx)">Undo</strong>.</span></p></div></div></div>
+      </sc-for>
+      </div>
+    </div>
+    </sc-if>
+    <p class="sm dim" style="display: flex; gap: 10px; margin: 0 12px; max-width: 64ch"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><rect x="4.5" y="10.5" width="15" height="10.5" rx="3"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg><span><span class="ln">Calls, payments, keyboard, camera and system updates are protected.</span><span class="ln">So is everything the {{kind}} needs to start. None of them is listed here.</span></span></p>
+  </div>
+</sc-if>
+
+<sc-if value="{{is.review}}" hint-placeholder-val="{{ false }}">
+<div class="enter" style="padding: 6px 22px 40px 26px">
+  <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 4px"><button class="press" onClick="{{goApps}}" aria-label="Back to apps" title="Back to apps" style="width: 36px; height: 36px; display: grid; place-items: center; border-radius: 12px; margin-left: -10px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.500 6-6 6 6 6"/></svg></button><h1>{{rv.title}}</h1></div>
+  <div class="list"><sc-for list="{{rv.rows}}" as="r" hint-placeholder-count="4"><div class="row pl {{r.c}} {{r.gone}}"><div class="g3"><span class="ic {{r.peel}}" style="--g: {{r.g1}}; --fg: {{r.fg}}"><span class="face"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.glyph}}"/></svg></span><i class="curl"></i></span><span style="min-width: 0"><span class="cut" style="display: block; font-weight: 600">{{r.name}}</span><span class="dim sm cut" style="display: block">{{r.note}}</span></span><strong style="font-weight: 600; color: var(--rc)">{{r.verb}}</strong></div></div></sc-for></div>
+</div>
+</sc-if>
+
+<sc-if value="{{is.repair}}" hint-placeholder-val="{{ false }}">
+<div class="enter" style="padding: 6px 22px 40px 26px">
+  <div style="margin-bottom: 14px"><h1>{{rp.title}}</h1></div>
+  <sc-if value="{{rp.none}}" hint-placeholder-val="{{ false }}"><p class="dim">{{rp.noneText}}</p></sc-if>
+  <div class="list"><sc-for list="{{rp.rows}}" as="r" hint-placeholder-count="2"><div class="row {{r.cls}}" data-row="{{r.id}}"><div class="g3"><span class="ic {{r.peel}}" style="--g: {{r.g1}}; --fg: {{r.fg}}"><span class="face"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.glyph}}"/></svg></span><i class="curl"></i></span><span><span style="display: block; font-weight: 600">{{r.name}}</span><span class="dim sm" style="display: block">{{r.s}}</span></span><span class="{{r.c}}" style="color: var(--rc); font-weight: 600">{{r.b}}</span></div></div></sc-for></div>
+</div>
+</sc-if>
+
+<sc-if value="{{is.undo}}" hint-placeholder-val="{{ false }}">
+<div class="enter" style="padding: 6px 22px 40px 26px">
+  <div style="margin-bottom: 14px"><h1>Undo</h1></div>
+  <sc-if value="{{noRuns}}" hint-placeholder-val="{{ false }}"><p class="dim">Molt has not changed anything on this {{kind}} yet.</p></sc-if>
+  <sc-for list="{{runs}}" as="z" hint-placeholder-count="2"><div style="margin-bottom: 20px"><div style="display: flex; align-items: center; gap: 12px; margin: 0 4px 6px 12px"><h3 style="flex: 1">{{z.t}}</h3><sc-if value="{{z.many}}" hint-placeholder-val="{{ true }}"><button class="btn tiny press" onClick="{{z.all}}">Undo all</button></sc-if></div><div class="list"><sc-for list="{{z.rows}}" as="r" hint-placeholder-count="3"><div class="row pl {{r.gone}}"><div class="g3" style="padding-right: 8px"><span class="ic {{r.peel}}" style="--g: {{r.g1}}; --fg: {{r.fg}}"><span class="face"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.glyph}}"/></svg></span><i class="curl"></i></span><span><span style="display: block; font-weight: 600">{{r.name}}</span><span class="dim sm" style="display: block">{{r.v}}</span></span><button class="press ghost" onClick="{{r.back}}" style="height: 36px; font-weight: 600 !important; font-size: 14px !important; color: var(--green)">Bring back</button></div></div></sc-for></div></div></sc-for>
+</div>
+</sc-if>
+</div>
+
+  <aside class="panel">
+    <div class="panelIn" style="--h: {{sideH}}">
+      <div class="short" style="flex: 1; min-height: 0; display: grid; place-items: center"><div class="screen" style="{{scr.box}}; --sr: {{scr.r}}"><div class="wall" style="grid-template-columns: repeat({{scr.cols}}, 1fr)"><sc-for list="{{icons}}" as="a" hint-placeholder-count="11"><button class="ic {{a.peel}}" aria-label="{{a.name}}" title="{{a.name}}" onClick="{{a.show}}" data-row="{{a.key}}" style="--g: {{a.g1}}; --fg: {{a.fg}}; --d: {{a.d}}; opacity: {{a.o}}; width: {{scr.ic}}; height: {{scr.ic}}"><span class="face"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{a.glyph}}"/></svg></span><i class="curl"></i></button></sc-for></div></div></div>
+      <div class="act">
+      <sc-if value="{{is.apps}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; align-items: center; gap: 10px"><span class="num" aria-label="{{total}}" style="font-weight: 600; font-size: 44px; line-height: 1; letter-spacing: -.02em; display: inline-flex"><sc-for list="{{digits}}" as="g" hint-placeholder-count="2"><span class="digit" aria-hidden="true" style="width: {{g.w}}"><span style="translate: 0 {{g.y}}"><b>0</b><b>1</b><b>2</b><b>3</b><b>4</b><b>5</b><b>6</b><b>7</b><b>8</b><b>9</b></span></span></sc-for></span><span style="font-weight: 600; font-size: 17px">{{totalWord}}</span></div>
+      <div class="wideOnly" style="display: grid; gap: 8px"><sc-for list="{{meters}}" as="m" hint-placeholder-count="3"><div class="{{m.c}}" style="display: grid; grid-template-columns: 62px minmax(0, 1fr) 18px; align-items: center; gap: 10px"><span class="sm" style="font-weight: 550">{{m.t}}</span><div class="track"><i style="left: {{m.x}}"></i></div><span class="num" style="font-weight: 650; color: var(--rc); text-align: right">{{m.n}}</span></div></sc-for></div>
+      <button class="btn main big press" data-ui="review" onClick="{{goReview}}" disabled="{{noneSel}}">Review</button>
+      </sc-if>
+      <sc-if value="{{is.review}}" hint-placeholder-val="{{ false }}">
+      <sc-if value="{{rv.running}}" hint-placeholder-val="{{ false }}"><div class="c-blue grow" style="display: grid; gap: 8px"><div style="display: flex; justify-content: space-between; gap: 12px; font-weight: 600"><span>{{rv.step}}</span><span class="num">{{rv.pct}}</span></div><div class="track"><i style="left: {{rv.x}}"></i></div></div></sc-if>
+      <sc-if value="{{rv.idle}}" hint-placeholder-val="{{ true }}"><p class="dim grow"><span class="ln">The {{kind}} restarts once at the end.</span><span class="ln">Unlock it when it is back.</span></p><button class="btn main big press" data-ui="apply" onClick="{{apply}}">Apply</button></sc-if>
+      </sc-if>
+      <sc-if value="{{is.repair}}" hint-placeholder-val="{{ false }}"><sc-if value="{{rp.some}}" hint-placeholder-val="{{ true }}"><p class="dim grow"><span class="ln">An update can undo your changes.</span><span class="ln">Repair makes them again.</span></p><button class="btn main big press" onClick="{{rp.go}}">Repair</button></sc-if></sc-if>
+      <sc-if value="{{is.undo}}" hint-placeholder-val="{{ false }}"><p class="dim grow"><span class="ln">Uninstalled apps are not listed.</span><span class="ln">An app store can install them again.</span></p></sc-if>
+      </div>
+    </div>
+  </aside>
+</section>
+</sc-if>
+
+<sc-if value="{{is.done}}" hint-placeholder-val="{{ false }}">
+<section class="duo pad" style="grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); gap: 30px; padding: 10px 30px; align-items: center">
+  <div class="enter" style="display: grid; gap: 18px; max-width: 520px"><div><h1 style="font-size: 38px; line-height: 44px; letter-spacing: -.02em">{{dn.title}}</h1><p class="dim" style="font-size: 16px; line-height: 24px; margin-top: 6px">{{dn.sub}}</p></div>
+    <div class="list" style="padding: 16px 18px"><h2>Switch Developer options off</h2><p style="margin-top: 6px"><span class="ln">Some banking apps refuse to open while they are on.</span><span class="ln dim">On the {{kind}}, open <strong style="color: var(--tx)">Settings</strong> and <strong style="color: var(--tx)">Developer options</strong> (开发者选项).</span><span class="ln dim">Turn off the switch at the top.</span></p></div>
+    <p><span class="ln" style="font-weight: 600">Try these once on the {{kind}}</span><span class="ln dim">Lock screen, Wi-Fi, camera, a chat notification and a payment app</span></p>
+    <div style="display: flex; gap: 10px"><button class="btn main big press" onClick="{{goDevice}}">Done</button><button class="btn big press" onClick="{{goUndo}}">Something broke</button></div></div>
+  <div class="side" style="position: relative; height: min(480px, 60vh)"><sc-for list="{{stack}}" as="s" hint-placeholder-count="1"><img class="dev {{s.cls}}" src="{{s.img}}" alt=""></sc-for></div>
+</section>
+</sc-if>
+
+<sc-if value="{{is.tweaks}}" hint-placeholder-val="{{ false }}">
+<section class="pad enter" style="padding: 6px 30px 40px">
+  <h1 style="margin-bottom: 12px">Tweaks</h1>
+  <div style="columns: 400px 2; column-gap: 18px"><sc-for list="{{tweakGroups}}" as="g" hint-placeholder-count="4"><div style="break-inside: avoid; padding-bottom: 18px"><h3 style="margin: 0 12px 6px">{{g.title}}</h3><div class="list"><sc-for list="{{g.rows}}" as="t" hint-placeholder-count="3"><div class="row {{t.cls}} {{t.na}}" data-row="{{t.id}}"><div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; min-height: 52px; padding: 6px 14px 6px 16px"><span style="min-width: 0"><span style="display: block; font-weight: 600">{{t.name}}</span><span class="dim sm" style="display: block">{{t.s}}</span></span><button class="sw {{t.cls}}" role="switch" aria-checked="{{t.on}}" aria-label="{{t.name}}" disabled="{{t.off}}" onClick="{{t.toggle}}"><i></i></button></div></div></sc-for></div></div></sc-for>
+  <div style="break-inside: avoid; padding-bottom: 18px"><h3 style="margin: 0 12px 6px">Apps by other developers</h3><div class="list"><sc-for list="{{official}}" as="o" hint-placeholder-count="3"><div class="row {{o.na}}"><div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; min-height: 54px; padding: 6px 12px 6px 16px"><span style="min-width: 0"><span style="display: block; font-weight: 600">{{o.name}}</span><span class="dim sm" style="display: block">{{o.s}}</span></span><button class="btn tiny press" onClick="{{o.get}}" disabled="{{o.off}}">{{o.label}}</button></div></div></sc-for></div></div></div>
+</section>
+</sc-if>
+
+<sc-if value="{{is.setup}}" hint-placeholder-val="{{ false }}">
+<section class="duo pad" style="grid-template-columns: minmax(0, 660px) minmax(0, 1fr); gap: 30px; padding: 6px 30px 40px">
+  <div class="enter"><div><h1>{{sp.title}}</h1><p class="dim" style="margin: 4px 0 14px">{{sp.sub}}</p></div>
+    <div class="list"><sc-for list="{{steps}}" as="p" hint-placeholder-count="5"><div class="row" data-row="{{p.id}}"><div style="display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 14px; align-items: center; min-height: 50px; padding: 0 16px 0 14px"><span class="num" style="width: 30px; height: 30px; border-radius: 15px; display: grid; place-items: center; font-weight: 650; background: {{p.nb}}; color: {{p.nc}}; transition: background-color .3s">{{p.n}}</span><span style="font-weight: 600; font-size: 15px">{{p.t}}</span><span class="sm" style="font-weight: 600; color: var(--green)">{{p.b}}</span></div>
+      <div class="fold {{p.open}}"><div style="padding: 0 16px 0 58px"><sc-if value="{{p.way}}" hint-placeholder-val="{{ false }}"><div class="seg" style="width: 210px; margin-bottom: 10px"><span class="segThumb" data-thumb="way" style="width: calc((100% - 6px) / 2); translate: {{wayX}} 0"></span><button class="segBtn {{way.usb}}" onClick="{{wayUsb}}">Cable</button><button class="segBtn {{way.wifi}}" onClick="{{wayWifi}}">Wi-Fi</button></div></sc-if><p><sc-for list="{{p.q}}" as="q" hint-placeholder-count="1"><span class="ln"><sc-for list="{{q.parts}}" as="w" hint-placeholder-count="1"><span style="font-weight: {{w.w}}; color: {{w.c}}">{{w.t}}</span></sc-for></span></sc-for></p><sc-if value="{{p.code}}" hint-placeholder-val="{{ false }}"><div style="display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap"><label class="sm dim">Address and port<input class="field num" value="192.168.1.24:41235" readOnly="{{true}}" style="display: block; width: 190px; margin-top: 4px; color: var(--tx)"></label><label class="sm dim">Pairing code<input class="field num" value="482913" readOnly="{{true}}" style="display: block; width: 110px; margin-top: 4px; letter-spacing: .1em; color: var(--tx)"></label></div></sc-if><button class="btn main tiny press" onClick="{{p.go}}" style="margin: 12px 0 16px">{{p.l}}</button></div></div></div></sc-for></div>
+  </div>
+  <img class="side" src="/_blob/fe85aa05937abdd2b99a43d81632d3af" alt="Molt logo" style="width: 100%; height: 380px; margin-top: 50px; object-fit: contain; filter: drop-shadow(0 0 1px var(--rim)) drop-shadow(0 24px 28px var(--drop))">
+</section>
+</sc-if>
+</main>
+
+<div class="con {{lg.open}}">
+  <div style="display: flex; align-items: center; gap: 6px; padding: 0 10px 0 6px; min-width: 0">
+    <button class="press ghost" data-ui="log" onClick="{{lg.toggle}}" aria-expanded="{{lg.isOpen}}" style="display: flex; align-items: center; gap: 6px; font-weight: 600 !important"><svg class="chev {{lg.open}}" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14.500 6-6 6 6"/></svg>Log</button>
+    <sc-if value="{{lg.isOpen}}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0"><div class="seg" style="width: 150px; padding: 2px; background: transparent"><span class="segThumb" data-thumb="src" style="top: 2px; bottom: 2px; left: 2px; width: calc((100% - 4px) / 2); translate: {{lg.srcX}} 0"></span><button class="segBtn low {{lg.s0}}" onClick="{{lg.adb}}">adb</button><button class="segBtn low {{lg.s1}}" onClick="{{lg.cat}}">logcat</button></div><input class="field sm" type="search" aria-label="Filter the log" placeholder="Filter" value="{{lg.q}}" onChange="{{lg.type}}" style="height: 26px; width: 170px; border-radius: 8px; background: var(--bg)"><button class="press ghost {{lg.wc}}" onClick="{{lg.warn}}" aria-pressed="{{lg.w}}" style="color: var(--rc); background: {{lg.wbg}}">Warnings and errors</button><span style="flex: 1"></span><sc-if value="{{lg.has}}" hint-placeholder-val="{{ false }}"><a href="{{lg.url}}" target="_blank" rel="noopener" class="sm" style="font-weight: 600; padding: 0 8px; color: var(--blue); white-space: nowrap">Search the web for this line</a></sc-if><button class="press ghost" onClick="{{lg.copy}}">Copy</button><button class="press ghost" onClick="{{lg.clear}}">Clear</button></div></sc-if>
+    <sc-if value="{{lg.isShut}}" hint-placeholder-val="{{ true }}"><span class="mono dim cut" style="flex: 1; min-width: 0">{{lg.last}}</span></sc-if>
+  </div>
+  <div class="conBody"><div class="conLines mono" ref="{{logRef}}"><sc-for list="{{lg.lines}}" as="l" hint-placeholder-count="6"><button class="lg {{l.c}}" onClick="{{l.pick}}">{{l.t}}</button></sc-for></div></div>
+</div>
+
+<div class="toast {{toastC}} {{lg.open}}" role="status"><div style="display: flex; align-items: center; gap: 10px; padding: 10px 18px 10px 12px; border-radius: 22px; background: var(--tx); color: var(--bg); font-weight: 600; box-shadow: 0 16px 40px -12px var(--drop)"><img src="/_blob/dcac8fa1e4b3b00d51812776fa906fbc" alt="" height="24" style="filter: drop-shadow(0 0 1px var(--bg))">{{toast}}</div></div>
+</div>

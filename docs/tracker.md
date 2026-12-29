@@ -32,9 +32,15 @@ Last update: 2026-12-30.
 | Q22 | More contrast, more color, satisfying motion. Professional, fast, not childish | mockup and review page done 2026-12-30. The window follows |
 | Q23 | Names of controls stand out in the text | done in the mockup and the review page |
 | Q24 | One choice moves everything that depends on it, smoothly | done in the mockup and the review page |
-| Q25 | Real pictures of the connected device, undistorted, in both themes | four devices in the mockup. Loading is task G8 |
+| Q25 | Real pictures of the connected device, undistorted, in both themes, Chinese versions. Own drawings for unknown phones and tablets | six devices and two drawings in the mockup. Table in the core. Loading is task G8 |
 | Q26 | Actions on unknown apps, with precautions and locks | done in the core, 2026-12-30 |
 | Q27 | A short research prompt to copy, and an import of the answer that cannot pass the safety rules | done in the core, 2026-12-30 |
+| Q28 | The look does not show that an LLM made it: typeface, layout, density and text | second mockup, 2026-12-30. Waiting for the owner |
+| Q29 | A log that streams, in a common format that can be searched on the web | done in the core and the mockup, 2026-12-30 |
+| Q30 | Switches show what is on the device, whoever changed it. What does not apply is grey | done in the core and the mockup, 2026-12-30. Tweaks follow with F1 |
+| Q31 | The device tile shows the state of the connection | done in the mockup |
+| Q32 | Setup page. Nothing works before the setup of this device is finished | done in the core and the mockup, 2026-12-30 |
+| Q33 | Molt works without a cable | done in the core and the mockup, 2026-12-30. Tested with a simulated device only |
 
 ## Phase 1: repository and core fixes
 
@@ -82,6 +88,7 @@ Each has a check in the self-test.
 | D5 | `settings put` against `content insert` on OriginOS 7. Sources disagree | open |
 | D6 | Android 17 uninstall helper with one harmless app | open |
 | D7 | Does an app-op or a suspend survive a restart on each ROM | open |
+| D8 | Wi-Fi on the tablet and the X300 Ultra: pairing, `adb mdns services`, and what a restart does to Wireless debugging. Does `getprop ro.serialno` answer over Wi-Fi | open |
 
 ## Phase 3: catalog in place of an LLM
 
@@ -98,8 +105,9 @@ Each has a check in the self-test.
 
 | Id | Task | State |
 | --- | --- | --- |
-| G1 | Mockup for approval by the owner | built 2026-12-30, `design/mockup`. Waiting for the owner |
-| G8 | Device pictures: load from the maker, keep on the PC, drawn fallback, color choice | open, `device-pictures.md` |
+| G1 | Mockup for approval by the owner | second version 2026-12-30, `design/mockup`. Waiting for the owner |
+| G8 | Device pictures: load from the maker, keep on the PC, drawn fallback, color choice | table and drawings done. Loading and cutting open, `device-pictures.md` |
+| G10 | Icons of the installed apps, read from the device | open |
 | G9 | Unknown apps in the window: Keep, Limit, Turn off, Copy prompt, Add answer | in the mockup. The core is done |
 | G2 | Python API below the command line, with progress events | open |
 | G3 | App shell from Resolvent: theme, title bar, taskbar id, resources | open |

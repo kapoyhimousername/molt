@@ -130,6 +130,7 @@ def file_url(p):
 class Env(object):
     def __init__(self, keep=False):
         self.root = tempfile.mkdtemp(prefix="molt_selftest_")
+        self.auto_setup = True  # finish the setup of a new device before the first command that needs it
         self.keep = keep
         os.makedirs(os.path.join(self.root, "config"))
         self.fx = os.path.join(self.root, "_fixtures")
@@ -174,6 +175,8 @@ class Env(object):
         env["MOLT_HOME"] = self.root
         env["PYTHONPATH"] = os.path.dirname(HERE)
         env["PYTHONIOENCODING"] = "utf-8"
+        if self.auto_setup and args[0] in ("snapshot", "reconcile"):
+            subprocess.run(PY + ["doctor"] + [x for i, x in enumerate(args) if x == "--device-id" or args[i - 1] == "--device-id"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
         p = subprocess.run(PY + list(args),
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env)
         return p.returncode, p.stdout.decode("utf-8", "replace")
@@ -806,9 +809,10 @@ def scenario_without_llm():
         # an app that the user restored is not suggested again
         env.run("restore", "--package", "com.heytap.pictorial")
         env.run("snapshot", "--profile", "A")
-        env.run("plan", "--level", "minimal", "--no-open")
-        acts = [i["package"] for i in json.load(open(os.path.join(env.run_dir(did), "plan.json"), encoding="utf-8"))["items"]]
-        check("com.heytap.pictorial" not in acts, "an app that the user restored is not selected again")
+        rc, o = env.run("plan", "--level", "minimal", "--no-open")
+        text = open(os.path.join(env.run_dir(did), "review.md"), encoding="utf-8").read()
+        check(rc == 0 and "Nothing to change" in o and not os.path.exists(os.path.join(env.run_dir(did), "plan.json")), "an app that the user restored is not selected again, and applied changes are not planned twice")
+        check("App Market: Silent, changed by Molt" in text or re.search(r": Silent, changed by Molt \(`com.heytap.market`\)", text), "  ... the review names what is in place and who did it")
         # unknown apps: limits, locks, prompt and answer
         env.patch(lambda s: s["packages"].update({"com.unknown.oem.sync": pkg("/system/app/S/S.apk", uid=10410), "com.unknown.oem.core": pkg("/system/priv-app/K/K.apk", uid=1000, shared_user="android.uid.system"),
                                                   "com.unknown.oem.always": pkg("/system/app/W/W.apk", uid=10411, persistent=True), "com.unknown.oem.skin": pkg("/product/overlay/O.apk", uid=10412),
@@ -845,6 +849,9 @@ def scenario_without_llm():
         check(rc == 0 and env.dev()["packages"]["com.unknown.oem.thing"]["enabled"] != 3, "  ... and undone")
         env.run("snapshot", "--profile", "A")
         rd = env.run_dir(did)
+        env.run("plan", "--no-open")
+        text = open(os.path.join(rd, "review.md"), encoding="utf-8").read()
+        check("`com.unknown.oem.sync`: Now: Limited, changed by Molt" in text and "com.unknown.oem.sync" in open(os.path.join(rd, "review.html"), encoding="utf-8").read().split('"unknown"')[1], "a limited unknown app shows its state and can still be researched or turned off")
         answer = os.path.join(env.root, "answer.txt")
         open(answer, "w", encoding="utf-8").write("Here is the list [1]:\n```json\n" + json.dumps([
             {"package": "com.unknown.oem.thing", "name": "Offer <b>sync</b>", "does": "Loads offers.", "lose": "Offers.", "kind": "ads", "safe": "yes", "source": "https://example.com/a"},
@@ -903,6 +910,95 @@ def scenario_without_llm():
         env.cleanup()
 
 
+def scenario_state_and_wifi():
+    print("\n--- Scenario 9: setup of each device, changes that are in place, Wi-Fi, log ---")
+    env = Env()
+    env.auto_setup = False
+    try:
+        st = coloros_state()
+        st["appops_blocked"] = False
+        env.use_device(st)
+        did = "oneplus_opd2404"
+        before = env.dev()["packages"]
+        for cmd in (("snapshot",), ("reconcile",)):
+            rc, o = env.run(*cmd)
+            check(rc == 2 and ("setup of this device is not finished" in o or "No desired_state" in o), "%s waits for the setup of the device" % cmd[0])
+        env.patch(lambda s: s.update(screen=[2120, 3000, 320]))
+        rc, o = env.run("doctor")
+        info = json.load(open(env.settings_path, encoding="utf-8"))["devices"][did]
+        check(rc == 0 and info["setup"]["limits"] == "accepted" and info["setup"]["form"] == "tablet", "doctor finishes the setup, tests a limit and recognizes a tablet")
+        check(env.dev()["packages"] == before and env.dev()["shell_app"]["appops"] == {}, "  ... and leaves every app as it was")
+        env.patch(lambda s: s.update(appops_blocked=True))
+        rc, o = env.run("doctor")
+        check(rc == 0 and "limits    : REFUSED" in o, "doctor reports a ROM that refuses limits")
+        env.patch(lambda s: s.update(appops_blocked=False))
+        env.run("doctor")
+        env.patch(lambda s: (s["packages"]["com.heytap.pictorial"].update(enabled=3), s["settings"]["global"].update(wifi_scan_always_enabled="0"),
+                             s["packages"]["com.heytap.market"].update(notif_granted=False, appops={"RUN_ANY_IN_BACKGROUND": "ignore", "RUN_IN_BACKGROUND": "ignore"})))
+        rc, o = env.run("snapshot", "--profile", "A")
+        env.run("plan", "--no-open")
+        text = open(os.path.join(env.run_dir(did), "review.md"), encoding="utf-8").read()
+        done = text.split("## No change needed")[1].split("##")[0]
+        check(rc == 0 and all(x in done for x in ("com.heytap.pictorial", "com.heytap.market", "wifi_scan_always_enabled")) and "Molt" not in done, "changes made outside Molt are shown as in place")
+        rc, o = env.run("plan", "--level", "minimal", "--no-open")
+        plan = json.load(open(os.path.join(env.run_dir(did), "plan.json"), encoding="utf-8"))
+        check({i["package"] for i in plan["items"]} == {"com.opos.ads", "com.nearme.gamecenter"}, "  ... and are not planned again")
+        rc, o = env.run("plan", "--add", "com.heytap.market", "--no-open")
+        check(rc == 2 and "needs no change" in o, "  ... and cannot be added by hand")
+        rc, o = env.run("plan", "--code", "Settings: S1", "--no-open")
+        check(rc == 2, "  ... and a setting that is in place has no id")
+        # Wi-Fi
+        env.patch(lambda s: s.update(wifi={"address": "192.168.1.24:37313", "pair_address": "192.168.1.24:41235", "code": "482913", "on": True}))
+        rc, o = env.run("pair", "192.168.1.24:41235", "000000")
+        check(rc == 2 and "Pairing failed" in o, "a wrong pairing code is reported")
+        rc, o = env.run("pair", "192.168.1.24:41235", "482 913")
+        check(rc == 0 and "Paired" in o, "pairing with the code of the device")
+        rc, o = env.run("connect")
+        check(rc == 0 and "by cable" in o, "cable and Wi-Fi of the same device count once, and the cable is used")
+        env.patch(lambda s: s.update(usb=False))
+        rc, o = env.run("doctor")
+        check(rc == 0 and "connected by Wi-Fi" in o and "Registered new" not in o, "without the cable the same device is used over Wi-Fi")
+        env.patch(lambda s: s.update(hide_serial=True))
+        rc, o = env.run("doctor")
+        check(rc == 2 and "which device it is" in o, "a device that hides its serial number is not guessed over Wi-Fi")
+        env.patch(lambda s: s.update(hide_serial=False))
+        env.patch(lambda s: s["wifi"].update(connected=False))
+        rc, o = env.run("doctor")
+        check(rc == 0 and "connected by Wi-Fi" in o, "a device that was used over Wi-Fi is found again by itself")
+        env.run("snapshot", "--profile", "A")
+        env.run("plan", "--level", "recommended", "--no-open")
+        rc, o = env.run("apply", "--execute")
+        boots = env.dev()["boots"] if "boots" in env.dev() else 0
+        rc2, o2 = env.run("finish", "--skip-wait")
+        check(rc == 0 and rc2 == 0 and env.dev()["boots"] == boots + 1 and env.dev()["wifi"]["address"].endswith(":38424"), "a whole run works over Wi-Fi, also with the new port after the restart")
+        env.run("restore", "--package", "com.heytap.browser")
+        env.patch(lambda s: s["wifi"].update(off_after_reboot=True))
+        env.run("snapshot", "--profile", "A")
+        env.run("plan", "--add", "com.heytap.browser", "--no-open")
+        env.run("apply", "--execute")
+        rc, o = env.run("finish", "--skip-wait")
+        check(rc == 2 and "turn on Wireless debugging" in o, "finish says what to do when the restart turned Wireless debugging off")
+        env.patch(lambda s: s["wifi"].update(on=True))
+        boots = env.dev()["boots"]
+        rc, o = env.run("finish", "--skip-wait")
+        check(rc == 0 and env.dev()["boots"] == boots, "  ... and continues without a second restart")
+        env.patch(lambda s: s["wifi"].update(on=False, connected=False))
+        rc, o = env.run("connect")
+        check(rc == 2 and "No paired device" in o, "connect explains why nothing was found")
+        rc, o = env.run("connect", "192.168.1.24")
+        check(rc == 2 and "address with a port" in o, "an address without a port is refused")
+        # log
+        env.patch(lambda s: s.update(usb=True))
+        rc, o = env.run("-v", "doctor")
+        log = open(os.path.join(env.root, "logs", "adb.log"), encoding="utf-8").read()
+        lines = log.strip().split("\n")
+        check(rc == 0 and all(re.match(r"^\d\d-\d\d \d\d:\d\d:\d\d\.\d{3} +\d+ +\d+ [IWE] \S+ *: ", x) for x in lines), "the log has the format of logcat -v threadtime (%d lines)" % len(lines))
+        check(lines[-1] in o and "adb shell getprop ro.product.model" in o, "  ... and --verbose shows the same lines")
+        check(not any(x in log + o for x in ("MOCKSERIAL", "192.168.", "482913", "482 913", "Private Owner")), "  ... without serial number, address, pairing code or user name")
+    finally:
+        env.cleanup()
+
+
 def main():
     keep = "--keep" in sys.argv
     print("Molt self-test (simulated devices only; nothing real is touched)")
@@ -918,6 +1014,7 @@ def main():
         env.cleanup()
     scenario_regressions()
     scenario_without_llm()
+    scenario_state_and_wifi()
     print("\nRESULT: %d passed, %d failed" % (len(PASSED), len(FAILED)))
     for f in FAILED:
         print("  FAILED: " + f)

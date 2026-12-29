@@ -6,7 +6,9 @@
 molt-cli.py ─> molt.core ──> adb ──> device (user 0)
                  │  ├─ molt.owners     device and profile owners
                  │  ├─ molt.adbtools   ADB download and check
-                 │  └─ molt.planner    suggestions, review page and plan
+                 │  ├─ molt.planner    suggestions, review page and plan
+                 │  ├─ molt.present    what is changed already, phone or tablet
+                 │  └─ molt.link       cable and Wi-Fi, and the log
                  ├─ src/molt/data      shipped rules, prompt and knowledge (read only)
                  └─ workspace          runs, state, user rules (one folder per device)
 ```
@@ -17,6 +19,9 @@ molt-cli.py ─> molt.core ──> adb ──> device (user 0)
 | `src/molt/owners.py` | Reads owner records and gives a verdict |
 | `src/molt/adbtools.py` | Finds, downloads and checks Platform-Tools |
 | `src/molt/planner.py` | Catalog check, suggestions, choice, plan and review page. No LLM, no network |
+| `src/molt/present.py` | Compares the wanted action with the state of an app, tells phone from tablet, finds the picture entry |
+| `src/molt/link.py` | Lists of adb, addresses and codes, the log and its masking |
+| `src/molt/data/device_pictures.json`, `data/pictures/` | Addresses of device pictures, and two own drawings |
 | `src/molt/mock_adb.py`, `selftest.py` | Simulated devices and the end-to-end test |
 | `src/molt/data/protect_rules.json` | Shipped protection rules |
 | `src/molt/data/catalog.json` | Researched packages, name patterns and manual steps |
@@ -41,9 +46,10 @@ When an uninstall is refused, the plan's `if_refused` choice decides what follow
 
 | Path | Content |
 | --- | --- |
-| `config/settings.json` | ADB path and registered devices (id, model, key) |
+| `config/settings.json` | ADB path and registered devices (id, model, key, setup, last kind of connection) |
 | `config/catalog_user.json` | Entries from own research. Optional |
 | `config/protect_user.json` | The user's own rules, with the same keys as the shipped file. Optional |
+| `logs/adb.log` | Every adb command and its answer, masked. A second file holds the older part |
 | `platform-tools/` | ADB from `adb-setup` |
 | `upstream/uad_lists.json` | Package list of UAD-ng, with earlier copies in `history/` |
 | `devices/<id>/desired_state.json` | Approved state for drift repair |

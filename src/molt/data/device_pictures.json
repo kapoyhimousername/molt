@@ -1,0 +1,19 @@
+{
+ "schema": "molt-pictures/1",
+ "updated": "2026-12-30",
+ "note": "Addresses of the makers' pictures. The makers own them, so Molt keeps no copy in the repository. See docs/device-pictures.md.",
+ "devices": [
+  {"name": "OnePlus Pad Pro", "models": ["OPD2404"], "form": "tablet", "rom": "China", "colors": [
+   {"name": "Khaki green", "local": "卡其绿", "url": "https://img14.360buyimg.com/pop/jfs/t1/207627/39/41969/37865/6673dad3Fa981342b/cc829a69c1d7335b.png"},
+   {"name": "Space grey", "url": "https://oasis.opstatics.com/content/dam/oasis/page/2024/global/product/rainbow/specgrey.png"}]},
+  {"name": "vivo X300 Ultra", "models": ["V2547A"], "form": "phone", "rom": "China", "colors": [
+   {"name": "Green", "url": "https://cn-exstatic-vivofs.iqoo.com/Br81IMbjh1IEtVmx/product/1782820279212/images/pc/color1.png"},
+   {"name": "Black", "url": "https://cn-exstatic-vivofs.iqoo.com/Br81IMbjh1IEtVmx/product/1782820279212/images/pc/color2.png"},
+   {"name": "White", "url": "https://cn-exstatic-vivofs.iqoo.com/Br81IMbjh1IEtVmx/product/1782820279212/images/pc/color3.png"}]},
+  {"name": "Xiaomi 14", "models": ["23127PN0CC"], "form": "phone", "rom": "China", "colors": [
+   {"name": "Black", "url": "https://img14.360buyimg.com/pop/jfs/t1/237972/24/2259/20287/654c6f43F1053f88d/950c048beba81ed2.jpg"}]},
+  {"name": "Redmi K70 Pro", "models": ["23117RK66C"], "form": "phone", "rom": "China", "colors": [
+   {"name": "Black", "local": "墨羽", "url": "https://img14.360buyimg.com/pop/jfs/t1/236715/13/5210/52194/6567ef9aFe0ac53c5/2e796d72151b3362.jpg"}]}
+ ],
+ "fallback": {"phone": "pictures/fallback-phone.webp", "tablet": "pictures/fallback-tablet.webp"}
+}
