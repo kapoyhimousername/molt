@@ -68,8 +68,8 @@ fun mix(a: Color, b: Color, part: Float): Color {
 @OptIn(ExperimentalTextApi::class)
 private fun flex(weight: Int, round: Float) = Font(R.font.flex, FontWeight(weight), variationSettings = FontVariation.Settings(FontVariation.weight(weight), FontVariation.Setting("ROND", round)))
 private val plain = FontFamily(flex(400, 0f), flex(500, 0f), flex(600, 0f), flex(650, 0f))
-private val round = FontFamily(flex(400, 60f), flex(600, 60f), flex(640, 60f))
+private val soft = FontFamily(flex(400, 60f), flex(600, 60f), flex(640, 60f))
 private val code = FontFamily(Font(R.font.code))
 
-fun type(size: Float, weight: Int = 400, mono: Boolean = false) = TextStyle(fontFamily = if (mono) code else if (size >= 17) round else plain, fontWeight = FontWeight(weight), fontSize = size.sp,
+fun type(size: Float, weight: Int = 400, mono: Boolean = false) = TextStyle(fontFamily = if (mono) code else if (size >= 17) soft else plain, fontWeight = FontWeight(weight), fontSize = size.sp,
     lineHeight = if (size >= 30) 1.12.em else 1.38.em, letterSpacing = if (size >= 30) (-0.02).em else 0.em)

@@ -23,7 +23,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
 // The same light as shaders/glass.frag on the PC.
@@ -101,4 +100,3 @@ fun Modifier.glass(radius: Dp, tint: Color = Color.Transparent, idle: Float = 0f
         drawRect(ShaderBrush(shader))
     }
 }
-val round = 16.dp

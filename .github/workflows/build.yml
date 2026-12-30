@@ -123,7 +123,7 @@ jobs:
     container: fedora:latest
     timeout-minutes: 30
     steps:
-      - run: dnf -y install git rpm-build rpmdevtools python3-devel pyproject-rpm-macros desktop-file-utils xorg-x11-server-Xvfb mesa-dri-drivers xcb-util-cursor
+      - run: dnf -y install git rpm-build rpmdevtools python3-devel pyproject-rpm-macros python3-setuptools python3-wheel python3-pip desktop-file-utils xorg-x11-server-Xvfb mesa-dri-drivers xcb-util-cursor
       - uses: actions/checkout@v4
       - run: git config --global --add safe.directory "$PWD"
       - run: packaging/fedora/build.sh

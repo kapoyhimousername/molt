@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds the Fedora package into dist/. Needs: sudo dnf install rpm-build rpmdevtools python3-devel pyproject-rpm-macros desktop-file-utils
+# Builds the Fedora package into dist/. Needs: sudo dnf install rpm-build rpmdevtools python3-devel python3-setuptools python3-pip pyproject-rpm-macros desktop-file-utils
 set -e
 cd "$(dirname "$0")/../.."
 version=$(python3 -c 'import re; print(re.search(r"__version__ = \"(.+?)\"", open("src/molt/__init__.py").read()).group(1).replace(".dev", "~dev"))')
