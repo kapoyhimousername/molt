@@ -32,7 +32,7 @@ import time
 import urllib.error
 import urllib.request
 
-from . import __version__, adbtools, keyboards, link, owners, planner, present
+from . import __version__, adbtools, keyboards, link, onphone, owners, planner, present
 
 TOOL_VERSION = __version__
 PACKAGE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -182,6 +182,7 @@ DEFAULT_SETTINGS = {
     "adb_path": "",
     "adb_command": [],
     "fast_mode": False,
+    "android17_uninstall": False,
     "upstream": {
         "uad_url": "https://raw.githubusercontent.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/main/resources/assets/uad_lists.json",
     },
@@ -1683,7 +1684,7 @@ def load_catalog(ws):
 def find_candidates(ws, run_dir, run):
     """The suggestions and unknown apps of a run, from its snapshot."""
     snap = os.path.join(run_dir, "snapshot")
-    summary = read_json(os.path.join(snap, "device_summary.json"))
+    summary = dict(read_json(os.path.join(snap, "device_summary.json")), uninstall17=bool(ws.settings().get("android17_uninstall")))
     rows = load_csv_rows(os.path.join(snap, "packages.csv"))
     catalog = load_catalog(ws)
     overlay = set(re.findall(r"^\s*(?:package:)?([\w]+(?:\.[\w]+)+)", read_text(os.path.join(snap, "appops_saw_allow.txt"), default=""), re.M))
@@ -1982,6 +1983,18 @@ class Applier(object):
             rec["final_action"] = "uninstall"
             return "done"
         self.log(pkg, it["group"], "uninstall", "FAILED: " + out)
+        if self.dev.sdk >= 37 and not dl and self.settings.get("android17_uninstall") and self.is_installed(pkg):
+            # Android 17 refuses this in the pm command. The user allowed the way through the package service.
+            try:
+                got = onphone.uninstall17(self.adb, pkg)
+            except onphone.HelperError as e:
+                got = {"ok": False, "error": str(e)}
+            if got["ok"] and not self.is_installed(pkg):
+                self.log(pkg, it["group"], "uninstall", "Success with the helper for Android 17")
+                rec["final_action"] = "uninstall"
+                rec["notes"].append("uninstalled with the helper for Android 17")
+                return "done"
+            rec["notes"].append("the helper for Android 17 did not work: %s" % (got.get("error") or got.get("message") or "no reason"))
         if self.is_installed(pkg):
             self.drop_undo(entry)
         rec["notes"].append("uninstall refused: " + out.strip()[:200])
@@ -2250,7 +2263,7 @@ class Applier(object):
             after = "the store is muted"
         if old and old.get("requested_action") == act and old.get("status") in ("refused", "failed", "protected_by_phone"):
             return "this device refused it in run %s; %s" % (old.get("run_id"), after)
-        why = planner.expected_refusal(self.dev.sdk, planner.brand_of({"brand": self.dev.brand, "skin": self.dev.skin}), act, pkg, system)
+        why = planner.expected_refusal(self.dev.sdk, planner.brand_of({"brand": self.dev.brand, "skin": self.dev.skin}), act, pkg, system, self.settings.get("android17_uninstall"))
         return why + ("; " + after if act in ("uninstall", "disable", "suspend") else "") if why else ""
 
     def run_item(self, it):

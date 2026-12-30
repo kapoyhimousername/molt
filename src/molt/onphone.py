@@ -3,7 +3,7 @@
 The helper is a jar in /data/local/tmp that app_process starts as the ADB shell user, as scrcpy does. No app is installed.
 It answers with one JSON object per line. Its source is in the folder helper/ of the repository.
 
-A device object has run(args, timeout) -> (rc, out, err), shell(command) -> str, base (the adb command as a list) and serial.
+A device object has run(args, timeout) -> (rc, out, err), shell(command) -> str and open(command) -> a running process, as core.Adb does.
 """
 from __future__ import annotations
 

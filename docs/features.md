@@ -62,7 +62,7 @@ Molt installs SolCube, otweak and originos-toolkit from their own release pages.
 3. Download, compare the certificate of the APK with the known one, and stop on a difference.
 4. Install with `adb install` after the user confirms. Nothing is stored in Molt's repository or installer.
 
-otweak had no release page link in its README on 2026-12-30, so its download source is still open. The Android app gets the same function.
+otweak 1.2 has a release page. Its developer signs it with a debug key, so its signature can change. Molt then refuses the update and names the reason.
 
 ## Android 17 uninstall helper (opt-in)
 

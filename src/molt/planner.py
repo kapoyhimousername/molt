@@ -140,9 +140,9 @@ def brand_of(summary):
     return "any"
 
 
-def expected_refusal(sdk, brand, action, pkg, system):
+def expected_refusal(sdk, brand, action, pkg, system, helper=False):
     """What this ROM is expected to refuse, or an empty text. A guess from reports, for the dry run and the review page."""
-    if action == "uninstall" and system and sdk >= 37:
+    if action == "uninstall" and system and sdk >= 37 and not helper:
         return "Android 17 refuses to uninstall system apps through pm"
     if action in ("disable", "suspend") and system and brand == "vivo" and sdk >= 37 and re.match(r"com\.(vivo|bbk|iqoo)\.", pkg):
         return "OriginOS 7 is reported to refuse this for its own apps"
@@ -156,13 +156,13 @@ def is_own(row):
     return row.get("downloaded_type") == "yes" and row.get("system") != "yes" and row.get("path", "").startswith("/data/app/") and not OEM.match(row.get("package", ""))
 
 
-def options(row, group, sdk, restrict_only=False, disable_only=False):
-    """The actions that the user can choose for an app, mildest first."""
+def options(row, group, sdk, restrict_only=False, disable_only=False, helper=False):
+    """The actions that the user can choose for an app, mildest first. helper: the user allowed the way for Android 17."""
     if restrict_only:
         return ["mute", "bg_restrict"]
     found = ["mute", "bg_restrict", "disable"]
     downloaded = row.get("downloaded_type") == "yes"
-    if group != "E" and not disable_only and (downloaded or sdk < 37):
+    if group != "E" and not disable_only and (downloaded or sdk < 37 or helper):
         found.append("uninstall")
     return found
 
@@ -278,14 +278,14 @@ def candidates(rows, summary, catalog, overlay_allowed=(), busy=(), desired=None
         if pkg in declined:
             it["level"], it["note"] = 0, "you restored it before"
         it["needs"] = keyboard or ""
-        it["options"] = [x for x in options(r, it["group"], sdk, pkg.lower() in restrict_only, pkg.lower() in disable_only)]
+        it["options"] = [x for x in options(r, it["group"], sdk, pkg.lower() in restrict_only, pkg.lower() in disable_only, summary.get("uninstall17"))]
         if it["group"] == "K":
             it["options"] = [x for x in it["options"] if x in ("disable", "uninstall")]
         if it["needs"]:
             it["level"] = 0
         if it["action"] not in it["options"]:
             it["options"].insert(0, it["action"])
-        it["refuse"] = expected_refusal(sdk, brand, it["action"], pkg, not downloaded)
+        it["refuse"] = expected_refusal(sdk, brand, it["action"], pkg, not downloaded, summary.get("uninstall17"))
         items.append(it)
     order = {g: i for i, g in enumerate(("A1", "A2", "A3", "A4", "R", "V", "K", "E", "Y", "C"))}
     items.sort(key=lambda x: (order[x["group"]], -x["level"], x["package"]))

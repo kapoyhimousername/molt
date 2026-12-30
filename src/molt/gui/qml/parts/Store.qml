@@ -263,9 +263,15 @@ QtObject {
     function getOfficial(id) {
         setGetting(id, "Loading")
         call("official_get", { id: id }, d => {
-            setGetting(id, "Installing")
-            call("official_install", { id: id, apk: d.apk }, x => { setGetting(id, ""); official = official.map(o => o.id === id ? Object.assign({}, o, { installed: d.release.version }) : o); say("Installed") }, e => { setGetting(id, ""); say(e, true) })
+            if (d.check.confirm) { setGetting(id, ""); trust = d; sheet = "trust"; return }
+            putOfficial(d, "")
         }, e => { setGetting(id, ""); say(e, true) })
+    }
+    property var trust: null
+    function putOfficial(d, accept) {
+        var id = d.release.id
+        setGetting(id, "Installing")
+        call("official_install", { id: id, apk: d.apk, accept: accept }, x => { setGetting(id, ""); official = official.map(o => o.id === id ? Object.assign({}, o, { installed: d.release.version }) : o); say("Installed") }, e => { setGetting(id, ""); say(e, true) })
     }
 
     // ---------------------------------------------------------------- setup

@@ -537,15 +537,34 @@ class Engine:
         folder = os.path.join(self.ws.root, "downloads")
         os.makedirs(folder, exist_ok=True)
         apk = official.download(release, folder)
-        return {"release": release, "apk": apk, "check": official.verify(entry, apk)}
+        known = self.ws.settings().get("official_certificates", {}).get(id, "")
+        return {"release": release, "apk": apk, "check": official.verify(entry, apk, known)}
 
-    def do_official_install(self, id, apk):
+    def do_official_install(self, id, apk, accept=""):
+        """accept is the fingerprint that the user saw and accepted. It is asked once per app and kept."""
         _s, adb, _dev, _did = self.context()
         entry = next(e for e in official.load()["apps"] if e["id"] == id)
         if os.path.dirname(os.path.abspath(apk)) != os.path.abspath(os.path.join(self.ws.root, "downloads")):
             raise Refused("Molt installs only what it downloaded and checked itself.")
-        official.verify(entry, apk)
-        return official.install(adb, apk)
+        settings = self.ws.settings()
+        kept = settings.setdefault("official_certificates", {})
+        check = official.verify(entry, apk, kept.get(id, "") or accept)
+        if check["confirm"]:
+            raise Refused("Compare the signature first.")
+        got = official.install(adb, apk)
+        kept[id] = check["certificate"]
+        self.ws.save_settings(settings)
+        return got
+
+    def do_option(self, key, value=None):
+        """A setting of the engine that the window may read and change."""
+        if key not in ("android17_uninstall",):
+            raise Refused("This setting does not exist.")
+        settings = self.ws.settings()
+        if value is not None:
+            settings[key] = bool(value)
+            self.ws.save_settings(settings)
+        return bool(settings.get(key))
 
     # ---------------------------------------------------------------- state file, log, folders
     def do_export(self, path):

@@ -218,7 +218,8 @@ def layout(path, quick, pictures):
     d.js("Store.loadBoards()")
     d.until("!!Store.boards")
     d.js('Store.managed = [{package: "com.example.owner.with.a.long.name", company: "", yours: true}]')
-    for sheet in ("about", "wifi", "keyboard", "managed"):
+    d.js('Store.trust = {release: {name: "SolCube", version: "6.2.6", date: "2026-12-01", page: "", id: "solcube"}, check: {certificate: "ab".repeat(32), package: "dev.suite"}}')
+    for sheet in ("about", "wifi", "keyboard", "managed", "trust"):
         for w, h in ((1280, 760), (640, 480), (460, 380)):
             d.size(w, h)
             d.js('Store.sheet = "%s"' % sheet)

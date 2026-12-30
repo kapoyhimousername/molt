@@ -127,6 +127,35 @@
    "check": "The device tile at the top left says Connected by Wi-Fi."
   }
  ],
+ "phone": [
+  {
+   "id": "wireless", "title": "Turn on Wireless debugging", "action": "wireless",
+   "lines": [
+    "Connect the device to a Wi-Fi network. Mobile data does not work for this step.",
+    "Press Open Developer options here. If the page does not open, search for [[Developer options|开发者选项]] in [[Settings|设置]].",
+    "Turn on [[Wireless debugging|无线调试]] and allow this network."
+   ],
+   "check": "The switch Wireless debugging stays on."
+  },
+  {
+   "id": "pair", "title": "Pair Molt with this device", "action": "pair",
+   "lines": [
+    "Press Start pairing here and allow notifications. Molt shows a notification that waits for the code.",
+    "Android opens the Developer options. Tap the words [[Wireless debugging|无线调试]], then [[Pair device with pairing code|使用配对码配对设备]]. A window shows six digits.",
+    "Leave that window open. Pull down the notifications, tap Type the code on the notification of Molt, enter the six digits and send them.",
+    "Come back to Molt."
+   ],
+   "check": "The notification says Paired, and this step turns green."
+  },
+  {
+   "id": "read", "title": "Check the device", "action": "doctor",
+   "lines": [
+    "Molt reads the model and the version, checks that no company manages the device, and tests whether it accepts limits.",
+    "Molt also gives itself the permission to turn Wireless debugging on when you open the app, so the pairing is needed only once."
+   ],
+   "check": "This step turns green, and the other pages open."
+  }
+ ],
  "after": [
   "Turn [[Developer options|开发者选项]] off with the switch at the top of its page.",
   "Some banking and payment apps do not open while it is on.",

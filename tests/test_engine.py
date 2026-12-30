@@ -122,3 +122,47 @@ def test_setup_steps_have_every_part():
         assert len(en["steps"]) == (8 if b == "oplus" else 7)
         assert "*Settings* (设置)" in en["steps"][1]["lines"][0] and "*设置* (Settings)" in zh["steps"][1]["lines"][0]
         assert "|" not in json.dumps([en["steps"], zh["steps"], en["after"]])
+
+
+def test_android_17_uninstall_only_with_the_switch(desk, monkeypatch):
+    asked = []
+
+    def helper(device, package):
+        asked.append(package)
+        desk.env.patch(lambda s: s["packages"][package].update(installed=False))
+        return {"ok": True}
+    monkeypatch.setattr(core.onphone, "uninstall17", helper)
+    desk.env.patch(lambda s: (s["props"].update({"ro.build.version.sdk": "37", "ro.build.version.release": "17"}), s["packages"]["com.heytap.browser"].update(refuse_uninstall="Failure [DELETE_FAILED_INTERNAL_ERROR]")))
+    desk("doctor")
+    for on in (False, True):
+        assert desk("option", key="android17_uninstall", value=on) == (True, on)
+        ok, listed = desk("check")
+        assert ("uninstall" in next(a for a in listed["apps"] if a["package"] == "com.heytap.browser")["options"]) is on
+        if not on:
+            continue
+        ok, plan = desk("review", choices={"com.heytap.browser": "uninstall"})
+        assert ok, plan
+        ok, done = desk("apply", run=plan["run"])
+        assert ok and done["items"][0]["final"] == "uninstall" and asked
+        ok, back = desk("undo", packages=["com.heytap.browser"])
+        assert ok and not back["failed"] and desk.env.dev()["packages"]["com.heytap.browser"]["installed"]
+    assert asked == ["com.heytap.browser"]
+
+
+def test_first_installation_asks_for_the_fingerprint(desk, monkeypatch, tmp_path):
+    from molt import official
+    entry = next(e for e in official.load()["apps"] if e["id"] == "solcube")
+    monkeypatch.setattr(official, "latest", lambda e: {"id": e["id"], "name": e["name"], "version": "1"})
+    apk = os.path.join(desk.env.root, "downloads", "x.apk")
+    monkeypatch.setattr(official, "download", lambda r, folder: apk)
+    monkeypatch.setattr(official, "package_name", lambda p: entry["package"])
+    monkeypatch.setattr(official, "certificate", lambda p: "ab" * 32)
+    monkeypatch.setattr(official, "install", lambda adb, p: {"ok": True})
+    ok, got = desk("official_get", id="solcube")
+    assert ok and got["check"]["confirm"]
+    assert desk("official_install", id="solcube", apk=apk)[0] is False
+    assert desk("official_install", id="solcube", apk="/etc/hosts", accept="ab" * 32)[0] is False
+    assert desk("official_install", id="solcube", apk=apk, accept="ab" * 32)[0] is True
+    assert desk("official_get", id="solcube")[1]["check"]["confirm"] is False
+    monkeypatch.setattr(official, "certificate", lambda p: "cd" * 32)
+    assert desk("official_get", id="solcube")[0] is False

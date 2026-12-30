@@ -5,6 +5,10 @@
 *.png binary
 *.ico binary
 *.pdf binary
+*.jar binary
+*.ttf binary
+*.qsb binary
+*.webp binary
 # Byte-exact copies. Git must not touch their line endings.
 /archive/** -text
 /reference/upstream/** -text

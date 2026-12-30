@@ -7,6 +7,7 @@
 - The window (`Molt.exe`): device page, setup, apps, review, repair, undo, tweaks and log, as approved in the mockup. A loading screen shows what is checked. The window fits every Snap layout, scaling and text size.
 - Names and icons come from the device itself through a small helper program that Molt starts over ADB and removes on request.
 - SolCube, otweak and OriginOS Toolkit can be installed from Molt. The download comes from the page of the developer, and Molt compares its signature.
+- A switch for Android 17 lets Molt uninstall system apps through the package service. It is off at first and tested on Google's Android only.
 - An installer for Windows 11, a build for every change, and a script that signs a release.
 - The approved state of a device can be saved to a file and used on another device.
 - 44 settings of Android, OriginOS, HyperOS and One UI can be changed and undone one by one. Molt reads each value back.
