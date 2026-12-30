@@ -55,7 +55,7 @@ object Helper {
                 to.write((Key.sign(key, "helper$theirs") + "\n").toByteArray())
                 s.soTimeout = 0
                 out = to; front = ""
-                while (true) take(JSONObject(from.readLine() ?: break))
+                while (true) { val line = from.readLine() ?: break; runCatching { take(JSONObject(line)) }.onFailure { complain("request", it) } }
             }
             out = null; watch = JSONObject(); fps.follow(-1); Buttons.wanted(emptySet(), false)
         }

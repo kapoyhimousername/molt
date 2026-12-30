@@ -136,13 +136,19 @@ class HelperLink(private val app: App, private val heard: (JSONObject) -> Unit, 
             s.soTimeout = 0; socket = s; out = to
             thread(isDaemon = true) {
                 runCatching { while (true) { val d = JSONObject(from.readLine() ?: break); if (d.has("id")) waits.remove(d.getInt("id"))?.offer(d.getInt("code") to d.getString("out")) else heard(d) } }
-                socket = null; out = null; runCatching { s.close() }; lost()
+                socket = null; out = null; runCatching { s.close() }; waits.keys.toList().forEach { waits.remove(it)?.offer(1 to "") }; lost()
             }
             true
         } catch (_: Exception) { false }
     }
 
-    fun tell(o: JSONObject): Boolean { val t = out ?: return false; return synchronized(t) { runCatching { t.write((o.toString() + "\n").toByteArray()); t.flush() }.isSuccess } }
+    /** Android forbids network traffic on the main thread, also inside the device, so one thread writes everything in order. */
+    private val writer = Executors.newSingleThreadExecutor()
+    fun tell(o: JSONObject): Boolean {
+        val t = out ?: return false
+        writer.execute { runCatching { t.write((o.toString() + "\n").toByteArray()); t.flush() }.onFailure { Log.w("Molt", "helper link", it) } }
+        return true
+    }
 
     /** The exit code and the text of a command, or null when the helper is gone. */
     fun run(command: String): Pair<Int, String>? {
@@ -152,7 +158,7 @@ class HelperLink(private val app: App, private val heard: (JSONObject) -> Unit, 
         return wait.poll(20, java.util.concurrent.TimeUnit.SECONDS)
     }
 
-    fun close() { runCatching { socket?.close() } }
+    fun close() { runCatching { socket?.close() }; writer.shutdown() }
 }
 
 /** Runs the extras that the user turned on: watches what happens, and changes the values. */
