@@ -1,6 +1,7 @@
 """The part of the Android app that is written in Python."""
 import importlib.util
 import os
+import re
 
 import pytest
 
@@ -14,6 +15,18 @@ SPEC.loader.exec_module(phone)
     ("settings get global a", True), ("settings put global a 1", False), ("pm list packages -f; pm disable x", False), ("dumpsys package x > /sdcard/a", False), ("pm uninstall --user 0 a.b", False), ("dumpsys x && reboot", False)])
 def test_only_reading_is_repeated(command, reads):
     assert phone.only_reads(command) is reads
+
+
+def test_the_app_ships_every_file_that_the_engine_reads():
+    here = os.path.join(os.path.dirname(__file__), "..")
+    with open(os.path.join(here, "android/app/build.gradle.kts"), encoding="utf-8") as f:
+        left_out = re.findall(r'exclude\((.*?)\)', f.read())
+    assert left_out == ['"molt/gui/**", "**/__pycache__/**", "molt/data/brand/app/**"']
+    for folder, _dirs, files in os.walk(os.path.join(here, "src/molt")):
+        for name in files if "gui" not in folder else []:
+            if name.endswith(".py"):
+                with open(os.path.join(folder, name), encoding="utf-8") as f:
+                    assert "brand/app" not in f.read() or name in ("selftest.py", "mock_adb.py"), name
 
 
 class Result:

@@ -28,7 +28,7 @@ android {
 
 // The engine is the same Python code as on the PC. The window, the self-test and the pictures of other devices stay out.
 val engine = tasks.register<Sync>("engine") {
-    from("../../src") { include("molt/**"); exclude("molt/gui/**", "**/__pycache__/**", "molt/data/assistant/**", "molt/data/brand/app/**") }
+    from("../../src") { include("molt/**"); exclude("molt/gui/**", "**/__pycache__/**", "molt/data/brand/app/**") }
     from("src/main/python")
     into(layout.buildDirectory.dir("engine"))
 }

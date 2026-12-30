@@ -7,7 +7,7 @@ import shlex
 
 from molt import core, engine
 
-NAME = "phone"  # stands for the only device. It is no serial number.
+NAME = "this-device-itself"  # stands for the only device. It is no serial number.
 
 
 READS = re.compile(r"(dumpsys|getprop|pm (list|path)|settings (get|list)|cmd (appops get|overlay list|role get|package list|uimode night$|window density$)|am get-|dpm list|cat /|service list|ime list|logcat -d|df |id$|getenforce"

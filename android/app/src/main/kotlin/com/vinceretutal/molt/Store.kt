@@ -222,7 +222,7 @@ class Store(private val app: App) {
 
     fun finish(id: String) {
         run = "going"; page = "review"; total = 1; at = 1; phase = "check"; review = JSONObject().put("run", id).put("items", JSONArray()).put("total", 1)
-        call("finish", JSONObject().put("run", id), wrong = { run = ""; page = "device"; say(it, true) }) {
+        call("finish", JSONObject().put("run", id), wrong = { run = "restart"; unfinished = id; say(it, true) }) {
             result = it as JSONObject; run = "done"; unfinished = ""; sel.clear(); apps = emptyList()
             call("device") { d -> useDevice(d as JSONObject) }
         }
