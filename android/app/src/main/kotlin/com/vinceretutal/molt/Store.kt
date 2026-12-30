@@ -17,7 +17,7 @@ fun JSONObject.text(key: String): String = if (isNull(key)) "" else optString(ke
 
 /** One app of the list. */
 data class Item(val pkg: String, val name: String, val does: String, val lose: String, val group: String, val level: Int, val action: String, val options: List<String>,
-                val careful: String, val needs: String, val refuse: String, val note: String, val evidence: String, val state: String, val by: String, val twin: Boolean, val local: String, val free: String, val freeId: String, val lift: Boolean)
+                val careful: String, val needs: String, val refuse: String, val note: String, val evidence: String, val state: String, val by: String, val twin: Boolean, val local: String, val free: String, val freeId: String, val lift: Boolean, val page: String)
 
 /** What the screens show, and what they ask the engine to do. */
 class Store(private val app: App) {
@@ -312,7 +312,7 @@ class Store(private val app: App) {
     fun takeApps(d: JSONObject) {
         apps = d.getJSONArray("apps").objects().map { a ->
             Item(a.getString("package"), a.getString("name"), a.text("does"), a.text("lose"), a.getString("group"), a.getInt("level"), a.text("action"), a.getJSONArray("options").strings(), a.text("careful"), a.text("needs"),
-                a.text("refuse"), a.text("note"), a.text("evidence"), a.text("state"), a.text("by"), a.optBoolean("twin"), a.text("local"), a.text("free"), a.text("free_id"), a.optBoolean("lift"))
+                a.text("refuse"), a.text("note"), a.text("evidence"), a.text("state"), a.text("by"), a.optBoolean("twin"), a.text("local"), a.text("free"), a.text("free_id"), a.optBoolean("lift"), a.text("page"))
         }
         locked = d.getJSONArray("locked").objects()
         titles = d.getJSONObject("titles")

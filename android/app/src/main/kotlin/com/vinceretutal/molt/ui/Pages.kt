@@ -44,8 +44,9 @@ private val WILLS = mapOf("uninstall" to "Will be uninstalled", "disable" to "Wi
 private val TONES = mapOf("uninstall" to "orange", "mute" to "green", "restrict_overlay" to "green")
 private fun tone(action: String) = TONES[action] ?: "blue"
 private fun how(action: String, kind: String) = when (action) {
-    "uninstall" -> "Molt removes the app and its data for you. The install file stays on the system partition, so Undo can bring most system apps back."
-    "disable" -> "Molt turns the app off. If the $kind refuses, Molt stops its background work."
+    "uninstall" -> "Molt removes the app and its data for you. The install file stays on the system partition, so Undo can bring most system apps back. If the $kind refuses, Molt turns the app off."
+    "disable" -> "Molt turns the app off. If the $kind refuses, Molt suspends the app or limits it."
+    "suspend" -> "The icon turns grey. The app does not open and does not send notifications."
     "mute" -> "Molt blocks its notifications. The app stays and opens normally."
     "bg_restrict" -> "Molt stops its background work. The app stays and opens normally."
     else -> ""
@@ -159,6 +160,7 @@ private fun Details(s: Store, a: Item) = Column(verticalArrangement = Arrangemen
     if (a.options.size > 1 && a.needs.isEmpty()) Seg(a.options.map { VERBS[it]!! }, a.options.indexOf(act), Modifier.fillMaxWidth()) { s.choose(a.pkg, a.options[it]) }
     Facts(listOf(Triple("What it does", a.does, null), Triple("You lose", a.lose, null), Triple("What changes", if (a.options.isNotEmpty()) how(act, s.kind) else "", null), Triple("On this ROM", a.refuse, null), Triple("Note", a.note, null), Triple("Evidence", a.evidence.replaceFirstChar { it.uppercase() }, null), Triple("Package", a.pkg, null)))
     if (a.free.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { T("Free replacement: ${a.free}", 13.5f, tone = look.tx2, modifier = Modifier.weight(1f)); Btn(s.getting[a.freeId] ?: "Install", tiny = true, busy = s.getting[a.freeId] != null) { s.getOfficial(a.freeId) } }
+    if (a.page.isNotEmpty()) { P(listOf(a.page), size = 13.5f); Btn("Open the switch", tiny = true) { s.call("open_page", JSONObject().put("package", a.pkg)) {} } }
     if (a.lift) Btn("Allow this app", tiny = true) { s.lifting = JSONObject().put("name", a.name).put("package", a.pkg).put("why", a.needs); s.sheet = "lift" }
 }
 

@@ -55,7 +55,7 @@ STATE_SCHEMA = "molt-state/1"
 ALLOWED_ACTIONS = ("uninstall", "disable", "suspend", "mute", "restrict_overlay", "bg_restrict", "keep")
 ALLOWED_SETTINGS = {("global", "wifi_scan_always_enabled"): "0", ("global", "ble_scan_always_enabled"): "0",
                     ("secure", "switch_quick_app_service"): "0"}
-REFUSAL_POLICIES = ("restrict", "disable", "suspend", "leave", "ask")
+REFUSAL_POLICIES = ("strongest", "restrict", "disable", "suspend", "leave", "ask")
 # What adb says when a command did not reach any device.
 GONE = re.compile(r"device '.*' not found|no devices/emulators found|device offline")
 BUCKET_NAMES = {10: "active", 20: "working_set", 30: "frequent", 40: "rare", 45: "restricted"}
@@ -1826,16 +1826,32 @@ def find_candidates(ws, run_dir, run):
 
     def gate(pkg):
         return keyboards.lock_reason(pkg, now.get("keyboards"), valid_proof(info, summary["build"]), keyboard_table())
-    found = planner.candidates(rows, summary, catalog, overlay, busy, desired, now, mine, load_rules(ws), gate)
+    found = planner.candidates(rows, summary, catalog, overlay, busy, desired, now, mine, load_rules(ws), gate, seen_refusals(ws, run["device_id"], summary["build"]))
     # A package that a staying app needs is not selected in advance. Apply checks this again.
     uad = Uad(os.path.join(snap, "uad_lists.json"))
     running = [r["package"] for r in rows if r["state"] == "enabled"]
-    off = [i["package"] for i in found["items"] if i["level"] and i["action"] in ("disable", "uninstall")]
+    off = [i["package"] for i in found["items"] if i["level"] and i["action"] in ("disable", "uninstall", "suspend")]
     blocked = dependency_blocks(off, running, uad)
     for i in found["items"]:
         if i["package"].lower() in blocked:
             i["level"], i["note"] = 0, "another app needs it"
     return found, summary, catalog
+
+
+def seen_refusals(ws, did, build):
+    """What the device test found on this very device, as {package: [refused actions]}. A system update can change it, so only the same build counts."""
+    folder, found = os.path.join(ws.device_dir(did), "tests"), {}
+    for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+        test = read_json(os.path.join(folder, name), default={}) if name.endswith(".json") else {}
+        if (test.get("device") or {}).get("build") != build:
+            continue
+        for x in test.get("actions") or []:
+            if x["status"] in ("refused", "protected_by_phone") and x["action"] in ("disable", "suspend"):
+                found.setdefault(x["package"], set()).add(x["action"])
+        for pkg, x in (test.get("refusals") or {}).items():
+            if x["status"] in ("refused", "protected_by_phone"):
+                found.setdefault(pkg, set()).add("disable")
+    return {p: sorted(a) for p, a in found.items()}
 
 
 def valid_proof(info, build):
@@ -1887,7 +1903,7 @@ def cmd_plan(ws, args):
         key, verb = pair.split("=", 1)
         actions[key.strip()] = verb.strip()
     chosen, policy, unknown = planner.choose(found, level, args.code, names(args.add), names(args.skip), names(args.limit), names(args.turn_off), actions)
-    policy = args.if_refused or policy or "restrict"
+    policy = args.if_refused or policy or "strongest"
     plan = planner.build_plan(found, chosen, summary, PLAN_SCHEMA, policy, "level %s; code %s; add %s; skip %s; limit %s; turn off %s" % (
         level, args.code or "-", args.add or "-", args.skip or "-", args.limit or "-", args.turn_off or "-"), unknown)
     if not plan["items"] and not plan["settings"] and not plan["optimize"]["bg_dexopt"]:
@@ -2310,7 +2326,9 @@ class Applier(object):
                     ok.append("bucket restricted")
                     self._achieve(rec, "bucket")
                 else:
-                    failed.append("bucket (read back %s): %s" % (back, out.strip()[:120]))
+                    # Android decides about the bucket of its own apps. OriginOS 7 kept com.vivo.magazine at 10 (device test, 2026-12-30). The app-ops
+                    # are what stops the work, so a refused bucket is a note, and a failure only when nothing else worked.
+                    (rec["notes"] if ok else failed).append("standby bucket stays at %s: %s" % (back, out.strip()[:120] or "the system keeps it"))
                     if back == bucket_prior:
                         self.drop_undo(rec.get("_undo"), extra)
         if self.dry:
@@ -2341,7 +2359,11 @@ class Applier(object):
                        "pm grant --user 0 %s android.permission.POST_NOTIFICATIONS" % pkg]
             elif granted is None:
                 rec["notes"].append("notification permission state could not be read; permission left unchanged (app-ops only)")
-        ops = [("POST_NOTIFICATION", 33), ("RUN_ANY_IN_BACKGROUND", 28), ("RUN_IN_BACKGROUND", 24)]
+        ops = [("RUN_ANY_IN_BACKGROUND", 28), ("RUN_IN_BACKGROUND", 24)]
+        if granted is None:
+            # Since Android 13 the permission decides. ColorOS 17, OriginOS 7 and HyperOS 3 all answered a change of the app-op with "allow" and kept
+            # that value after the undo (device tests, 2026-12-30), so the app-op is only used when the permission cannot be read.
+            ops.insert(0, ("POST_NOTIFICATION", 33))
         # Read app-op priors first, write ONE rollback entry, THEN change anything.
         priors = {}
         for op, min_sdk in ops:
@@ -2387,8 +2409,6 @@ class Applier(object):
             if back == "ignore":
                 ok.append(op)
                 self._achieve(rec, op)
-            elif op == "POST_NOTIFICATION" and "notification permission revoked + locked" in ok:
-                ok.append("POST_NOTIFICATION read back %s (the revoked permission still blocks notifications)" % back)
             else:
                 failed.append("%s (read back %s)" % (op, back))
                 if back == mode:
@@ -2431,7 +2451,7 @@ class Applier(object):
         pkg, act = it["package"], it["action"]
         system = self.rows.get(pkg, {}).get("downloaded_type") != "yes"
         old = (read_json(os.path.join(self.ws.device_dir(self.did), "desired_state.json"), default={}).get("refused") or {}).get(pkg)
-        after = {"restrict": "background restriction follows", "suspend": "background restriction, then suspend follow",
+        after = {"strongest": "the strongest change that the ROM accepts follows", "restrict": "background restriction follows", "suspend": "background restriction, then suspend follow",
                  "disable": "disable, then background restriction follow"}.get(self.policy, "the item stays unchanged")
         if it["group"] == "A4":
             after = "the store is muted"
@@ -2458,6 +2478,8 @@ class Applier(object):
                 if is_store:
                     rec["notes"].append("app store refused removal: muted automatically (Group A4 rule)")
                     st = self._fallback(self.act_mute, it, rec)
+                elif self.policy == "strongest":
+                    st = self._strongest(it, rec, (self.act_disable, self.act_suspend, self.act_bg_restrict))
                 elif self.policy == "disable":
                     st2 = self.act_disable(it, rec)
                     st = "fallback_done" if st2 in ("done", "already") else st2
@@ -2471,12 +2493,16 @@ class Applier(object):
                 if is_store:
                     rec["notes"].append("app store refused disable: muted automatically (Group A4 rule)")
                     st = self._fallback(self.act_mute, it, rec)
+                elif self.policy == "strongest":
+                    st = self._strongest(it, rec, (self.act_suspend, self.act_bg_restrict))
                 elif self.policy in ("restrict", "disable", "suspend"):
                     st = self._restrict_then_maybe_suspend(it, rec)
         elif act == "suspend":
             st = self.act_suspend(it, rec)
-            if st == "refused" and self.policy in ("restrict", "disable", "suspend"):
+            if st == "refused" and self.policy in ("strongest", "restrict", "disable", "suspend"):
                 st = self._fallback(self.act_bg_restrict, it, rec)
+            elif st == "done":
+                self._limit_too(it, rec)
         elif act == "mute":
             st = self.act_mute(it, rec)
         elif act == "bg_restrict":
@@ -2488,6 +2514,29 @@ class Applier(object):
         rec["status"] = st
         rec.pop("_undo", None)
         return rec
+
+    def _strongest(self, it, rec, ways):
+        """The user wanted the app gone, so the strongest change that the ROM accepts follows: off, then suspended, then limited.
+        A suspended app cannot open, show a window or send notifications. That is much closer to "off" than a limit, and it held through the restart
+        on ColorOS 17, OriginOS 7 and HyperOS 3 (device tests, 2026-12-30)."""
+        st = "refused"
+        for way in ways:
+            st = self._fallback(way, it, rec)
+            if st in ("fallback_done", "already"):
+                if way == self.act_suspend:
+                    self._limit_too(it, rec)
+                return "fallback_done"
+            if st == "fallback_partial":
+                return st
+        return st
+
+    def _limit_too(self, it, rec):
+        """A suspended app may still work in the background, so its background work is stopped as well. A refusal of this part changes nothing."""
+        if self.dry:
+            return
+        wanted = rec["final_action"]
+        self.act_bg_restrict(it, rec, "limited the suspended app ")
+        rec["final_action"] = wanted
 
     def _restrict_then_maybe_suspend(self, it, rec):
         """After a refused "turn off": limit the app, and suspend it when the ROM refuses limits too.
@@ -2923,6 +2972,16 @@ def cmd_finish(ws, args):
             rec["status"] = "reverted_by_system"
             rec["final_action"] = "none"
         ap.log(rec["package"], rec["group"], "retry after reboot", "ok" if ok else "FAILED " + out)
+    # HyperOS 3 sets RUN_ANY_IN_BACKGROUND back to "allow" at each restart and keeps RUN_IN_BACKGROUND (device test, Xiaomi 13, 2026-12-30). Molt
+    # sets it again once and no longer expects it, or Repair would report the same app after every restart.
+    for rec in results["items"]:
+        if rec["final_action"] in ("bg_restrict", "mute") and "RUN_ANY_IN_BACKGROUND" in (rec.get("achieved") or []) and rec["package"] in installed_now:
+            if parse_appops_mode(adb.shell("cmd appops get --user 0 %s RUN_ANY_IN_BACKGROUND" % rec["package"]), "RUN_ANY_IN_BACKGROUND") not in ("ignore", None):
+                adb.shell("cmd appops set --user 0 %s RUN_ANY_IN_BACKGROUND ignore" % rec["package"])
+                rec["achieved"] = [a for a in rec["achieved"] if a != "RUN_ANY_IN_BACKGROUND"]
+                rec["notes"].append("the restart lifted a part of the limit, and this ROM does so at each restart. %s" % (
+                    "The other part holds" if "RUN_IN_BACKGROUND" in rec["achieved"] else "Suspend or uninstall this app for a change that stays"))
+                ap.log(rec["package"], rec["group"], "limit after reboot", "RUN_ANY_IN_BACKGROUND was lifted")
     # ColorOS puts apps back in their old standby bucket at a restart. Set the approved ones again.
     for rec in results["items"]:
         if rec["final_action"] == "bg_restrict" and "bucket" in (rec.get("achieved") or []) and rec["package"] in installed_now:

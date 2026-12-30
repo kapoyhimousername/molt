@@ -71,6 +71,8 @@ Item {
             Row { visible: !!r.a.free; spacing: Theme.px(10)
                 T { text: "Free replacement: " + (r.a.free || ""); size: 13.5; tone: Theme.tx2; anchors.verticalCenter: parent.verticalCenter }
                 Btn { tiny: true; icon: "load"; text: Store.getting[r.a.free_id] || "Install"; busy: !!Store.getting[r.a.free_id]; onClicked: Store.getOfficial(r.a.free_id) } }
+            P { visible: !!r.a.page; width: parent.room; lines: [r.a.page || ""] }
+            Btn { visible: !!r.a.page; tiny: true; icon: "setup"; text: "Open the switch on the " + Store.kind; onClicked: Store.call("open_page", { package: r.a.package }, () => Store.say("Look at the screen of the " + Store.kind)) }
             Btn { visible: !!r.a.lift; tiny: true; icon: "lock"; text: "Allow this app"; onClicked: { Store.lifting = r.a; Store.sheet = "lift" } }
         }
     }

@@ -147,18 +147,46 @@ def brand_of(summary):
     return "any"
 
 
-def expected_refusal(sdk, brand, action, pkg, system, helper=False):
-    """What this ROM is expected to refuse, or an empty text. A guess from reports, for the dry run and the review page."""
-    if action == "uninstall" and system and sdk >= 37 and not helper:
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "roms.json"), encoding="utf-8") as _f:
+    ROMS = json.load(_f)["roms"]
+# From the strongest to the mildest. When the ROM refuses one, the next one follows, also in core.Applier.run_item.
+STRENGTH = ("uninstall", "disable", "suspend", "bg_restrict", "mute")
+DOING = {"uninstall": "uninstall this app", "disable": "turn this app off", "suspend": "suspend this app"}
+
+
+def rom_of(brand, sdk):
+    """What the device test measured on this ROM (data/roms.json), or an empty dictionary."""
+    return next((r for r in ROMS if r["brand"] == brand and r["sdk"] == sdk), {})
+
+
+def refusals(sdk, brand, pkg, system, helper=False, seen=()):
+    """The actions that this ROM refuses for the app, as {action: "measured" or "android"}. seen: what this very device refused before."""
+    rom, found = rom_of(brand, sdk), {a: "measured" for a in seen}
+    for action in ("uninstall", "disable", "suspend"):
+        if pkg.lower() in rom.get("refuses", {}).get(action, ()) or (system and action in rom.get("refuses_all", ())):
+            found[action] = "measured"
+    if system and sdk >= 37 and not helper:
+        found.setdefault("uninstall", "android")
+    return found
+
+
+def expected_refusal(sdk, brand, action, pkg, system, helper=False, seen=()):
+    """What this ROM is expected to refuse, or an empty text. For the dry run and the review page."""
+    why = refusals(sdk, brand, pkg, system, helper, seen).get(action)
+    if why == "android":
         return "Android 17 refuses to uninstall system apps through pm"
-    if action in ("disable", "suspend") and system and brand == "vivo" and sdk >= 37 and re.match(r"com\.(vivo|bbk|iqoo)\.", pkg):
-        return "OriginOS 7 is reported to refuse this for its own apps"
-    if action == "disable" and system and brand == "oplus" and sdk >= 37 and re.match(r"com\.(heytap|nearme)\.", pkg):
-        # Device test on the OnePlus Pad Pro, ColorOS 17.0.0.101, 2026-12-30: com.heytap.browser answered "new state: default".
-        return "ColorOS 17 refused this for its browser"
-    if action in ("mute", "bg_restrict", "restrict_overlay") and brand == "oplus" and sdk >= 36:
-        return "ColorOS may refuse app-op changes while permission monitoring is on"
-    return ""
+    return "%s refuses to %s" % (rom_of(brand, sdk).get("name", "This device"), DOING[action]) if why else ""
+
+
+def rom_note(sdk, brand, pkg, system, seen=()):
+    """The sentence under "On this ROM". It says why an action is missing among the choices."""
+    no = [a for a in ("disable", "suspend") if refusals(sdk, brand, pkg, system, True, seen).get(a)]
+    if not no:
+        return ""
+    name = rom_of(brand, sdk).get("name", "This device")
+    if "suspend" in no:
+        return "%s protects this app. Molt can only silence and limit it." % name
+    return "%s refuses to turn %s off. Molt can suspend it: its icon turns grey, and it does not open or send notifications." % (name, "system apps" if system and "disable" in rom_of(brand, sdk).get("refuses_all", ()) else "this app")
 
 
 def is_own(row):
@@ -201,9 +229,10 @@ def unknown_lock(row):
     return ""
 
 
-def candidates(rows, summary, catalog, overlay_allowed=(), busy=(), desired=None, now=None, mine=None, rules=None, gate=None):
+def candidates(rows, summary, catalog, overlay_allowed=(), busy=(), desired=None, now=None, mine=None, rules=None, gate=None, seen=None):
     """Return {"items": [...], "unknown": [...], "protected": [...], "applied": [...], "settings": [...]} for a snapshot.
 
+    seen holds what the device test found on this very device, as {package: [refused actions]}.
     now is what present.json says about limits and settings. mine holds the packages that Molt changed and that nobody undid.
     An app that already is in the wanted state is listed under "applied" and gets no switch."""
     brand, sdk = brand_of(summary), int(summary.get("sdk") or 0)
@@ -293,19 +322,22 @@ def candidates(rows, summary, catalog, overlay_allowed=(), busy=(), desired=None
             it["note"] = "preinstalled partner app" if preload else "possibly installed by you"
         elif it["action"] == "uninstall" and not downloaded and sdk >= 37:
             it["action"] = "disable"
+        refused = refusals(sdk, brand, pkg, not downloaded, summary.get("uninstall17"), (seen or {}).get(pkg, ()))
+        if it["action"] in refused:  # the strongest action that this ROM accepts
+            it["action"] = next(a for a in STRENGTH[STRENGTH.index(it["action"]) + 1:] if a not in refused)
         if finished(r, it["name"], it["action"]):
             continue
         if pkg in declined:
             it["level"], it["note"] = 0, "you restored it before"
         it["needs"] = keyboard or ""
-        it["options"] = [x for x in options(r, it["group"], sdk, pkg.lower() in restrict_only, pkg.lower() in disable_only, summary.get("uninstall17"))]
+        it["options"] = [x for x in options(r, it["group"], sdk, pkg.lower() in restrict_only, pkg.lower() in disable_only, summary.get("uninstall17")) if x not in refused]
         if it["group"] == "K":
-            it["options"] = [x for x in it["options"] if x in ("disable", "uninstall")]
+            it["options"] = [x for x in it["options"] if x in ("suspend", "disable", "uninstall") and (x != "suspend" or "disable" in refused)]
         if it["needs"]:
             it["level"] = 0
         if it["action"] not in it["options"]:
             it["options"].insert(0, it["action"])
-        it["refuse"] = expected_refusal(sdk, brand, it["action"], pkg, not downloaded, summary.get("uninstall17"))
+        it["refuse"] = rom_note(sdk, brand, pkg, not downloaded, (seen or {}).get(pkg, ()))
         items.append(it)
     order = {g: i for i, g in enumerate(("A1", "A2", "A3", "A4", "R", "V", "K", "E", "Y", "C"))}
     items.sort(key=lambda x: (order[x["group"]], -x["level"], x["package"]))
@@ -424,7 +456,6 @@ def choose(found, level="none", code=None, add=(), skip=(), limit=(), turn_off=(
         if not i or action not in i["options"]:
             raise PlannerError("%s cannot get the action %r. %s" % (name, verb, "Possible: %s." % ", ".join(i["options"]) if i else "It is not in the review."))
         i["action"] = action
-        i["refuse"] = ""
         chosen.add(i["id"])
     for name in skip:
         if name not in by_package and name not in known:

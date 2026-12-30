@@ -1783,6 +1783,34 @@
    "dev_options": true
   },
   {
+   "id": "quick-apps-off",
+   "group": "System",
+   "name": "No quick apps",
+   "text": "Web pages and ads cannot open quick apps (快应用) any more.",
+   "note": "The icon of the quick app center stays. It then says that the service is off.",
+   "brands": [
+    "vivo"
+   ],
+   "min_sdk": 29,
+   "max_sdk": null,
+   "kind": "switch",
+   "values": {
+    "on": "0",
+    "off": "1"
+   },
+   "how": [
+    {
+     "namespace": "secure",
+     "key": "switch_quick_app_service"
+    }
+   ],
+   "needs": "",
+   "confidence": "reported",
+   "source": "https://github.com/rddmwmddr/android-ad-cleaner/blob/HEAD/docs/%E6%B8%85%E5%8D%95/vivo-OriginOS.md, tried there on a vivo X300 Ultra with OriginOS 7",
+   "restart": false,
+   "danger": ""
+  },
+  {
    "id": "open-wifi-notice-off",
    "group": "System",
    "name": "No notice about open Wi-Fi",

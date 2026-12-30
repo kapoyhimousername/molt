@@ -1,0 +1,69 @@
+{
+ "schema": "molt-roms/1",
+ "updated": "2026-12-31",
+ "comment": "What real ROMs answered in the device test. Only measured facts belong here. brand and sdk select the ROM. refuses lists packages per action, and refuses_all lists actions that the ROM refuses for every system app. Molt does not offer a refused action, and it shows the text beside the app. A ROM that is not listed is tried, and the fallback in core.Applier.run_item does the rest.",
+ "roms": [
+  {
+   "brand": "vivo",
+   "sdk": 37,
+   "name": "OriginOS 7",
+   "tested": "vivo X100s Pro (V2324HA), build CP2A.260605.016, 2026-12-30: 36 of 46 system apps without an icon can be turned off",
+   "refuses": {
+    "disable": [
+     "com.vivo.hiboard",
+     "com.vivo.magazine",
+     "com.vivo.hybrid",
+     "com.vivo.fuelsummary",
+     "com.vivo.iotserver",
+     "com.vivo.voicewakeup",
+     "com.android.bbkcrontab",
+     "com.bbk.iqoo.logsystem",
+     "com.debug.loggerui",
+     "com.vivo.devicereg"
+    ],
+    "suspend": [
+     "com.vivo.magazine"
+    ],
+    "uninstall": [
+     "com.vivo.magazine"
+    ]
+   },
+   "pages": {
+    "com.vivo.magazine": {
+     "activity": "com.vivo.magazine/.ui.MagazineSettings",
+     "text": "The phone has its own switch for it. Turn off *Magazine lock screen* (阅图锁屏) and the swipe to it (锁屏横滑进入阅图)."
+    },
+    "com.vivo.hiboard": {
+     "activity": "com.vivo.hiboard/.settings.AppletSettingActivity",
+     "text": "The phone has its own switches for the page left of the home screen."
+    }
+   },
+   "source": "https://github.com/rddmwmddr/android-ad-cleaner/blob/HEAD/docs/%E6%B8%85%E5%8D%95/vivo-OriginOS.md (pages, tried there on a vivo X300 Ultra with OriginOS 7)"
+  },
+  {
+   "brand": "oplus",
+   "sdk": 37,
+   "name": "ColorOS 17",
+   "tested": "OnePlus Pad Pro (OPD2404), build OPD2404_17.0.0.101(CN01), 2026-12-30 and 2026-12-31: 61 of 63 system apps without an icon can be turned off",
+   "refuses": {
+    "disable": [
+     "com.heytap.browser",
+     "com.oplus.pay",
+     "com.oplus.gleanerservice"
+    ]
+   }
+  },
+  {
+   "brand": "xiaomi",
+   "sdk": 36,
+   "name": "HyperOS 3",
+   "tested": "Xiaomi 13 global (2211133G), build OS3.0.307.0.WMCMIXM, 2026-12-30: all 60 system apps answered \"Cannot disable system packages\", and suspending worked",
+   "refuses_all": [
+    "disable"
+   ],
+   "restart_lifts": [
+    "RUN_ANY_IN_BACKGROUND"
+   ]
+  }
+ ]
+}

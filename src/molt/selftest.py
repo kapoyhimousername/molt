@@ -700,7 +700,7 @@ def scenario_regressions():
         env.patch(lambda s: (s["props"].update({"ro.build.version.sdk": "37", "ro.vivo.os.build.display.id": "OriginOS 7"})))
         plan_for(env, did, [dict(magazine, action="uninstall")])
         rc, o = env.run("apply")
-        check("expected: Android 17 refuses" in o, "the dry run says what the ROM is expected to refuse")
+        check("expected: OriginOS 7 refuses to uninstall" in o, "the dry run says what the ROM is expected to refuse")
         # user rules survive an update of the shipped rules
         json.dump({"exact": ["com.vivo.game"]}, open(os.path.join(env.root, "config", "protect_user.json"), "w", encoding="utf-8"))
         env.run("snapshot", "--profile", "A")

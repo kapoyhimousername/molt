@@ -447,6 +447,10 @@ def reboot(st):
         for p in st["packages"].values():
             if p.get("bucket") == 45:
                 p["bucket"] = 10
+    for op in st.get("reset_ops_on_boot", []):  # HyperOS 3 lifts RUN_ANY_IN_BACKGROUND
+        for p in st["packages"].values():
+            if op in (p.get("appops") or {}):
+                p["appops"][op] = "allow"
     st["boots"] = st.get("boots", 0) + 1
     if st.get("lock_on_boot"):
         st["locked"] = True

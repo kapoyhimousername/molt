@@ -332,7 +332,7 @@ class Engine:
         d, run = self.run_dir()
         found, summary, catalog = core.find_candidates(self.ws, d, run)
         labels = core.read_json(os.path.join(self.ws.device_dir(self.did), "labels.json"), default={})
-        folder = self.icon_dir()
+        folder, summary_brand = self.icon_dir(), planner.brand_of(summary)
 
         def look(pkg):
             """Asks adb which devices are there and sends the event "connection" when that changed."""
@@ -357,7 +357,9 @@ class Engine:
             known = catalog.find(a["package"])
             rows.append({"id": "", "package": a["package"], "name": a["name"], "local": (known or {}).get("zh", ""), "icon": icon, "group": "done", "own": False, "does": (known or {}).get("does", ""), "lose": (known or {}).get("lose", ""), "level": 0,
                          "action": "", "options": [], "careful": "", "needs": "", "refuse": "", "evidence": "", "source": "", "note": "", "state": a["word"], "by": a["by"]})
+        rom = planner.rom_of(summary_brand, int(summary.get("sdk") or 0))
         for r in rows:
+            r["page"] = rom.get("pages", {}).get(r["package"], {}).get("text", "")
             other = None if r["own"] else replacement(r["package"])
             r["free"], r["free_id"] = (other["name"], other["id"]) if other else ("", "")
         names = {}
@@ -392,6 +394,17 @@ class Engine:
         core.lift(self.ws, package, on)
         return self.do_apps()
 
+    def do_open_page(self, package):
+        """Opens the settings page of an app that the ROM protects, on the device. Only the pages that data/roms.json names."""
+        _s, adb, dev, _did = self.context()
+        page = planner.rom_of(planner.brand_of({"brand": dev.brand, "skin": dev.skin}), dev.sdk).get("pages", {}).get(package)
+        if not page:
+            raise Refused("Molt knows no settings page for this app.")
+        said = adb.shell("am start -n '%s'" % page["activity"])
+        if re.search(r"error|exception|does not exist", said, re.I):
+            raise Refused("The device did not open the page. Open the settings of the device and search for the name of the app.")
+        return page["text"]
+
     def do_keep(self, package):
         self.run("set-keep", "--package", package)
         return self.do_apps()
@@ -411,7 +424,7 @@ class Engine:
         missing = [k for k in choices if k not in items and k not in unknown]
         if missing:
             raise Refused("The list changed. Read the device again. Not found: %s." % ", ".join(missing[:3]))
-        plan = planner.build_plan(found, chosen, summary, core.PLAN_SCHEMA, "restrict", "window", unk)
+        plan = planner.build_plan(found, chosen, summary, core.PLAN_SCHEMA, "strongest", "window", unk)
         path = os.path.join(d, "suggested_plan.json")
         core.write_json(path, plan)
         self.run("save-plan", "--file", path, "--run", run["run_id"])

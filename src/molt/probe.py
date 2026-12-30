@@ -168,28 +168,33 @@ class Probe:
         return failed
 
     def try_actions(self):
-        """Each action once: change, read back, undo, read back."""
-        apps = self.pick(1)
+        """Each action once: change, read back, undo, read back. A ROM protects some of its own apps from everything, such as com.vivo.magazine on
+        OriginOS 7. So a refused action is tried with up to two more apps, which shows whether the ROM refuses it or only protects the app."""
+        apps = self.pick(3)
         if not apps:
             raise core.ToolError("None of the harmless test apps is installed and on.")
-        p, a = apps[0], self.applier()
-        before = self.look(p)
+        a, p = self.applier(), apps[0]
         for action in STEPS:
-            if action == "uninstall":
-                p = next((x for x in self.pick(99) if x in NO_DATA), "")
-                if not p:
-                    self.say("       uninstall    left out, because every test app here can hold your data")
-                    return
-                before = self.look(p)
-            status, rec = self.change(a, p, action)
-            changed = self.look(p)
-            failed = self.undo(a)
-            after = self.look(p)
-            row = {"package": p, "action": action, "status": status, "before": before, "changed": changed, "after": after, "undo_failed": failed, "same_as_before": same(after, before), "steps": rec["steps"], "notes": rec["notes"]}
-            self.data["actions"].append(json.loads(core.LOG.mask(json.dumps(row, default=str))))
-            self.say("       %-12s %-10s undo %s" % (action, status, "ok" if same(after, before) else "DIFFERENT, see the report"))
-            before = after
+            tries = [x for x in self.pick(99) if x in NO_DATA][:3] if action == "uninstall" else apps
+            if not tries:
+                self.say("       uninstall    left out, because every test app here can hold your data")
+                return
+            for p in tries:
+                if self.once(a, p, action) not in ("refused", "protected_by_phone"):
+                    break
         self.more_ways(a, p)
+
+    def once(self, a, p, action):
+        """One action on one app and its undo. Returns the status."""
+        before = self.look(p)
+        status, rec = self.change(a, p, action)
+        changed = self.look(p)
+        failed = self.undo(a)
+        after = self.look(p)
+        row = {"package": p, "action": action, "status": status, "before": before, "changed": changed, "after": after, "undo_failed": failed, "same_as_before": same(after, before), "steps": rec["steps"], "notes": rec["notes"]}
+        self.data["actions"].append(json.loads(core.LOG.mask(json.dumps(row, default=str))))
+        self.say("       %-12s %-10s undo %s" % (action, status, "ok" if same(after, before) else "DIFFERENT, see the report"))
+        return status
 
     def refusals(self):
         """Turns each system app off and on again that Molt would suggest and that has no icon on the home screen. The answer shows which apps
@@ -313,12 +318,13 @@ def test(engine, say=print, step=None, ask=lambda question: True, changes=True, 
     if not p.step("Connecting", p.connect):
         return p
     say("\nPart 1 reads the device. It changes nothing.")
+    if not p.data["managed"]:  # before the reading, so that an app which is still suspended counts as a normal test app again
+        p.step("Open changes of an earlier test", p.leftovers)
     for name, work in (("ROM, settings and all apps", p.reading), ("State of each app", p.packages)):
         p.step(name, work)
     if p.data["managed"]:
         say("\nAn app manages this device, so the test makes no changes. See the page \"An app manages this device\" in Molt.")
     elif hasattr(p, "guard"):
-        p.step("Open changes of an earlier test", p.leftovers)
         if changes and ask("Part 2 tries each kind of change on %s and undoes it at once. It also turns each system app without an icon that Molt would suggest off and on again. It takes about 5 minutes. Start it?" % (", ".join(p.pick(1)) or "one app")):
             for name, work in (("Two ways to write a setting", p.settings_ways), ("Tweaks with the value they have", p.try_tweaks), ("Silence, limit, suspend, turn off, uninstall", p.try_actions), ("Which apps the ROM protects", p.refusals)):
                 p.step(name, work)

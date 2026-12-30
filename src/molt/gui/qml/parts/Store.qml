@@ -236,9 +236,9 @@ QtObject {
     readonly property var wills: ({ uninstall: "Will be uninstalled", disable: "Will turn off", suspend: "Will be suspended", mute: "Will be silenced", restrict_overlay: "No pop-ups", bg_restrict: "Will be limited" })
     readonly property var tones: ({ uninstall: "orange", disable: "blue", suspend: "blue", mute: "green", restrict_overlay: "green", bg_restrict: "blue" })
     function how(action) {
-        return { uninstall: "Molt removes the app and its data for you. The install file stays on the system partition, so Undo can bring most system apps back.",
-                 disable: "Molt turns the app off. If the " + kind + " refuses, Molt stops its background work.",
-                 suspend: "The app stays visible and does not open.",
+        return { uninstall: "Molt removes the app and its data for you. The install file stays on the system partition, so Undo can bring most system apps back. If the " + kind + " refuses, Molt turns the app off.",
+                 disable: "Molt turns the app off. If the " + kind + " refuses, Molt suspends the app or limits it.",
+                 suspend: "The icon turns grey. The app does not open and does not send notifications.",
                  mute: "Molt blocks its notifications. The app stays and opens normally.",
                  restrict_overlay: "The app may not draw over other apps.",
                  bg_restrict: "Molt stops its background work. The app stays and opens normally." }[action] || ""
