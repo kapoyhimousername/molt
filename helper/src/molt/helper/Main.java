@@ -20,8 +20,8 @@ import java.util.Map;
  */
 public final class Main {
     /** build.py copies this value into the record. */
-    static final String VERSION = "1.0.0";
-    private static final String USAGE = "list LOCALE ICON_SIZE | icons ICON_SIZE PACKAGE... | uninstall17 PACKAGE | restore17 PACKAGE | version";
+    static final String VERSION = "1.1.0";
+    private static final String USAGE = "list LOCALE ICON_SIZE | icons ICON_SIZE PACKAGE... | uninstall17 PACKAGE | restore17 PACKAGE | switchoff PACKAGE | version";
 
     private static PrintStream out;
 
@@ -58,6 +58,9 @@ public final class Main {
         }
         if ("restore17".equals(command) && args.length == 2) {
             return Remover.restore(args[1]);
+        }
+        if ("switchoff".equals(command) && args.length == 2) {
+            return Remover.switchOff(args[1]);
         }
         if ("list".equals(command) && args.length == 3) {
             list(locale(args[1]), size(args[2]));

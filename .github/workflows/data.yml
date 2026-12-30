@@ -1,0 +1,33 @@
+name: Refresh data
+
+# Two things that need the network or Google's SDK: the helper for the device, and the certificates of apps by other developers.
+# The results are artifacts. A person puts them into the repository (docs/releasing.md, "Refresh the data").
+on:
+  workflow_dispatch:
+  push:
+    branches: [data]
+
+permissions:
+  contents: read
+
+jobs:
+  data:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - name: Build the helper
+        run: |
+          ls "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools"
+          python helper/build.py --test
+          ls -la src/molt/data/helper && cat src/molt/data/helper/helper.json
+      - uses: actions/upload-artifact@v4
+        with: { name: helper, path: src/molt/data/helper/, if-no-files-found: error }
+      - name: Apps of other developers
+        run: python tools/refresh_sources.py sources.json > /dev/null
+      - uses: actions/upload-artifact@v4
+        with: { name: sources, path: sources.json, if-no-files-found: error }

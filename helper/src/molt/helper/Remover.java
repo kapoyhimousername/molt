@@ -52,6 +52,10 @@ final class Remover {
         return run("restore17", name);
     }
 
+    static boolean switchOff(String name) {
+        return run("switchoff", name);
+    }
+
     private static boolean run(String command, String name) {
         Json out = new Json().put("package", name).put("command", command);
         String error;
@@ -60,7 +64,7 @@ final class Remover {
                 throw new IllegalArgumentException("Not a package name");
             }
             Object service = Apps.service();
-            error = "uninstall17".equals(command) ? uninstall(service, name, out) : restore(service, name, out);
+            error = "uninstall17".equals(command) ? uninstall(service, name, out) : "switchoff".equals(command) ? switchOff(service, name, out) : restore(service, name, out);
         } catch (Throwable t) {
             error = t.toString();
         }
@@ -68,7 +72,8 @@ final class Remover {
         return error == null;
     }
 
-    private static String uninstall(Object service, String name, Json out) throws Exception {
+    /** Why this package may not be uninstalled here, or null. */
+    private static String refusal(Object service, String name, Json out) throws Exception {
         ApplicationInfo info = (ApplicationInfo) Hidden.call(service, "getApplicationInfo", name, Apps.MATCH, Apps.USER);
         if (info == null) {
             return "The package is not on this device";
@@ -83,6 +88,33 @@ final class Remover {
         out.put("before", before);
         if (!before) {
             return "The app is not installed for user 0";
+        }
+        return null;
+    }
+
+    /**
+     * setSystemAppInstallState, the call with which Android hides the apps of another mobile operator. It needs the permission
+     * SUSPEND_APPS, which the shell has, and it refuses core apps. The work goes on in the background, so the state is read until it changes.
+     */
+    private static String switchOff(Object service, String name, Json out) throws Exception {
+        String no = refusal(service, name, out);
+        if (no != null) {
+            return no;
+        }
+        Object said = Hidden.call(service, "setSystemAppInstallState", name, false, Apps.USER);
+        boolean after = true;
+        for (int i = 0; after && i < 60; i++) {
+            Thread.sleep(500);
+            after = available(service, name);
+        }
+        out.put("after", after).put("message", String.valueOf(said));
+        return after ? "The service answered " + said + ", and the app is still installed" : null;
+    }
+
+    private static String uninstall(Object service, String name, Json out) throws Exception {
+        String no = refusal(service, name, out);
+        if (no != null) {
+            return no;
         }
         Object which = Build.VERSION.SDK_INT >= 28 ? new VersionedPackage(name, -1L) : new VersionedPackage(name, -1);
         Observer observer = new Observer();
