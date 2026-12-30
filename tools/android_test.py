@@ -82,6 +82,7 @@ def step(name, ok, stop=True):
 
 def finish():
     (OUT / "logcat.txt").write_text(adb("logcat", "-d", "-v", "threadtime", timeout=60)[-400000:], encoding="utf-8")
+    (OUT / "molt.log").write_text(sh("run-as %s sh -c 'cat files/molt/logs/*'" % APP)[-300000:], encoding="utf-8")
     (OUT / "screen.txt").write_text("\n".join("%r %d %d" % n[:3] for n in nodes()), encoding="utf-8")
     (OUT / "steps.json").write_text(json.dumps(steps, indent=1), encoding="utf-8")
     return 0 if all(s["ok"] for s in steps) else 1
@@ -124,6 +125,49 @@ def pair(sdk):
     sh("am start -n %s/.MainActivity" % APP)
 
 
+def switch(name):
+    """Taps the switch with this name. Its name is also a text beside it."""
+    for _ in range(6):
+        at = [n for n in nodes() if n[3].get("content-desc") == name]
+        if at:
+            sh("input tap %d %d" % at[-1][1:3])
+            time.sleep(1.5)
+            return True
+        sh("input swipe 500 1500 500 900 250")
+    return False
+
+
+def extras(sdk):
+    helper = "ps -A -o NAME,ARGS | grep '^molt-helper'"
+    rate = "settings get system peak_refresh_rate"
+    old = sh(rate).strip()
+    tap("^Extras$")
+    step("the page Extras opens", until("^On the screen$", 10))
+    step("the helper starts", switch("Frame rate and temperature") and until("^Running$", 60))
+    step("the helper runs as the shell user", "molt-helper" in sh(helper))
+    time.sleep(6)
+    step("the field with the frame rate is on the screen", "Molt frame rate" in sh("dumpsys window windows"))
+    tap("^Add an app$", scroll=True)
+    step("an app gets its own refresh rate", tap("(?i)^Settings$", 10, scroll=True) and until("^60$", 10))
+    time.sleep(2)
+    sh("am start -a android.settings.SETTINGS")
+    time.sleep(5)
+    step("the rate changes when the app opens", sh(rate).strip() == "60.0")
+    sh("input keyevent 3")
+    time.sleep(5)
+    step("the old rate comes back after the app", sh(rate).strip() == old)
+    sh("am start -n %s/.MainActivity" % APP)
+    time.sleep(2)
+    tap("^Remove Settings$", 10, scroll=True)
+    for _ in range(3):
+        sh("input swipe 500 700 500 1700 200")
+    switch("Frame rate and temperature")
+    time.sleep(3)
+    step("the helper ends with the last extra", "molt-helper" not in sh(helper))
+    sh("input keyevent 4")
+    time.sleep(1)
+
+
 def main():
     sdk = int(sh("getprop ro.build.version.sdk").strip())
     print(adb("install", "-r", APK, timeout=300).strip()[-200:])
@@ -139,6 +183,8 @@ def main():
     time.sleep(3)
     at = [n for n in nodes() if n[0] == "Check the device"]
     sh("input tap %d %d" % at[-1][1:3])
+    time.sleep(1)
+    shot("checking the device")
     step("the setup ends", until("is set up$", 120))
     tap("^Device$", 10)
     step("the first page shows the device", until("^Check for bloat$", 20))
@@ -172,6 +218,7 @@ def main():
     step("the apps are on again on the device", not set(sh("pm list packages -d").split()) - before)
     tap("^Tweaks$")
     step("the tweaks are read", until("^Display$", 90))
+    extras(sdk)
     step("no crash", APP not in "".join(x for x in adb("logcat", "-d", "-b", "crash").split("\n\n")), stop=False)
     return finish()
 
