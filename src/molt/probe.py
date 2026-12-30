@@ -27,6 +27,8 @@ SECRET = re.compile(r"android_id|serial|mac|imei|phone|number|name|account|user_
 COMMANDS = {"displays": "dumpsys display | grep -iE 'mode|refresh|fps' | head -60", "overlays": "cmd overlay list --user 0", "features": "pm list features", "libraries": "pm list libraries", "users": "pm list users",
             "started": "am get-started-user-state 0", "whoami": "id", "selinux": "getenforce", "services": "service list | cut -c1-120", "appops_shell": "cmd appops get --user 0 com.android.shell",
             "shell_permissions": "dumpsys package com.android.shell | grep -E 'granted=|userId='", "standby": "am get-standby-bucket", "thermal": "dumpsys thermalservice | head -30", "battery": "dumpsys battery",
+            "touch": "getevent -p | grep -E 'add device|name:|003[56]  *:|0074|INPUT_PROP'", "assistant": "cmd role get-role-holders --user 0 android.app.role.ASSISTANT; dumpsys voiceinteraction | head -30",
+            "foreground": "dumpsys activity activities | grep -E 'topResumedActivity|mFocusedApp' | head -4", "cgroups": "cat /proc/self/cgroup; ls -ld /sys/fs/cgroup/cgroup.procs /dev/cg2_bpf/cgroup.procs 2>&1",
             "storage": "df -k /data /system /product /system_ext 2>/dev/null", "memory": "cat /proc/meminfo | head -6", "ime": "ime list -s", "roles": "dumpsys role | head -120", "wifi_debugging": "settings get global adb_wifi_enabled",
             "properties": "getprop | grep -vE 'serial|imei|mac|sim|gsm|phone|account|\\.id\\]|persist\\.radio|net\\.|dhcp|wlan|bluetooth|uuid|oaid|device_name|ril'"}
 
@@ -107,6 +109,23 @@ class Probe:
         self.data["settings"] = {ns: len(r) for ns, r in rows.items()}
         self.data["settings"]["hidden"] = hidden
         self.files["settings.json"] = json.dumps(rows, indent=1, ensure_ascii=False, sort_keys=True)
+
+    def lock_clock(self):
+        """The record of the lock screen on OriginOS, without the text that the user wrote on it."""
+        text = self.adb.shell("settings get secure lock_screen_theme_id_os")
+        try:
+            whole = json.loads(text)
+        except ValueError:
+            self.data["lock_clock"] = "none"
+            return
+
+        def clean(x, key=""):
+            if isinstance(x, dict):
+                return {k: clean(v, k) for k, v in x.items()}
+            if isinstance(x, list):
+                return [clean(v, key) for v in x]
+            return x if not isinstance(x, str) or re.search(r"id|type|color|path|version|align|tool", key) else "[%d characters]" % len(x)
+        self.data["lock_clock"] = clean(whole)
 
     def keyboards(self):
         state = keyboards.read(self.adb.shell, core.keyboard_table())
@@ -270,7 +289,7 @@ def run(ws, say=print, ask=None, folder=None, changes=True, restart=True):
     if not p.step("Connecting", p.connect):
         return None, p.data
     say("\nPart 1 reads the device. It changes nothing.")
-    for name, work in (("ROM and hardware", p.commands), ("All installed apps", p.packages), ("All settings", p.all_settings), ("Keyboards and lock screen", p.keyboards), ("Limits", p.limits)):
+    for name, work in (("ROM and hardware", p.commands), ("All installed apps", p.packages), ("All settings", p.all_settings), ("Keyboards and lock screen", p.keyboards), ("Clock of the lock screen", p.lock_clock), ("Limits", p.limits)):
         p.step(name, work)
     if not p.data["managed"]:
         p.step("Open changes of an earlier test", p.leftovers)

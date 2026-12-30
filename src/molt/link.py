@@ -125,7 +125,8 @@ class Log:
         shown = list(args)
         if shown[:1] == ["pair"] and len(shown) > 2:
             shown[2] = "[code]"
-        self.write("I", "adb", "adb " + " ".join(shown))
+        # A record of a setting, such as the lock screen, can hold a text of the user.
+        self.write("I", "adb", re.sub(r"(settings put|content insert)(.*?)\{.*", r"\1\2[record]", "adb " + " ".join(shown), flags=re.S))
 
     def answer(self, args, rc, out, err):
         """Short answers in full. Long lists only with their size, because they hold the names of all apps. Lists of settings hold names and IDs."""
@@ -136,6 +137,8 @@ class Log:
         lines = [x for x in out.split("\n") if x.strip()]
         if command.startswith("settings list") and lines or command.startswith(SIZE_ONLY) and len(lines) > 3:
             lines = ["(%d lines)" % len(lines)]
+        elif command.startswith("settings get") and (out.lstrip().startswith("{") or len(out) > 80):
+            lines = ["(%d characters)" % len(out.strip())]
         elif len(lines) > KEEP_LINES:
             lines = lines[:KEEP_LINES] + ["(%d more lines)" % (len(lines) - KEEP_LINES)]
         if lines:

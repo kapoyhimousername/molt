@@ -8,7 +8,7 @@ from molt.gui import demo
 
 def go(tmp_path, monkeypatch, change=None, **more):
     env = demo.workspace()
-    env.patch(lambda s: (s["props"].update({"ro.serialno": "SECRET12345"}), s["settings"].setdefault("secure", {}).update(bluetooth_name="Vince's tablet", android_id="abcdef0123456789", clock_seconds="1", long="hello world and more")))
+    env.patch(lambda s: (s["props"].update({"ro.serialno": "SECRET12345"}), s["settings"].setdefault("secure", {}).update(bluetooth_name="Vince's tablet", android_id="abcdef0123456789", clock_seconds="1", lock_screen_theme_id_os='{"info_widget":{"slogan":"my secret slogan"},"time_view":{"style_id":"s8"}}', long="hello world and more")))
     if change:
         env.patch(change)
     monkeypatch.setattr(core.LOG, "path", None)
@@ -30,10 +30,11 @@ def test_everything_is_tried_and_undone(tmp_path, monkeypatch):
 def test_nothing_personal_in_the_file(tmp_path, monkeypatch):
     _env, data, files = go(tmp_path, monkeypatch, restart=False)
     whole = "\n".join(files.values())
-    for secret in ("SECRET12345", "MOCKSERIAL", "Vince's tablet", "abcdef0123456789", "hello world"):
+    for secret in ("SECRET12345", "MOCKSERIAL", "Vince's tablet", "abcdef0123456789", "hello world", "secret slogan"):
         assert secret not in whole
     settings = json.loads(files["settings.json"])
     assert settings["secure"]["clock_seconds"] == "1" and settings["secure"]["long"] == "[20 characters]"
+    assert data["lock_clock"]["time_view"]["style_id"] == "s8" and "characters" in data["lock_clock"]["info_widget"]["slogan"]
     assert files["packages.csv"].count("\n") > 200 and data["restart"] is None
 
 
