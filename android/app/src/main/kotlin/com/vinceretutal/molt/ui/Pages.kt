@@ -61,7 +61,7 @@ fun AppsPage(s: Store) {
         Column(Modifier.fillMaxSize()) {
             Column(Modifier.padding(horizontal = 16.dp).padding(top = 10.dp), Arrangement.spacedBy(10.dp)) {
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { T("Apps", 27f, 640); Field(s.query, "Name or package", Modifier.weight(1f), "find") { s.query = it }; Box(Modifier.size(42.dp).glass(14.dp, idle = .3f).clip(RoundedCornerShape(14.dp)).background(look.up).press("Read the device again", enabled = !reading) { s.readApps() }, Alignment.Center) { Glyph("repair", 20.dp, look.tx2) } }
-                Seg(listOf("None", "Low", "Medium", "High"), s.level, Modifier.fillMaxWidth()) { s.setLevel(it) }
+                Seg(listOf("None", "Low", "Medium", "High"), s.level, Modifier.fillMaxWidth()) { s.pickLevel(it) }
             }
             if (!reading) LazyColumn(Modifier.weight(1f), rememberLazyListState(), PaddingValues(16.dp, 8.dp, 16.dp, 110.dp)) {
                 shown.forEach { (g, list) ->
@@ -136,7 +136,7 @@ private fun Ask(s: Store) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp, 20.dp)).background(look.pane).padding(16.dp), Arrangement.spacedBy(10.dp)) {
         P(listOf("Molt has no description for these, so they stay on.", "An AI with web search can look them up for you."), size = 13.5f)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Btn("Copy question", tiny = true) { copy(context, s.prompt); s.say("Question copied") }; Btn("Paste answer", tiny = true) { answer = pasted(context) } }
-        answer?.let { t -> Field(t, "Paste the whole answer here", Modifier.fillMaxWidth(), mono = true, lines = 5) { answer = it }; Btn("Add to library", tiny = true, main = true, enabled = t.isNotBlank()) { s.call("answer", JSONObject().put("text", t)) { d -> s.setApps((d as JSONObject).getJSONObject("apps")); answer = null; s.say("Answer added") } } }
+        answer?.let { t -> Field(t, "Paste the whole answer here", Modifier.fillMaxWidth(), mono = true, lines = 5) { answer = it }; Btn("Add to library", tiny = true, main = true, enabled = t.isNotBlank()) { s.call("answer", JSONObject().put("text", t)) { d -> s.takeApps((d as JSONObject).getJSONObject("apps")); answer = null; s.say("Answer added") } } }
     }
 }
 

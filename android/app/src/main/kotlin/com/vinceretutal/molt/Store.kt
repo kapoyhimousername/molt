@@ -105,7 +105,7 @@ class Store(private val app: App) {
         pictures = d.getJSONObject("pictures")
         connected = d.getJSONObject("connection").getString("state") != "none"
         d.optJSONObject("unfinished")?.let { u -> unfinished = u.getString("run"); restarted = u.getBoolean("restarted") }
-        d.optJSONObject("device")?.let { x -> setDevice(x) } ?: loadGuide()
+        d.optJSONObject("device")?.let { x -> useDevice(x) } ?: loadGuide()
         opening = false
         if (!resume() && !ready) page = "setup"
     }
@@ -117,7 +117,7 @@ class Store(private val app: App) {
         return true
     }
 
-    private fun setDevice(d: JSONObject) { device = d; connected = true; loadGuide() }
+    private fun useDevice(d: JSONObject) { device = d; connected = true; loadGuide() }
 
     fun loadGuide() = call("setup", JSONObject().put("brand", device?.text("brand") ?: brand()).put("locale", app.resources.configuration.locales[0].toLanguageTag())) {
         val g = it as JSONObject
@@ -136,7 +136,7 @@ class Store(private val app: App) {
                 debugging = app.host.shell.debugging()
                 val was = connected
                 connected = on
-                if (on && (!was || device == null)) call("device") { setDevice(it as JSONObject); if (run == "") resume() }
+                if (on && (!was || device == null)) call("device") { useDevice(it as JSONObject); if (run == "") resume() }
             }
         }.start()
     }
@@ -157,7 +157,7 @@ class Store(private val app: App) {
     fun checked(d: JSONObject) {
         d.optJSONArray("managed")?.let { managed = it.getJSONObject(0); sheet = "managed"; return }
         if (sheet == "managed") sheet = ""
-        setDevice(d.getJSONObject("device"))
+        useDevice(d.getJSONObject("device"))
         if (device?.text("limits") == "refused") say("The device is ready, but it refuses limits", true) else say("${device?.text("name")} is ready")
     }
 
@@ -182,9 +182,9 @@ class Store(private val app: App) {
     }
 
     // ---------------------------------------------------------------- apps
-    fun readApps() { page = "apps"; call("check") { setApps(it as JSONObject) } }
+    fun readApps() { page = "apps"; call("check") { takeApps(it as JSONObject) } }
 
-    fun setApps(d: JSONObject) {
+    fun takeApps(d: JSONObject) {
         apps = d.getJSONArray("apps").objects().map { a ->
             Item(a.getString("package"), a.getString("name"), a.text("does"), a.text("lose"), a.getString("group"), a.getInt("level"), a.text("action"), a.getJSONArray("options").strings(), a.text("careful"), a.text("needs"),
                 a.text("refuse"), a.text("note"), a.text("evidence"), a.text("state"), a.text("by"), a.optBoolean("twin"), a.text("local"))
@@ -192,10 +192,10 @@ class Store(private val app: App) {
         locked = d.getJSONArray("locked").objects()
         titles = d.getJSONObject("titles")
         prompt = d.getString("prompt")
-        setLevel(1)
+        pickLevel(1)
     }
 
-    fun setLevel(n: Int) {
+    fun pickLevel(n: Int) {
         level = n
         val want = apps.filter { it.level in 1..n && it.options.isNotEmpty() && it.needs.isEmpty() && it.state == "on" }.associate { it.pkg to it.action }
         sel.keys.filter { it !in want }.forEach { sel.remove(it) }
@@ -223,7 +223,7 @@ class Store(private val app: App) {
         run = "going"; page = "review"; total = 1; at = 1; phase = "check"; review = JSONObject().put("run", id).put("items", JSONArray()).put("total", 1)
         call("finish", JSONObject().put("run", id), wrong = { run = ""; page = "device"; say(it, true) }) {
             result = it as JSONObject; run = "done"; unfinished = ""; sel.clear(); apps = emptyList()
-            call("device") { d -> setDevice(d as JSONObject) }
+            call("device") { d -> useDevice(d as JSONObject) }
         }
     }
 
