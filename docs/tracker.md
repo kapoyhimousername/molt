@@ -18,7 +18,7 @@ Last update: 2026-12-30.
 | Q8 | Features of otweak, originos-toolkit and SolCube, written new. The official apps can be installed from Molt and from Molt's Android app | done as code, 2026-12-30. `features.md` names three parts that are left out. Not tested on the real devices |
 | Q9 | Developer options are off after use. Both apps say so | done, 2026-12-30, both apps say so after each run |
 | Q10 | vivo, OPPO and OnePlus first, Chinese ROMs before global ones. Partial Xiaomi support | settled |
-| Q11 | Android app after the PC app is stable | built, 2026-12-30. Tested on emulators only |
+| Q11 | Android app after the PC app is stable | built, 2026-12-30. The whole app runs on emulators with Android 12 and 16: pairing, a run with a restart, undo, tweaks, extras, and the signed release build |
 | Q12 | Android 17 uninstall helper as an opt-in | built, switched off at first. Needs a device test (D6) |
 | Q13 | Look: based on Resolvent, denser, more colorful and more fluid | done, 2026-12-30 |
 | Q14 | Signing as in Resolvent, with better instructions in the repository and the GUI | done, 2026-12-30, `releasing.md`. The owner has not signed a build yet |
@@ -46,7 +46,7 @@ Last update: 2026-12-30.
 | Q36 | Fluid motion and liquid glass in the whole window, a loading screen, every window size and Snap layout, a log panel that the page makes room for | done, 2026-12-30. 353 combinations measured, also on Windows at 100 to 200% |
 | Q37 | About shows "by Vince Retutal" | done, 2026-12-30 |
 | Q38 | Setup with exact steps, links and checks, Wi-Fi as an optional part | done, 2026-12-30 |
-| Q39 | Molt on the device itself, without a PC | built, 2026-12-30. Tested on emulators only |
+| Q39 | Molt on the device itself, without a PC | built, 2026-12-30. Same tests as Q11 |
 | Q40 | A light test version for the real devices before the release | built, 2026-12-30, `device-test.md`. Waiting for the owner to run it |
 
 ## Phase 1: repository and core fixes
@@ -128,9 +128,10 @@ Each has a check in the self-test.
 
 | Id | Task | State |
 | --- | --- | --- |
+| F6 | Restart of the device: Android writes changes some seconds late, and `adb reboot` lost them. Found on the emulator, fixed with `Adb.restart` | done, 2026-12-30 |
 | F5 | Extras of the Android app on the real devices: Circle to Search, gestures, refresh rate per app, frame rate | open |
 | F1 | Tweaks and the installation of official apps, see `features.md` | done, 2026-12-30 |
-| F2 | Android app | built, 2026-12-30. Open: tests on the real devices |
+| F2 | Android app | built and tested on emulators, 2026-12-30. Open: the real devices |
 | F3 | Fedora package | done, 2026-12-30 |
 | F4 | Repository public, first release | after the device test. The repository stays private (decision 31) |
 

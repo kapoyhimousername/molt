@@ -282,7 +282,7 @@ def main():
     time.sleep(25)
     sh("input keyevent 82")
     sh("am start -n %s/.MainActivity" % APP)
-    if tap(r"(?i)always allow on this network", 60):  # this emulator forgets the network. A device that was told to remember it does not ask
+    if tap(r"(?i)always allow on this network|changes? made$", 150):  # this emulator forgets the network. A device that was told to remember it does not ask
         tap(r"^(Allow|ALLOW)$", 6)
         time.sleep(3)
         sh("am start -n %s/.MainActivity" % APP)

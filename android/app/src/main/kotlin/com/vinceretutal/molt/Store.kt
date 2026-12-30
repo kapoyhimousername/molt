@@ -153,7 +153,7 @@ class Store(private val app: App) {
         clock.removeCallbacksAndMessages(null)
         if (!on) return
         again = 0
-        val step = object : Runnable { override fun run() { if (connected || again++ > 5) return; look(); clock.postDelayed(this, 7000) } }
+        val step = object : Runnable { override fun run() { if (connected || again++ > if (run == "wait") 40 else 5) return; look(); clock.postDelayed(this, 7000) } }
         step.run()
         if (connected) look()
     }

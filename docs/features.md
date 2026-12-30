@@ -36,7 +36,7 @@ Read at commit `9426375` of 2026-12-22.
 Code and catalog can be used with a notice. `data/tweaks.json` has 46 tweaks.
 
 - probe, journal and write engine for settings, with undo
-- refresh rate per app and frame rate: extras of the Android app
+- refresh rate per app and frame rate: extras of the Android app. The rate per app works on emulators with Android 12 and 16
 - tweak groups: display, performance, battery, privacy, input, system
 - profiles that set several tweaks at once
 
@@ -49,7 +49,7 @@ Code and catalog can be used with a notice. `data/tweaks.json` has 46 tweaks.
 | Lock screen clock: colors and shapes | otweak | Tweaks, vivo only | done, not tested on a device |
 | Always-on display, blur, launcher blur, seconds in the clock, rotation button | otweak | Tweaks | done, not tested on a device |
 | Compilation of apps | otweak | Android's own job after a run | done |
-| Gestures, double press of the power key, routines | SolCube | Extras: rules and gestures | done, not tested on a device |
+| Gestures, double press of the power key, routines | SolCube | Extras: rules and gestures | done. A gesture with three fingers works on emulators |
 | Frame rate and temperature over other apps | SolCube | Extras | done |
 | Two apps that play sound at once | SolCube | Extras: play together | done, not tested on a device |
 | Another action for a long press of the power key | SolCube | Left out. The assistant of vivo reacts to the same press, and only a device can show how to avoid that. SolCube can be installed from Molt | open |
