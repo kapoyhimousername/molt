@@ -31,6 +31,7 @@ QtObject {
     property var pictures: ({ devices: [] })
     property bool reading: false
     property string phase: ""
+    property string before: ""                  // the phase before the device disappeared
     property int phaseCount: 0
     readonly property bool live: conn.state === "usb" || conn.state === "wifi"
     readonly property bool ready: live && !!device && device.ready
@@ -110,7 +111,9 @@ QtObject {
         if (kind === "log") logged(d.source, d.line)
         else if (kind === "boot") { var b = Object.assign({}, boot); b[d.name] = d; boot = b }
         else if (kind === "connection") connected(d)
-        else if (kind === "phase") { phase = d.name; phaseCount = d.count || 0; if (run === "going" && (d.name === "restart" || d.name === "check")) at = total }
+        else if (kind === "test") tested(d)
+        else if (kind === "download") setGetting(d.id, Math.round(100 * d.now / d.whole) + "%")
+        else if (kind === "phase") { if (d.name === "reconnect" && phase !== "replug") before = phase; if (d.name === "back") { phase = before; return } phase = d.name; phaseCount = d.count || 0; if (run === "going" && (d.name === "restart" || d.name === "check")) at = total }
         else if (run !== "going") return
         else if (kind === "plan") { total = d.total; at = 0; statusOf = ({}) }
         else if (kind === "item") { at = d.index; var m = Object.assign({}, statusOf); m[d.package] = d.status || "done"; statusOf = m }
@@ -135,9 +138,10 @@ QtObject {
         var was = live, before = conn.state
         conn = d
         if (opening) return
+        if (testing) return                     // the test restarts the device itself
         if (live && !was && run !== "going") { readDevice(); say(d.state === "wifi" ? "Connected by Wi-Fi" : "Connected by cable") }
         else if (!live && was && run !== "going") say("The " + kind + " is not connected any more", true)
-        if (!live && ["apps", "tweaks", "repair", "undo", "review"].indexOf(page) >= 0 && run === "" ) page = "device"
+        if (!live && needy.indexOf(page) >= 0 && run === "" ) page = "device"
         if (before !== d.state) limitsState = ""
     }
     function readDevice(then) {
@@ -153,6 +157,7 @@ QtObject {
         known = k
         brand = ["oplus", "vivo", "xiaomi", "samsung"].indexOf(d.brand) >= 0 ? d.brand : "any"
         loadGuide()
+        if (d.ready) syncSoon.restart()
     }
     function loadGuide() { call("setup", { brand: brand, sdk: device ? device.sdk : 0, locale: device ? device.locale : "" }, d => { guide = d }) }
 
@@ -172,7 +177,8 @@ QtObject {
         if (device && device.id === id) device = Object.assign({}, device, { color: i })
     }
     function go(p) {
-        if (["apps", "tweaks", "repair", "undo", "review"].indexOf(p) >= 0) {
+        if (testing) { say("The test is still running"); sheet = "test"; return }
+        if (needy.indexOf(p) >= 0) {
             if (!live) { say("Connect the device first"); p = conn.state === "noadb" ? "setup" : "device" }
             else if (!ready) { say(device ? "Set up the " + device.name + " first" : "The device is still being read"); p = "setup" }
         }
@@ -184,6 +190,7 @@ QtObject {
         if (p === "repair") checkRepair()
         if (p === "undo") loadHistory()
         if (p === "tweaks") loadTweaks()
+        if (p === "get") loadOfficial()
         if (p === "apps" && !apps.length && !busy.check) readApps()
     }
 
@@ -262,7 +269,8 @@ QtObject {
             else say(d.done.length === 1 ? "Undone" : d.done.length + " changes undone")
         }, e => { undoing = ({}); say(e, true) })
     }
-    function loadTweaks() { if (!tweaks.length) { call("tweak_sets", {}, d => { tweakSets = d }); call("tweaks", {}, d => { tweaks = d }) } if (!official.length) call("official", {}, d => { official = d }) }
+    function loadTweaks() { if (!tweaks.length) { call("tweak_sets", {}, d => { tweakSets = d }); call("tweaks", {}, d => { tweaks = d }) } }
+    function loadOfficial() { if (!official.length) call("official", {}, d => { official = d }) }
     function setTweak(id, value) {
         call("tweak", { id: id, value: value }, d => {
             tweaks = tweaks.map(t => t.id === id ? Object.assign({}, t, { now: d.now, mine: d.status === "done" || t.mine }) : t)
@@ -292,6 +300,41 @@ QtObject {
         setGetting(id, "Installing")
         call("official_install", { id: id, apk: d.apk, accept: accept }, x => { setGetting(id, ""); official = official.map(o => o.id === id ? Object.assign({}, o, { installed: d.release.version }) : o); say("Installed") }, e => { setGetting(id, ""); say(e, true) })
     }
+
+    function startOfficial(id) { call("official_start", { id: id }, () => say("Shizuku is running"), e => say(e, true)) }
+
+    // ---------------------------------------------------------------- the device test, import and synchronization
+    readonly property var needy: ["apps", "tweaks", "get", "repair", "undo", "review"]
+    property bool testing: false
+    property var testSteps: []
+    property var testLines: []
+    property var testResult: null
+    property string testError: ""
+    function tested(d) {
+        if (d.name) {
+            var l = testSteps.slice(), i = l.findIndex(x => x.name === d.name)
+            if (i < 0) l.push(d); else l[i] = d
+            testSteps = l
+        } else if (d.text) testLines = testLines.concat([d.text]).slice(-60)
+    }
+    function startTest(restart) {
+        testSteps = []; testLines = []; testResult = null; testError = ""; testing = true; phase = ""
+        call("test", { changes: true, restart: restart }, d => { testing = false; testResult = d; apps = []; listed(); look(); readDevice(); backend.attention() }, e => { testing = false; testError = e; look() })
+    }
+    function saveTest(path) { call("test_save", { path: path, id: testResult.id, device_id: testResult.device_id }, () => { say("Saved"); sheet = "" }) }
+    function importData(path) {
+        call("import_data", { path: path }, d => {
+            if (d["new"] === 0) say("Molt has this data already")
+            else say("Imported: " + (d.names.join(", ") || "no device") + (d.entries ? ", and " + d.entries + (d.entries === 1 ? " new description" : " new descriptions") : ""))
+            if (d.entries && apps.length) call("apps", {}, x => setApps(x))
+        })
+    }
+    property Timer syncSoon: Timer { interval: 1800; onTriggered: if (s.ready && s.run === "" && !s.testing) s.call("sync", {}, d => {
+        if (d.state === "done") s.say("Synchronized with Molt on the " + s.kind)
+        if (d.got && d.got.entries && s.apps.length) s.call("apps", {}, x => s.setApps(x))
+    }, e => {}) }
+    property var lifting: null                  // the locked app that the sheet asks about
+    function lift(pkg) { call("lift", { package: pkg }, d => { var keep = sel; setApps(d); sel = keep; level = -1; rev++; sheet = ""; say("Allowed. It is under Unknown apps now"); rowWanted(pkg) }) }
 
     // ---------------------------------------------------------------- setup
     function mark(id) { var m = Object.assign({}, marked); m[id] = true; marked = m }

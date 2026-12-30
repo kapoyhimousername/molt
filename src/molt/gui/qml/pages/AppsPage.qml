@@ -108,7 +108,7 @@ Item {
                     Press {
                         y: Theme.px(16); width: parent.width; height: Theme.px(50); radius: 16; label: "Protected apps"; onClicked: g.lockedOpen = !g.lockedOpen
                         Glyph { x: Theme.px(18); anchors.verticalCenter: parent.verticalCenter; name: "lock"; size: Theme.px(18); color: Theme.tx2 }
-                        T { x: Theme.px(58); width: parent.width - x - Theme.px(44); anchors.verticalCenter: parent.verticalCenter; text: cell.n + " protected apps. The " + Store.kind + " needs them to start, call, pay, unlock or update."; size: 13; tone: Theme.tx2; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight }
+                        T { x: Theme.px(58); width: parent.width - x - Theme.px(44); anchors.verticalCenter: parent.verticalCenter; text: cell.n + " protected apps. The " + Store.kind + " needs them, or their names look like it."; size: 13; tone: Theme.tx2; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight }
                         Glyph { anchors { right: parent.right; rightMargin: Theme.px(18); verticalCenter: parent.verticalCenter } name: "down"; size: Theme.px(16); color: Theme.tx2; stroke: 2.4; rotation: g.lockedOpen ? 180 : 0; Behavior on rotation { NumberAnimation { duration: Motion.normal } } }
                     }
                 }
@@ -120,7 +120,8 @@ Item {
                     height: Theme.px(52)
                     Rectangle { anchors.fill: parent; color: Theme.pane; opacity: 0.7; topLeftRadius: cell.first ? 16 : 0; topRightRadius: topLeftRadius; bottomLeftRadius: cell.last ? 16 : 0; bottomRightRadius: bottomLeftRadius; Rectangle { visible: !cell.first; x: Theme.px(58); width: parent.width - x - 14; height: 1; color: Theme.line } }
                     AppIcon { x: Theme.px(12); anchors.verticalCenter: parent.verticalCenter; width: Theme.px(34); height: width; size: width; file: parent.a.icon || ""; glyph: "lock"; pkg: parent.a.package }
-                    Column { x: Theme.px(58); width: parent.width - x - 14; anchors.verticalCenter: parent.verticalCenter
+                    Btn { id: allow; visible: !!parent.a.lift; anchors { right: parent.right; rightMargin: Theme.px(12); verticalCenter: parent.verticalCenter } tiny: true; text: "Allow"; tip: "This lock is a guess. You can lift it"; onClicked: { Store.lifting = parent.a; Store.sheet = "lift" } }
+                    Column { x: Theme.px(58); width: parent.width - x - (allow.visible ? allow.width + Theme.px(22) : 14); anchors.verticalCenter: parent.verticalCenter
                         T { width: parent.width; text: parent.parent.a.name; w: 600; elide: Text.ElideRight }
                         T { width: parent.width; text: parent.parent.a.why; size: 13; tone: Theme.tx2; elide: Text.ElideRight } }
                 }

@@ -5,6 +5,7 @@ import org.json.JSONObject
 import org.json.JSONTokener
 import java.io.File
 open class PyObject(val text: String = "") {
+    fun toBoolean() = false
     override fun toString() = text
     operator fun get(k: String): PyObject? = PyObject(System.getProperty("molt.data")!!)
     fun callAttr(k: String, vararg a: Any?): PyObject {

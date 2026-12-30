@@ -90,17 +90,21 @@ private fun Blocks(blocks: JSONArray, modifier: Modifier) = Column(modifier, ver
 /** What belongs to no other page: the export, the saved state, the helper. */
 @Composable
 fun ToolsPage(s: Store) {
-    var own by remember { mutableStateOf(false) }
+    var own by remember { mutableStateOf(true) }
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { to -> to?.let { s.share(it, own) } }
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { to -> to?.let { s.saveState(it) } }
     val load = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { from -> from?.let { s.useState(it) } }
+    val data = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { from -> from?.let { s.importData(it) } }
     Page("Help", most = 760.dp, end = null) {
         Tabs(s, 1)
         Panel {
-            Tool("Export for an AI", "Saves what Molt knows of this device, unknown apps and pasted answers in one ZIP file. An AI can improve Molt with it. Serial numbers, accounts and network names are left out.") { Btn("Export", tiny = true, main = true, busy = s.busy["share"] == true) { export.launch("Molt export ${LocalDate.now()}.zip") } }
+            Tool("Export for an AI", "Saves everything that Molt learned since it was installed in one ZIP file: apps, runs, tests, answers and imported data. An AI can improve Molt with it. Serial numbers, accounts and network names are left out.") { Btn("Export", tiny = true, main = true, busy = s.busy["share"] == true) { export.launch("Molt export ${LocalDate.now()}.zip") } }
             Line(16.dp)
-            Tool("Include the names of apps that I installed", "They show which apps you use. The research does not need them.") { Sw(own, "Include the names of apps that I installed") { own = !own } }
+            Tool("Include the apps that I installed", "They complete the library. Turn this off before you give the file to a stranger, because they show which apps you use.") { Sw(own, "Include the apps that I installed") { own = !own } }
+            Line(16.dp)
+            Tool("Import", "Takes over an export or a device test from a PC or another device. It changes nothing on this device. With a PC that has Molt, this happens by itself over the cable or Wi-Fi.") { Btn("Choose", tiny = true, busy = s.busy["import_data"] == true) { data.launch(arrayOf("application/zip", "application/octet-stream", "application/x-zip-compressed")) } }
         }
+        Panel { Tool("Test this device", "Tries what the ROM of this device allows. The result helps to improve Molt for it.") { Btn(if (s.testState.isEmpty()) "Test" else "Show", tiny = true, enabled = s.connected || s.testState.isNotEmpty()) { s.sheet = "test" } } }
         Panel {
             Tool("Save the approved state", "Writes your choices for this device to a file, for a second device or a later reset.") { Btn("Save", tiny = true, enabled = s.device != null) { save.launch("Molt state ${LocalDate.now()}.json") } }
             Line(16.dp)

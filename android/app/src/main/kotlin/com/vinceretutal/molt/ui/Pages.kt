@@ -84,8 +84,8 @@ fun AppsPage(s: Store) {
                 }
                 val shut = s.locked.filter { q.isEmpty() || q in (it.getString("name") + it.getString("package")).lowercase() }
                 if (shut.isNotEmpty()) {
-                    item("locked") { Row(Modifier.padding(top = 18.dp).fillMaxWidth().glass(18.dp).clip(RoundedCornerShape(18.dp)).background(look.pane).press { lockedOpen = !lockedOpen }.padding(16.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Glyph("lock", 20.dp, look.tx2); T("${shut.size} protected apps. The ${s.kind} needs them to start, call, pay, unlock or update.", 13.5f, tone = look.tx2, modifier = Modifier.weight(1f)); Glyph("down", 18.dp, look.tx2) } }
-                    if (lockedOpen || q.isNotEmpty()) items(shut, { "l" + it.getString("package") }) { a -> Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { AppIcon(a.getString("package"), 36.dp); Column { T(a.getString("name"), 14.5f, 600, lines = 1); T(a.getString("why"), 13f, tone = look.tx2) } } }
+                    item("locked") { Row(Modifier.padding(top = 18.dp).fillMaxWidth().glass(18.dp).clip(RoundedCornerShape(18.dp)).background(look.pane).press { lockedOpen = !lockedOpen }.padding(16.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Glyph("lock", 20.dp, look.tx2); T("${shut.size} protected apps. The ${s.kind} needs them, or their names look like it.", 13.5f, tone = look.tx2, modifier = Modifier.weight(1f)); Glyph("down", 18.dp, look.tx2) } }
+                    if (lockedOpen || q.isNotEmpty()) items(shut, { "l" + it.getString("package") }) { a -> Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { AppIcon(a.getString("package"), 36.dp); Column(Modifier.weight(1f)) { T(a.getString("name"), 14.5f, 600, lines = 1); T(a.getString("why"), 13f, tone = look.tx2) }; if (a.optBoolean("lift")) Btn("Allow", tiny = true) { s.lifting = a; s.sheet = "lift" } } }
                 }
             } else Column(Modifier.fillMaxSize().padding(40.dp), Arrangement.spacedBy(16.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
                 T(mapOf("apps" to "Reading the list of apps", "details" to "Reading each app", "roles" to "Reading the default apps", "measure" to "Reading battery and storage", "present" to "Reading what is off already", "names" to "Reading the names")[s.phase] ?: "Reading the ${s.kind}", 17f, 600)
@@ -158,7 +158,8 @@ private fun Details(s: Store, a: Item) = Column(verticalArrangement = Arrangemen
     val act = action ?: a.action
     if (a.options.size > 1 && a.needs.isEmpty()) Seg(a.options.map { VERBS[it]!! }, a.options.indexOf(act), Modifier.fillMaxWidth()) { s.choose(a.pkg, a.options[it]) }
     Facts(listOf(Triple("What it does", a.does, null), Triple("You lose", a.lose, null), Triple("What changes", if (a.options.isNotEmpty()) how(act, s.kind) else "", null), Triple("On this ROM", a.refuse, null), Triple("Note", a.note, null), Triple("Evidence", a.evidence.replaceFirstChar { it.uppercase() }, null), Triple("Package", a.pkg, null)))
-    if (a.free.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { T("Free replacement: ${a.free}", 13.5f, tone = look.tx2, modifier = Modifier.weight(1f)); Btn("Open its page", tiny = true) { s.call("replacement", JSONObject().put("package", a.pkg)) } }
+    if (a.free.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { T("Free replacement: ${a.free}", 13.5f, tone = look.tx2, modifier = Modifier.weight(1f)); Btn(s.getting[a.freeId] ?: "Install", tiny = true, busy = s.getting[a.freeId] != null) { s.getOfficial(a.freeId) } }
+    if (a.lift) Btn("Allow this app", tiny = true) { s.lifting = JSONObject().put("name", a.name).put("package", a.pkg).put("why", a.needs); s.sheet = "lift" }
 }
 
 /** The question about unknown apps for an AI, and its answer. */
@@ -273,6 +274,7 @@ fun TweaksPage(s: Store) {
     Page("", most = 1080.dp) {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { T("Tweaks", 27f, 640); Field(q, "Search", Modifier.weight(1f), "find") { q = it }; HelpKey() }
         if (q.isBlank()) Row(Modifier.fillMaxWidth().glass(20.dp, idle = .4f).clip(RoundedCornerShape(20.dp)).background(look.pane).press("Extras") { s.page = "extras" }.padding(16.dp, 13.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Glyph("tweaks", 24.dp, look.orange); Column(Modifier.weight(1f)) { T("Extras", 16f, 600); T("Circle to Search, gestures, rules, refresh rate per app, frame rate", 13f, tone = look.tx2) }; Glyph("back", 18.dp, look.tx2, modifier = Modifier.rotate(180f)) }
+        if (q.isBlank()) Row(Modifier.fillMaxWidth().glass(20.dp, idle = .4f).clip(RoundedCornerShape(20.dp)).background(look.pane).press("Get apps") { s.go("get") }.padding(16.dp, 13.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Glyph("get", 24.dp, look.orange); Column(Modifier.weight(1f)) { T("Get apps", 16f, 600); T("Apps by other developers and free replacements", 13f, tone = look.tx2) }; Glyph("back", 18.dp, look.tx2, modifier = Modifier.rotate(180f)) }
         if (s.tweaks.isEmpty()) Track(null, Modifier.fillMaxWidth())
         val groups = listOf("Display", "Games", "Look", "Controls", "Battery", "Privacy", "System").map { g -> g to s.tweaks.filter { it.getString("group") == g && it.opt("fits") == true && (q.isBlank() || q.lowercase() in (it.getString("name") + it.getString("text")).lowercase()) } }.filter { it.second.isNotEmpty() }
         val half = if (wide) { var left = 0; var right = 0; groups.partition { if (left <= right) { left += it.second.size + 1; true } else { right += it.second.size + 1; false } } } else groups to emptyList()
@@ -287,14 +289,6 @@ fun TweaksPage(s: Store) {
                         } }
                     }
                     side.forEach { (g, list) -> Column { T(g, 14.5f, 600, modifier = Modifier.padding(start = 12.dp, bottom = 8.dp)); Panel { list.forEachIndexed { i, t -> if (i > 0) Line(16.dp); Tweak(s, t) } } } }
-                    if (n == 0 && s.official.isNotEmpty() && q.isBlank()) Column {
-                        T("Apps by other developers", 14.5f, 600, modifier = Modifier.padding(start = 12.dp, bottom = 8.dp))
-                        Panel { s.official.forEachIndexed { i, o ->
-                            if (i > 0) Line(16.dp)
-                            val fits = o.getBoolean("fits"); val id = o.getString("id"); val have = o.text("installed")
-                            Row(Modifier.fillMaxWidth().padding(16.dp, 11.dp).graphicsAlpha(if (fits) 1f else .6f), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Column(Modifier.weight(1f)) { T(o.getString("name"), 15f, 600); T(if (!fits) "Only on vivo" else (if (have.isNotEmpty()) "Version $have. " else "") + o.text("text").ifEmpty { o.text("does") }, 13f, tone = look.tx2) }; Btn(s.getting[id] ?: if (have.isEmpty()) "Install" else "Update", tiny = true, busy = s.getting[id] != null, enabled = fits) { s.getOfficial(id) } }
-                        } }
-                    }
                 }
             }
         }
@@ -398,6 +392,8 @@ fun Sheets(s: Store) = AnimatedVisibility(s.sheet.isNotEmpty(), Modifier.fillMax
                     Btn("Install", Modifier.fillMaxWidth(), main = true) { s.sheet = ""; s.putOfficial(d, c.getString("certificate")) }
                 }
                 "keyboard" -> Boards(s)
+                "lift" -> LiftSheet(s)
+                "test" -> TestSheet(s)
             }
         }
     }
@@ -408,7 +404,7 @@ fun Sheets(s: Store) = AnimatedVisibility(s.sheet.isNotEmpty(), Modifier.fillMax
 private fun Boards(s: Store) {
     val b = s.boards
     T("Replace the keyboard", 22f, 640)
-    P(listOf("Android needs a keyboard that works before the first unlock after a restart.", "Without one, a password on the lock screen cannot be typed.", "The test of the new keyboard needs a restart that Molt watches from outside, so it runs in Molt for Windows."))
+    P(listOf("Android needs a keyboard that works before the first unlock after a restart.", "Without one, a password on the lock screen cannot be typed.", "The test of the new keyboard needs a restart that Molt watches from outside, so it runs in Molt on a PC."))
     if (b == null) Track(null, Modifier.fillMaxWidth())
     else {
         Panel { b.getJSONArray("keyboards").objects().forEachIndexed { i, k -> if (i > 0) Line(16.dp); Row(Modifier.fillMaxWidth().padding(14.dp, 10.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { T(k.getString("name"), 15f, 600); T(if (k.getBoolean("direct_boot")) "Can start before the first unlock" else "Starts only after the first unlock", 13f, tone = if (k.getBoolean("direct_boot")) look.tx2 else look.orange) }; if (k.getBoolean("selected")) T("In use", 13f, 600, look.green) else if (k.getString("kind") == "replacement" && k.getBoolean("direct_boot")) Btn("Use", tiny = true) { s.call("keyboard_use", JSONObject().put("package", k.getString("package"))) { s.boards = it as JSONObject } } } } }

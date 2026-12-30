@@ -1,5 +1,7 @@
 import QtQuick
 import QtQuick.Effects
+import QtQuick.Dialogs
+import QtCore
 
 // Sheets in the middle of the window. The window behind them is out of focus.
 Item {
@@ -25,7 +27,7 @@ Item {
             id: scroll
             anchors.fill: parent; anchors.margins: 2; pad: Theme.px(24)
             contentHeight: box.implicitHeight + Theme.px(44); 
-            Loader { id: box; width: parent.width; y: Theme.px(6); sourceComponent: s.last === "about" ? about : s.last === "wifi" ? wifi : s.last === "keyboard" ? keyboard : s.last === "managed" ? managed : s.last === "trust" ? trust : null }
+            Loader { id: box; width: parent.width; y: Theme.px(6); sourceComponent: s.last === "about" ? about : s.last === "wifi" ? wifi : s.last === "keyboard" ? keyboard : s.last === "managed" ? managed : s.last === "trust" ? trust : s.last === "test" ? test : s.last === "lift" ? lift : null }
         }
         Press { anchors { right: parent.right; top: parent.top; margins: Theme.px(12) } width: Theme.px(34); height: width; radius: 11; label: "Close"; onClicked: Store.sheet = ""; Glyph { anchors.centerIn: parent; name: "close"; size: Theme.px(18); color: Theme.tx2; stroke: 2.2 } }
     }
@@ -82,6 +84,57 @@ Item {
         }
     }
     Component { id: keyboard; Boards {} }
+    Component {
+        id: lift
+        Column {
+            spacing: Theme.px(12)
+            readonly property var a: Store.lifting || ({ name: "", why: "", needs: "", package: "" })
+            T { width: parent.width - Theme.px(30); wrapMode: Text.Wrap; text: "Allow " + parent.a.name + "?"; size: 22; w: 640 }
+            Facts { width: parent.width; list: [["Reason", (parent.a.why || parent.a.needs || "").replace("hard denylist", "Rule")], ["Package", parent.a.package, "mono"]] }
+            P { width: parent.width; lines: ["This lock comes from a rule or from the name of the app. Nobody has checked this app on your device.", "Molt offers only *Limit* and *Turn off* for it, and both can be undone.", "Change it alone, restart, and test calls, camera and lock screen."] }
+            P { width: parent.width; tone: Theme.orange; strong: Theme.orange; lines: ["If the " + Store.kind + " does not start afterwards and does not answer ADB, only a factory reset helps. That deletes your data."] }
+            Flow { width: parent.width; spacing: Theme.px(8)
+                Btn { kind: "main"; text: "Allow this app"; busy: !!Store.busy.lift; onClicked: Store.lift(Store.lifting.package) }
+                Btn { text: "Keep it locked"; onClicked: Store.sheet = "" } }
+        }
+    }
+    Component {
+        id: test
+        Column {
+            id: tt
+            spacing: Theme.px(12)
+            property bool restart: true
+            readonly property bool over: !!Store.testResult || Store.testError !== ""
+            readonly property bool fresh: !Store.testing && !over
+            T { width: parent.width - Theme.px(30); wrapMode: Text.Wrap; size: 22; w: 640; text: Store.testing ? "Testing the " + Store.kind : Store.testResult ? "The test is done" : Store.testError !== "" ? "The test stopped" : "Test this " + Store.kind }
+            P { visible: tt.fresh; width: parent.width; lines: ["The test reads the " + Store.kind + " and tries each kind of change on a few harmless apps. It undoes every change right away.", "It also turns system apps without an icon off and on again, to find out which ones the ROM protects.", "The result becomes part of the export. You can also save it as a file of its own."] }
+            Item { visible: tt.fresh; width: parent.width; height: Math.max(Theme.px(40), rw.implicitHeight)
+                Column { id: rw; width: parent.width - Theme.px(64); anchors.verticalCenter: parent.verticalCenter
+                    T { width: parent.width; text: "Restart once"; w: 600 }
+                    T { width: parent.width; wrapMode: Text.Wrap; size: 13; tone: Theme.tx2; text: "Shows which changes survive a restart. The whole test takes about 12 minutes, and 6 without it." } }
+                Sw { anchors { right: parent.right; verticalCenter: parent.verticalCenter } label: "Restart once"; on: tt.restart; onToggled: tt.restart = !tt.restart } }
+            P { visible: Store.testing; width: parent.width; tone: hint !== "" ? Theme.orange : Theme.tx2; strong: tone
+                readonly property string hint: ({ unlock: "Unlock the " + Store.kind + " now.", replug: "Unplug the cable, wait 3 seconds, and plug it in again. Choose *File transfer* (\u4f20\u8f93\u6587\u4ef6) if the " + Store.kind + " asks. If that does not help, look whether *USB debugging* is still on in Developer options." })[Store.phase] || ""
+                lines: hint !== "" ? hint.split(". ").map((x, i, l) => i < l.length - 1 ? x + "." : x) : ["Leave the cable connected and the screen on.", "Molt says when you have to do something."] }
+            Column { visible: !tt.fresh; width: parent.width; spacing: Theme.px(6)
+                Repeater { model: Store.testSteps
+                    Item { id: st; required property var modelData; width: parent.width; height: sc.implicitHeight
+                        Item { width: Theme.px(20); height: Theme.px(20)
+                            Spin { visible: st.modelData.state === "run"; anchors.centerIn: parent }
+                            Glyph { visible: st.modelData.state !== "run"; anchors.centerIn: parent; name: st.modelData.state === "ok" ? "check" : "warn"; size: Theme.px(17); color: st.modelData.state === "ok" ? Theme.green : Theme.orange; stroke: 2.4 } }
+                        Column { id: sc; x: Theme.px(30); width: parent.width - x
+                            T { width: parent.width; text: st.modelData.name; wrapMode: Text.Wrap }
+                            T { visible: text !== ""; width: parent.width; text: st.modelData.note || ""; size: 13; tone: Theme.tx2; wrapMode: Text.Wrap } } } } }
+            T { visible: Store.testing && text !== ""; width: parent.width; size: 13; tone: Theme.tx2; wrapMode: Text.Wrap; text: Store.testLines.length ? Store.testLines[Store.testLines.length - 1] : "" }
+            P { visible: Store.testError !== ""; width: parent.width; tone: Theme.orange; lines: [Store.testError, "Run the test again. It undoes the changes that are still open before it does anything else."] }
+            P { visible: !!Store.testResult; width: parent.width; lines: Store.testResult ? [Store.testResult.managed ? "An app manages this device, so the test changed nothing." : Store.testResult.failed.length ? "These parts failed, and the result says why: " + Store.testResult.failed.join(", ") + "." : "Every part worked, and every change is undone."] : [] }
+            Flow { width: parent.width; spacing: Theme.px(8)
+                Btn { visible: !Store.testing; kind: tt.over && !Store.testError ? "" : "main"; text: tt.fresh ? "Start the test" : "Test again"; enabled: Store.live; onClicked: Store.startTest(tt.restart) }
+                Btn { visible: !!Store.testResult; kind: "main"; text: "Save the result"; onClicked: resultFile.open() }
+                Btn { visible: Store.testing; text: "Hide"; tip: "The test goes on"; onClicked: Store.sheet = "" } }
+            FileDialog { id: resultFile; fileMode: FileDialog.SaveFile; nameFilters: ["ZIP file (*.zip)"]; defaultSuffix: "zip"; currentFolder: StandardPaths.writableLocation(StandardPaths.DesktopLocation); currentFile: currentFolder + "/" + (Store.testResult ? Store.testResult.file : "test.zip"); onAccepted: Store.saveTest(Store.backend.localPath(selectedFile)) }
+        }
+    }
     Component {
         id: trust
         Column {

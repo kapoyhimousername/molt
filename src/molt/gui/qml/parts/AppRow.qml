@@ -70,7 +70,8 @@ Item {
             }
             Row { visible: !!r.a.free; spacing: Theme.px(10)
                 T { text: "Free replacement: " + (r.a.free || ""); size: 13.5; tone: Theme.tx2; anchors.verticalCenter: parent.verticalCenter }
-                Btn { tiny: true; text: "Open its page on the " + Store.kind; onClicked: Store.call("replacement", { package: r.a.package }, d => Store.say("The page of " + d.name + " is open on the " + Store.kind)) } }
+                Btn { tiny: true; icon: "load"; text: Store.getting[r.a.free_id] || "Install"; busy: !!Store.getting[r.a.free_id]; onClicked: Store.getOfficial(r.a.free_id) } }
+            Btn { visible: !!r.a.lift; tiny: true; icon: "lock"; text: "Allow this app"; onClicked: { Store.lifting = r.a; Store.sheet = "lift" } }
         }
     }
 }

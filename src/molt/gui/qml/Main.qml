@@ -18,7 +18,7 @@ Window {
     readonly property bool rail: width < Theme.px(1000) || width < 1000
     readonly property bool wide: width >= 1060 * Math.max(1, Theme.text * 0.95) && height >= 420
     readonly property bool side: ["apps", "review", "repair", "undo"].indexOf(Store.page) >= 0 && Store.run !== "done" && !(Store.page === "repair" && (!Store.drift || !Store.drift.items.length)) && !(Store.page === "undo" && !Store.history.length)
-    readonly property var pages: ["device", "apps", "review", "tweaks", "repair", "undo", "setup", "help"]
+    readonly property var pages: ["device", "apps", "review", "tweaks", "get", "repair", "undo", "setup", "help"]
     property int lastIndex: 0
     property int dir: 1
     onClosing: backend.closing(win.x, win.y, win.width, win.height, win.visibility === Window.Maximized)
@@ -88,6 +88,7 @@ Window {
                 Host { id: apps; name: "apps"; sourceComponent: AppsPage {} }
                 Host { name: "review"; sourceComponent: ReviewPage {} }
                 Host { name: "tweaks"; sourceComponent: TweaksPage {} }
+                Host { name: "get"; sourceComponent: GetPage {} }
                 Host { name: "repair"; sourceComponent: RepairPage {} }
                 Host { name: "undo"; sourceComponent: UndoPage {} }
                 Host { name: "setup"; sourceComponent: SetupPage {} }

@@ -12,7 +12,7 @@ Item {
     readonly property bool going: Store.run === "going"
     readonly property string what: Store.page
     readonly property real share: Store.total ? (Store.at + (Store.phase === "check" ? 0.5 : 0)) / (Store.total + 1) : 0
-    readonly property string step: Store.phase === "restart" ? "Restarting the " + Store.kind : Store.phase === "reconnect" ? "Waiting for the " + Store.kind + ". Unlock it" : Store.phase === "unlock" ? "Unlock the " + Store.kind + " now" : Store.phase === "check" || Store.phase === "measure" ? "Checking the result" : Store.at >= Store.total ? "Preparing the restart" : "Change " + Math.min(Store.at + 1, Store.total) + " of " + Store.total
+    readonly property string step: Store.phase === "restart" ? "Restarting the " + Store.kind : Store.phase === "replug" ? "Unplug the cable and plug it in again" : Store.phase === "reconnect" ? "Waiting for the " + Store.kind + ". Unlock it" : Store.phase === "unlock" ? "Unlock the " + Store.kind + " now" : Store.phase === "check" || Store.phase === "measure" ? "Checking the result" : Store.at >= Store.total ? "Preparing the restart" : "Change " + Math.min(Store.at + 1, Store.total) + " of " + Store.total
     // In a narrow window the bar floats, and the page scrolls under it.
     property Item page: null
     GlassPane { id: floor; visible: !s.wide; anchors { fill: parent; leftMargin: Theme.px(10); rightMargin: Theme.px(10); bottomMargin: Theme.px(8) } radius: Theme.px(24); source: s.wide ? null : s.page; origin: Qt.point(s.x + x, s.y + y); cover: 0.74 }
@@ -139,7 +139,7 @@ Item {
     component Progress1: Column {
         spacing: Theme.px(8)
         Item { width: parent.width; height: Theme.px(20)
-            T { text: s.step; w: 600; width: parent.width - pct.width - 8; elide: Text.ElideRight; tone: Store.phase === "unlock" ? Theme.orange : Theme.tx }
+            T { text: s.step; w: 600; width: parent.width - pct.width - 8; elide: Text.ElideRight; tone: Store.phase === "unlock" || Store.phase === "replug" ? Theme.orange : Theme.tx }
             T { id: pct; anchors.right: parent.right; text: Math.round(100 * Math.min(1, s.share)) + "%"; w: 600 } }
         Track { width: parent.width; value: s.share; tone: Store.phase === "unlock" ? Theme.orange : Theme.blue; wait: Store.phase === "restart" }
     }

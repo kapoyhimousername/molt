@@ -4,7 +4,7 @@ import QtQuick
 Item {
     id: n
     property bool rail: false
-    readonly property var list: [["device", "Device", "blue"], ["apps", "Apps", "orange"], ["tweaks", "Tweaks", "blue"], ["repair", "Repair", "green"], ["undo", "Undo", "green"], ["setup", "Setup", "orange"], ["help", "Help", "blue"]]
+    readonly property var list: [["device", "Device", "blue"], ["apps", "Apps", "orange"], ["tweaks", "Tweaks", "blue"], ["get", "Get apps", "orange"], ["repair", "Repair", "green"], ["undo", "Undo", "green"], ["setup", "Setup", "orange"], ["help", "Help", "blue"]]
     readonly property int cur: { var p = Store.page === "review" ? "apps" : Store.page; for (var i = 0; i < list.length; i++) if (list[i][0] === p) return i; return 0 }
     readonly property real step: Theme.px(42)
     readonly property color tone: Theme.tone(list[cur][2])
@@ -28,7 +28,7 @@ Item {
                 required property int index
                 required property var modelData
                 readonly property bool on: n.cur === index
-                readonly property bool shut: ["apps", "tweaks", "repair", "undo"].indexOf(modelData[0]) >= 0 && !Store.ready
+                readonly property bool shut: Store.needy.indexOf(modelData[0]) >= 0 && !Store.ready
                 y: index * n.step; width: n.width; height: n.step - 2
                 Glyph { id: g; name: it.modelData[0]; size: Theme.px(20); color: Theme.tone(it.modelData[2]); x: n.rail ? (parent.width - width) / 2 : Theme.px(13); anchors.verticalCenter: parent.verticalCenter; opacity: it.shut ? 0.5 : 1
                     scale: it.on ? 1.14 : 1; Behavior on scale { enabled: Motion.on; SpringAnimation { spring: 6; damping: 0.3; epsilon: 0.004 } } Behavior on opacity { NumberAnimation { duration: Motion.normal } } }

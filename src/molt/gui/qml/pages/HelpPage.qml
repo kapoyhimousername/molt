@@ -7,12 +7,14 @@ Scroll {
     id: g
     property var opened: ({})
     property string query: ""
-    property bool own: false
+    property bool own: true
+    property bool sync: true
     property var path: ({ on: false, fixed: false, other: "", folder: "" })
     property var phone: ({ shipped: false, installed: "" })
     readonly property var names: ({ all: "Molt", pc: "Windows and Fedora", phone: "Android app", test: "Test a version" })
     pad: Theme.px(width < 560 ? 14 : 26); most: Theme.px(880)
     function look() {
+        Store.call("option", { key: "auto_sync" }, d => sync = d, e => {})
         if (Store.adb !== "") Store.call("adb_path", {}, d => path = d, e => {})
         if (Store.live && Store.device) Store.call("phone_app", {}, d => phone = d, e => {})
     }
@@ -63,10 +65,17 @@ Scroll {
         Column {
             visible: Store.helpPart === 1; width: parent.width; spacing: Theme.px(14)
             Panel { width: parent.width
-                Tool { title: "Export for an AI"; text: "Saves what Molt knows of your devices, unknown apps and pasted answers in one ZIP file. An AI can improve Molt with it. Serial numbers, accounts and network names are left out."
+                Tool { title: "Export for an AI"; text: "Saves everything that Molt learned since it was installed in one ZIP file: devices, apps, runs, tests, answers and imported data. An AI can improve Molt with it. Serial numbers, accounts and network names are left out."
                     Btn { tiny: true; kind: "main"; text: "Export"; busy: !!Store.busy.share; onClicked: out.open() } }
-                Tool { title: "Include the names of apps that I installed"; text: "They show which apps you use. The research does not need them."; under: true
-                    Sw { label: "Include the names of apps that I installed"; on: g.own; onToggled: g.own = !g.own } } }
+                Tool { title: "Include the apps that I installed"; text: "They complete the library. Turn this off before you give the file to a stranger, because they show which apps you use."; under: true
+                    Sw { label: "Include the apps that I installed"; on: g.own; onToggled: g.own = !g.own } }
+                Tool { title: "Import"; text: "Takes over an export or a device test from another PC, a phone or a tablet. It changes no device."; under: true
+                    Btn { tiny: true; text: "Choose a file"; busy: !!Store.busy.import_data; onClicked: data.open() } }
+                Tool { title: "Synchronize with Molt for Android"; text: "When a device with the app is connected, both sides exchange what they learned. Nothing leaves the two devices."; under: true
+                    Sw { label: "Synchronize with Molt for Android"; on: g.sync; onToggled: Store.call("option", { key: "auto_sync", value: !on }, d => g.sync = d) } } }
+            Panel { width: parent.width
+                Tool { title: "Test this device"; text: "Tries what the ROM of this device allows. The result helps to improve Molt for it."
+                    Btn { tiny: true; text: Store.testing ? "Show" : "Test"; enabled: Store.live; onClicked: { if (!Store.testing) { Store.testResult = null; Store.testError = "" } Store.sheet = "test" } } } }
             Panel { width: parent.width
                 Tool { title: "Save the approved state"; text: "Writes your choices for this device to a file, for a second device or a later reset."
                     Btn { tiny: true; text: "Save"; enabled: !!Store.device; onClicked: saver.open() } }
@@ -103,6 +112,7 @@ Scroll {
         Item { id: tail; width: childrenRect.width; height: childrenRect.height; x: t.stacked ? Theme.px(18) : parent.width - width - Theme.px(16); y: t.stacked ? words.y + words.implicitHeight + Theme.px(8) : (parent.height - height) / 2 }
     }
     FileDialog { id: out; fileMode: FileDialog.SaveFile; nameFilters: ["ZIP file (*.zip)"]; defaultSuffix: "zip"; currentFile: "Molt export " + new Date().toISOString().slice(0, 10) + ".zip"; onAccepted: Store.call("share", { path: Store.backend.localPath(selectedFile), own: g.own }, d => Store.say("Saved: " + d.devices + (d.devices === 1 ? " device, " : " devices, ") + d.new_apps + " unknown apps")) }
+    FileDialog { id: data; fileMode: FileDialog.OpenFile; nameFilters: ["ZIP file of Molt (*.zip)"]; onAccepted: Store.importData(Store.backend.localPath(selectedFile)) }
     FileDialog { id: saver; fileMode: FileDialog.SaveFile; nameFilters: ["Molt state (*.json)"]; defaultSuffix: "json"; onAccepted: Store.call("export", { path: Store.backend.localPath(selectedFile) }, () => Store.say("Saved")) }
     FileDialog { id: opener; fileMode: FileDialog.OpenFile; nameFilters: ["Molt state (*.json)"]; onAccepted: Store.useState(Store.backend.localPath(selectedFile)) }
     FileDialog { id: apk; fileMode: FileDialog.OpenFile; nameFilters: ["Android app (*.apk)"]; onAccepted: g.install(Store.backend.localPath(selectedFile)) }

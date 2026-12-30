@@ -14,7 +14,7 @@ import time
 TASKBAR, TITLE_BAR = 48, 32
 # 16:9, 16:10, 3:2, 5:4, ultrawide 21:9 and 32:9, and a screen on its side
 SCREENS = ((1920, 1080), (2560, 1440), (1366, 768), (2880, 1800), (2256, 1504), (1280, 1024), (3440, 1440), (5120, 1440), (1080, 1920))
-PAGES = ("device", "apps", "review", "tweaks", "repair", "undo", "setup", "help")
+PAGES = ("device", "apps", "review", "tweaks", "get", "repair", "undo", "setup", "help")
 MOVES = ("Deco", "DevicePic")
 
 
@@ -197,6 +197,7 @@ def layout(path, quick, pictures):
     d.js("Store.makeReview()")
     d.until("!!Store.review")
     d.js("Store.loadTweaks()")
+    d.js("Store.loadOfficial()")
     d.until("Store.tweaks.length > 0 && Store.official.length > 0")
 
     def look(name, w, h):
@@ -233,13 +234,17 @@ def layout(path, quick, pictures):
     d.until("!!Store.boards")
     d.js('Store.managed = [{package: "com.example.owner.with.a.long.name", company: "", yours: true}]')
     d.js('Store.trust = {release: {name: "SolCube", version: "6.2.6", date: "2026-12-01", page: "", id: "solcube"}, check: {certificate: "ab".repeat(32), package: "dev.suite"}}')
-    for sheet in ("about", "wifi", "keyboard", "managed", "trust"):
+    d.js('Store.lifting = {name: "com.example.a.name.that.is.long", why: "hard denylist (name part wifi)", package: "com.example.a.name.that.is.long"}')
+    d.js('Store.testSteps = [{name: "ROM, settings and all apps", state: "ok"}, {name: "Silence, limit, suspend, turn off, uninstall", state: "fail", note: "The device disconnected. Reconnect it."}, {name: "Restart", state: "run"}]; Store.testing = true; Store.phase = "replug"')
+    for sheet in ("about", "wifi", "keyboard", "managed", "trust", "lift", "test"):
         for w, h in ((1280, 760), (640, 480), (460, 380)):
             d.size(w, h)
             d.js('Store.sheet = "%s"' % sheet)
             d.wait(0.1)
             look("sheet " + sheet, w, h)
-    d.js('Store.sheet = ""')
+    d.js('Store.testing = false; Store.testResult = {file: "a.zip", failed: ["Restart"], managed: false, id: "x", device_id: "y"}; Store.testSteps = []')
+    look("sheet test done", 460, 380)
+    d.js('Store.sheet = ""; Store.phase = ""')
     d.js('Store.result = {good: 12, bad: [{name: "App with a long name for a test", notes: ["The device refused the change and kept the app on."]}], checks: ["Unlock with PIN", "Camera"], report: ""}; Store.run = "done"; Store.page = "review"')
     for w, h in ((1280, 760), (640, 480), (460, 380)):
         d.size(w, h)
@@ -301,6 +306,13 @@ def uitest(path):
         step("Tweaks are read", d.until("Store.tweaks.length > 20", 60))
         d.js('Store.setTweak("clock-seconds", "on")')
         step("a tweak changes and is read back", d.until('!Store.busy.tweak && Store.tweaks.find(t => t.id === "clock-seconds").now.value === "on"', 30), d.js("Store.toast"))
+        d.click(name="nav-get")
+        step("Get apps lists the free apps", d.until("Store.official.length > 25", 60), d.js("Store.toast"))
+        d.js('Store.sheet = "test"')
+        d.wait(0.6)
+        step("the device test runs and undoes its changes", d.click("Start the test") and d.until("!Store.testing", 240) and d.js("!!Store.testResult && Store.testResult.failed.length === 0"), d.js("Store.testError || JSON.stringify(Store.testSteps.filter(x => x.state !== 'ok'))"))
+        d.js('Store.sheet = ""')
+        d.until("Store.ready && !Store.reading", 30)
         d.click(name="log")
         d.wait(0.6)
         step("the log opens and the page makes room", d.js("Store.logOpen"))

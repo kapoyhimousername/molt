@@ -81,7 +81,7 @@ val LocalBelow = compositionLocalOf { 0.dp }
 /** Opens the manual at the chapter for this page. */
 val LocalHelp = staticCompositionLocalOf<() -> Unit> { {} }
 
-private val ORDER = listOf("device", "apps", "review", "tweaks", "extras", "repair", "undo", "setup", "log", "help", "tools")
+private val ORDER = listOf("device", "apps", "review", "tweaks", "extras", "get", "repair", "undo", "setup", "log", "help", "tools")
 private val LOCKED = listOf("apps", "tweaks", "repair", "undo")
 
 /**
@@ -104,6 +104,7 @@ fun Window(s: Store, pair: () -> Unit) {
         BackHandler(s.sheet.isNotEmpty() || (s.page != "device" && s.run != "going")) {
             if (s.sheet.isNotEmpty()) s.sheet = ""
             else if (s.page == "extras") s.page = "tweaks"
+            else if (s.page == "get") s.page = s.beforeGet
             else if (s.page == "help" || s.page == "tools") s.page = s.before
             else if (s.page == "review" && s.run == "") s.page = "apps"
             else if (s.run != "restart") s.go("device")
@@ -164,6 +165,7 @@ private fun Pages(s: Store, pair: () -> Unit, modifier: Modifier) = AnimatedCont
         "review" -> ReviewPage(s)
         "tweaks" -> TweaksPage(s)
         "extras" -> ExtrasPage(s)
+        "get" -> GetPage(s)
         "repair" -> RepairPage(s)
         "undo" -> UndoPage(s)
         "log" -> LogPage(s)
@@ -175,7 +177,7 @@ private fun Pages(s: Store, pair: () -> Unit, modifier: Modifier) = AnimatedCont
 
 private val BAR = 62.dp
 /** The place of the page in the navigation, or -1 for pages that have none. */
-private fun place(s: Store) = PAGES.indexOfFirst { it.first == when (s.page) { "review" -> "apps"; "extras" -> "tweaks"; "help", "tools", "log" -> ""; else -> s.page } }
+private fun place(s: Store) = PAGES.indexOfFirst { it.first == when (s.page) { "review" -> "apps"; "extras" -> "tweaks"; "help", "tools", "log", "get" -> ""; else -> s.page } }
 
 /** The navigation at the bottom, a frosted pane that the page scrolls under. */
 @Composable
@@ -272,6 +274,7 @@ fun Page(title: String, modifier: Modifier = Modifier, scroll: Boolean = true, m
     }
 
 /** The first page. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DevicePage(s: Store) {
     val d = s.device
@@ -295,7 +298,7 @@ private fun DevicePage(s: Store) {
                 Btn(if (s.device == null) "Start setup" else "Continue setup", Modifier.fillMaxWidth(), main = true) { s.go("setup") }
                 if (!s.connected && s.device != null) Btn("Connect again", Modifier.fillMaxWidth()) { s.connectNow() }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Btn("Tools", tiny = true, quiet = true, tone = look.tx2) { s.tools() }; Btn("Log", tiny = true, quiet = true, tone = look.tx2) { s.page = "log" }; Btn("About Molt", tiny = true, quiet = true, tone = look.tx2) { s.sheet = "about" } }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Btn("Get apps", tiny = true, quiet = true, tone = look.tx2) { s.go("get") }; Btn("Tools", tiny = true, quiet = true, tone = look.tx2) { s.tools() }; Btn("Log", tiny = true, quiet = true, tone = look.tx2) { s.page = "log" }; Btn("About Molt", tiny = true, quiet = true, tone = look.tx2) { s.sheet = "about" } }
         }
     }
     val pic: @Composable (Modifier) -> Unit = { m -> if (bitmap != null) Image(bitmap, d?.text("name"), m, contentScale = ContentScale.Fit) else Image(painterResource(R.drawable.icon_front), null, m, contentScale = ContentScale.Fit) }

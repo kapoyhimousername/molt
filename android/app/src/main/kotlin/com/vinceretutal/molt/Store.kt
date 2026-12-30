@@ -17,7 +17,7 @@ fun JSONObject.text(key: String): String = if (isNull(key)) "" else optString(ke
 
 /** One app of the list. */
 data class Item(val pkg: String, val name: String, val does: String, val lose: String, val group: String, val level: Int, val action: String, val options: List<String>,
-                val careful: String, val needs: String, val refuse: String, val note: String, val evidence: String, val state: String, val by: String, val twin: Boolean, val local: String, val free: String)
+                val careful: String, val needs: String, val refuse: String, val note: String, val evidence: String, val state: String, val by: String, val twin: Boolean, val local: String, val free: String, val freeId: String, val lift: Boolean)
 
 /** What the screens show, and what they ask the engine to do. */
 class Store(private val app: App) {
@@ -107,6 +107,9 @@ class Store(private val app: App) {
                 if (d.getBoolean("ok")) w.done(d.opt("data")) else w.wrong(d.optString("data"))
             }
             "log" -> { val to = if (d.optString("source") == "logcat") logcat else log; to.addAll(d.getString("line").split("\n")); if (to.size > 3000) to.removeRange(0, to.size - 2500) }
+            "test" -> if (d.has("name")) { val i = testSteps.indexOfFirst { it.getString("name") == d.getString("name") }; if (i < 0) testSteps.add(d) else testSteps[i] = d } else testLine = d.optString("text")
+            "download" -> getting[d.getString("id")] = "${100 * d.getLong("now") / d.getLong("whole").coerceAtLeast(1)}%"
+            "imported" -> imported(d, "The PC sent what it learned")       // SyncProvider took a file of the PC
             "boot" -> boot[d.getString("name")] = d.getString("state") to d.getString("text")
             "phase" -> { phase = d.getString("name"); if (run == "going" && phase in listOf("restart", "check")) at = total }
             "plan" -> if (run == "going") { total = d.getInt("total"); at = 0; statusOf.clear() }
@@ -120,7 +123,7 @@ class Store(private val app: App) {
         version = d.getString("version")
         pictures = d.getJSONObject("pictures")
         connected = d.getJSONObject("connection").getString("state") != "none"
-        d.optJSONObject("unfinished")?.let { u -> unfinished = u.getString("run"); restarted = u.getBoolean("restarted") }
+        d.optJSONObject("unfinished")?.let { u -> restarted = u.getBoolean("restarted"); if (u.has("test")) openTest = u.getString("test") else unfinished = u.getString("run") }
         d.optJSONObject("device")?.let { x -> useDevice(x) } ?: loadGuide()
         call("help") { val h = it as JSONObject; manual = h.getJSONArray("chapters").objects(); chapters = h.getJSONObject("pages") }
         opening = false
@@ -129,6 +132,11 @@ class Store(private val app: App) {
 
     /** Goes on with a run that the restart interrupted. */
     private fun resume(): Boolean {
+        if (openTest.isNotEmpty()) {
+            page = "tools"; sheet = "test"
+            if (!restarted) testState = "restart" else if (connected) finishTest() else { turnOn = 4; testState = "wait"; watch(true) }
+            return true
+        }
         if (unfinished.isEmpty()) return false
         if (!restarted) { run = "restart"; page = "review"; review = JSONObject().put("run", unfinished).put("items", JSONArray()).put("total", 1) } else if (connected) finish(unfinished) else { turnOn = 4; run = "wait"; page = "review"; review = null }
         return true
@@ -146,7 +154,7 @@ class Store(private val app: App) {
 
     /** Also called each time the app comes to the front, because the user may come back from the Settings. */
     fun look() {
-        if (opening || run == "going" || looking) return
+        if (opening || run == "going" || testState == "going" || looking) return
         looking = true
         Thread {
             val shell = app.host.shell
@@ -180,7 +188,7 @@ class Store(private val app: App) {
         clock.removeCallbacksAndMessages(null)
         if (!on) return
         again = 0
-        val step = object : Runnable { override fun run() { if (connected || again++ > if (run == "wait") 40 else 5) return; look(); clock.postDelayed(this, 7000) } }
+        val step = object : Runnable { override fun run() { if (connected || again++ > if (run == "wait" || testState == "wait") 40 else 5) return; look(); clock.postDelayed(this, 7000) } }
         step.run()
         if (connected) look()
     }
@@ -215,15 +223,18 @@ class Store(private val app: App) {
     /** Opens a page and loads what it shows. Pages that need a device lead to Setup without one. */
     fun go(p: String) {
         if (run == "going" || run == "restart") { say("Molt is still working"); return }
+        if (testState in listOf("going", "restart", "wait")) { say("The test is still running"); sheet = "test"; return }
         if (run == "wait") run = ""
         if (p in listOf("apps", "tweaks", "repair", "undo") && !ready) { say(if (connected) "Finish the setup first" else "Molt is not connected"); page = "setup"; return }
         if (run != "") { run = ""; review = null }
+        if (p == "get" && page != "get") beforeGet = page
         page = p
         when (p) {
             "apps" -> if (apps.isEmpty() && busy["check"] != true) readApps()
             "undo" -> { history = null; call("history") { history = (it as JSONArray).objects() } }
             "repair" -> { drift = null; call("repair_check") { drift = it as JSONObject } }
-            "tweaks" -> { if (sets.isEmpty()) call("tweak_sets") { sets = (it as JSONArray).objects() }; if (tweaks.isEmpty()) call("tweaks") { tweaks = (it as JSONArray).objects() }; if (official.isEmpty()) call("official") { official = (it as JSONArray).objects() } }
+            "tweaks" -> { if (sets.isEmpty()) call("tweak_sets") { sets = (it as JSONArray).objects() }; if (tweaks.isEmpty()) call("tweaks") { tweaks = (it as JSONArray).objects() } }
+            "get" -> if (official.isEmpty()) call("official") { official = (it as JSONArray).objects() }
         }
     }
 
@@ -232,6 +243,7 @@ class Store(private val app: App) {
     fun help() { helpAt = chapters.optString(page); sheet = ""; if (page != "help" && page != "tools") before = page; page = "help" }
     fun tools() { sheet = ""; if (page != "help" && page != "tools") before = page; page = "tools" }
     var before = "device"
+    var beforeGet = "device"
 
     /** The engine writes into a private file, and that file goes to the place that the user picked. */
     private fun save(command: String, data: JSONObject, to: android.net.Uri, said: (Any?) -> String) {
@@ -245,6 +257,42 @@ class Store(private val app: App) {
         }
     }
     fun share(to: android.net.Uri, own: Boolean) = save("share", JSONObject().put("own", own), to) { val n = (it as JSONObject).optInt("new_apps"); if (n == 1) "Saved with 1 unknown app" else "Saved with $n unknown apps" }
+    /** An export of any other installation, or a device test. */
+    fun importData(from: android.net.Uri) {
+        val file = java.io.File(app.cacheDir, "in-data.zip")
+        runCatching { app.contentResolver.openInputStream(from)!!.use { i -> file.outputStream().use { i.copyTo(it) } } }.onFailure { say("The file could not be read: ${it.message}", true); return }
+        call("import_data", JSONObject().put("path", file.path), wrong = { file.delete(); say(it, true) }) { file.delete(); imported(it as JSONObject, "") }
+    }
+    private fun imported(d: JSONObject, start: String) {
+        val names = d.optJSONArray("names").strings().joinToString(", "); val n = d.optInt("entries")
+        if (d.optInt("new") == 0) { if (start.isEmpty()) say("Molt has this data already"); return }
+        say(start.ifEmpty { "Imported: ${names.ifEmpty { "no device" }}" } + if (n > 0) ", with $n new " + (if (n == 1) "description" else "descriptions") else "")
+        if (n > 0 && apps.isNotEmpty()) call("apps") { takeApps(it as JSONObject) }
+    }
+
+    // ---------------------------------------------------------------- the device test
+    var testState by mutableStateOf("")              // "", going, restart, wait, done, stopped
+    val testSteps = mutableStateListOf<JSONObject>()
+    var testLine by mutableStateOf("")
+    var testResult by mutableStateOf<JSONObject?>(null)
+    private var openTest = ""                        // the test whose second half waits for the restart
+    fun startTest(restart: Boolean) {
+        testSteps.clear(); testLine = ""; testResult = null; testState = "going"; WorkService.start(app)
+        call("test", JSONObject().put("changes", true).put("restart", restart), wrong = { testState = "stopped"; testLine = it; WorkService.stop(app) }) { tested(it as JSONObject) }
+    }
+    private fun tested(d: JSONObject) {
+        WorkService.stop(app); testResult = d; apps = emptyList()
+        if (d.optBoolean("open")) { openTest = d.getString("id"); restarted = true; testState = "restart" } else { openTest = ""; testState = "done" }
+    }
+    private fun finishTest() {
+        val id = openTest; openTest = ""; testState = "going"
+        call("test_finish", JSONObject().put("id", id), wrong = { testState = "stopped"; testLine = it }) { tested(it as JSONObject) }
+    }
+    fun saveTest(to: android.net.Uri) = save("test_save", JSONObject().put("id", testResult!!.getString("id")).put("device_id", testResult!!.getString("device_id")), to) { sheet = ""; testState = ""; "Saved" }
+
+    var lifting by mutableStateOf<JSONObject?>(null)  // the locked app that the sheet asks about
+    fun lift(pkg: String) = call("lift", JSONObject().put("package", pkg)) { val keep = sel.toMap(); takeApps(it as JSONObject); sel.clear(); sel.putAll(keep); level = -1; sheet = ""; query = pkg; say("Allowed. It is under Unknown apps now") }
+
     fun saveState(to: android.net.Uri) = save("export", JSONObject(), to) { "Saved" }
     fun useState(from: android.net.Uri) {
         val file = java.io.File(app.cacheDir, "in-state")
@@ -264,7 +312,7 @@ class Store(private val app: App) {
     fun takeApps(d: JSONObject) {
         apps = d.getJSONArray("apps").objects().map { a ->
             Item(a.getString("package"), a.getString("name"), a.text("does"), a.text("lose"), a.getString("group"), a.getInt("level"), a.text("action"), a.getJSONArray("options").strings(), a.text("careful"), a.text("needs"),
-                a.text("refuse"), a.text("note"), a.text("evidence"), a.text("state"), a.text("by"), a.optBoolean("twin"), a.text("local"), a.text("free"))
+                a.text("refuse"), a.text("note"), a.text("evidence"), a.text("state"), a.text("by"), a.optBoolean("twin"), a.text("local"), a.text("free"), a.text("free_id"), a.optBoolean("lift"))
         }
         locked = d.getJSONArray("locked").objects()
         titles = d.getJSONObject("titles")
@@ -351,7 +399,7 @@ class Store(private val app: App) {
         val id = d.getJSONObject("release").getString("id")
         getting[id] = "Installing"
         call("official_install", JSONObject().put("id", id).put("apk", d.getString("apk")).put("accept", accept), wrong = { getting.remove(id); say(it, true) }) {
-            getting.remove(id); say("Installed"); official = emptyList(); call("official") { l -> official = (l as JSONArray).objects() }
+            getting.remove(id); say("Installed"); call("official") { l -> official = (l as JSONArray).objects() }
         }
     }
 

@@ -29,9 +29,12 @@ class Shots {
             val s = (RuntimeEnvironment.getApplication() as App).store
             c.setup(); idle(700)
             var n = 0; while (s.opening && n++ < 60) { Thread.sleep(50); idle(50) }
-            s.sheet = ""; s.toast = ""; s.run = ""; s.connected = true
+            s.sheet = ""; s.testState = ""; s.toast = ""; s.run = ""; s.connected = true
             if (s.apps.isEmpty()) { s.readApps(); pass(900) }
-            when (page) { "extras", "log", "tools" -> s.page = page; "help" -> { s.page = "apps"; s.help() }; "review" -> s.makeReview(); "about" -> { s.page = "device"; s.sheet = "about" }; "keyboard" -> { s.page = "apps"; s.sheet = page; s.loadBoards() }; "nosetup" -> { s.connected = false; s.page = "setup" }; else -> s.go(page) }
+            when (page) { "extras", "log", "tools" -> s.page = page; "help" -> { s.page = "apps"; s.help() }; "review" -> s.makeReview(); "about" -> { s.page = "device"; s.sheet = "about" }; "keyboard" -> { s.page = "apps"; s.sheet = page; s.loadBoards() }; "test", "testing", "tested" -> { s.page = "tools"; s.sheet = "test"; s.testSteps.clear(); s.testState = ""
+                    if (page != "test") { s.testState = if (page == "testing") "going" else "done"; listOf("Connecting" to "ok", "ROM, settings and all apps" to "ok", "Silence, limit, suspend, turn off, uninstall" to "fail").forEach { (n, x) -> s.testSteps.add(org.json.JSONObject().put("name", n).put("state", x).put("note", if (x == "fail") "The device disconnected." else "")) }; s.testResult = org.json.JSONObject().put("failed", org.json.JSONArray(listOf("Silence"))).put("file", "a.zip") } }
+                "lift" -> { s.page = "apps"; s.lifting = s.locked.first { it.optBoolean("lift") }; s.sheet = "lift" }
+                "nosetup" -> { s.connected = false; s.page = "setup" }; else -> s.go(page) }
             pass(900)
             for (m in more) { if (m.startsWith("scroll")) swipe(c.get(), m.drop(6).toInt()); if (m == "toast") s.say("Answer added to the library"); if (m.startsWith("tap")) { val (x, y) = m.drop(3).split(",").map { it.toFloat() }; tap(c.get(), x, y) } }
             pass(if ("toast" in more) 700 else 900)
