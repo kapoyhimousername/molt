@@ -1,0 +1,267 @@
+package com.vinceretutal.molt
+
+import android.content.Intent
+import android.provider.Settings
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import org.json.JSONArray
+import org.json.JSONObject
+
+fun JSONArray?.objects(): List<JSONObject> = if (this == null) emptyList() else List(length()) { getJSONObject(it) }
+fun JSONArray?.strings(): List<String> = if (this == null) emptyList() else List(length()) { getString(it) }
+fun JSONObject.text(key: String): String = if (isNull(key)) "" else optString(key)
+
+/** One app of the list. */
+data class Item(val pkg: String, val name: String, val does: String, val lose: String, val group: String, val level: Int, val action: String, val options: List<String>,
+                val careful: String, val needs: String, val refuse: String, val note: String, val evidence: String, val state: String, val by: String, val twin: Boolean, val local: String)
+
+/** What the screens show, and what they ask the engine to do. */
+class Store(private val app: App) {
+    class Wait(val done: (Any?) -> Unit, val wrong: (String) -> Unit, val name: String)
+
+    private val waits = HashMap<Int, Wait>()
+    private var next = 1
+    val busy = mutableStateMapOf<String, Boolean>()
+
+    var opening by mutableStateOf(true)
+    var fatal by mutableStateOf("")
+    val boot = mutableStateMapOf<String, Pair<String, String>>()
+    var version by mutableStateOf("")
+    var page by mutableStateOf("device")
+    var sheet by mutableStateOf("")
+    var toast by mutableStateOf("")
+    var toastBad by mutableStateOf(false)
+
+    var connected by mutableStateOf(false)
+    var device by mutableStateOf<JSONObject?>(null)
+    var pictures = JSONObject()
+    var guide by mutableStateOf<List<JSONObject>>(emptyList())
+    var after by mutableStateOf<List<String>>(emptyList())
+    val marked = mutableStateMapOf<String, Boolean>()
+    var wantPairing by mutableStateOf(false)
+    var managed by mutableStateOf<JSONObject?>(null)
+
+    var apps by mutableStateOf<List<Item>>(emptyList())
+    var locked by mutableStateOf<List<JSONObject>>(emptyList())
+    var titles = JSONObject()
+    var prompt = ""
+    val sel = mutableStateMapOf<String, String>()
+    var level by mutableIntStateOf(1)
+    var query by mutableStateOf("")
+    var phase by mutableStateOf("")
+
+    var review by mutableStateOf<JSONObject?>(null)
+    var run by mutableStateOf("")                    // "", going, restart, done, stopped
+    var total by mutableIntStateOf(0)
+    var at by mutableIntStateOf(0)
+    val statusOf = mutableStateMapOf<String, String>()
+    var result by mutableStateOf<JSONObject?>(null)
+    var unfinished by mutableStateOf("")
+    private var restarted = false
+
+    var history by mutableStateOf<List<JSONObject>?>(null)
+    var drift by mutableStateOf<JSONObject?>(null)
+    var tweaks by mutableStateOf<List<JSONObject>>(emptyList())
+    var official by mutableStateOf<List<JSONObject>>(emptyList())
+    var boards by mutableStateOf<JSONObject?>(null)
+    var trust by mutableStateOf<JSONObject?>(null)
+    val log = mutableStateListOf<String>()
+
+    val ready get() = connected && device?.optBoolean("ready") == true
+    val kind get() = if (device?.text("form") == "tablet") "tablet" else "phone"
+
+    fun say(text: String, bad: Boolean = false) { toast = text.lineSequence().first(); toastBad = bad }
+
+    fun call(name: String, data: JSONObject = JSONObject(), wrong: ((String) -> Unit)? = null, done: (Any?) -> Unit = {}) {
+        val id = next++
+        waits[id] = Wait(done, wrong ?: { say(it, true) }, name)
+        busy[name] = true
+        app.host.call(name, id, data.toString())
+    }
+
+    fun arrived(kind: String, text: String) {
+        val d = JSONObject(text)
+        when (kind) {
+            "reply" -> waits.remove(d.getInt("id"))?.let { w ->
+                busy.remove(w.name)
+                if (d.getBoolean("ok")) w.done(d.opt("data")) else w.wrong(d.optString("data"))
+            }
+            "log" -> { d.getString("line").split("\n").forEach { log.add(it) }; if (log.size > 3000) log.removeRange(0, 500) }
+            "boot" -> boot[d.getString("name")] = d.getString("state") to d.getString("text")
+            "phase" -> { phase = d.getString("name"); if (run == "going" && phase in listOf("restart", "check")) at = total }
+            "plan" -> if (run == "going") { total = d.getInt("total"); at = 0; statusOf.clear() }
+            "item" -> if (run == "going") { at = d.getInt("index"); statusOf[d.getString("package")] = d.optString("status", "done") }
+        }
+    }
+
+    // ---------------------------------------------------------------- start, connection, setup
+    fun begin() = call("boot", wrong = { fatal = it }) {
+        val d = it as JSONObject
+        version = d.getString("version")
+        pictures = d.getJSONObject("pictures")
+        connected = d.getJSONObject("connection").getString("state") != "none"
+        d.optJSONObject("unfinished")?.let { u -> unfinished = u.getString("run"); restarted = u.getBoolean("restarted") }
+        d.optJSONObject("device")?.let { x -> setDevice(x) } ?: loadGuide()
+        opening = false
+        if (!resume() && !ready) page = "setup"
+    }
+
+    /** Goes on with a run that the restart interrupted. */
+    private fun resume(): Boolean {
+        if (unfinished.isEmpty()) return false
+        if (!restarted) { run = "restart"; page = "review"; review = JSONObject().put("run", unfinished).put("items", JSONArray()).put("total", 1) } else if (connected) finish(unfinished) else return false
+        return true
+    }
+
+    private fun setDevice(d: JSONObject) { device = d; connected = true; loadGuide() }
+
+    fun loadGuide() = call("setup", JSONObject().put("brand", device?.text("brand") ?: brand()).put("locale", app.resources.configuration.locales[0].toLanguageTag())) {
+        val g = it as JSONObject
+        guide = g.getJSONArray("steps").objects()
+        after = g.getJSONArray("after").strings()
+    }
+
+    private fun brand() = when (android.os.Build.MANUFACTURER.lowercase()) { "oneplus", "oppo", "realme" -> "oplus"; "vivo" -> "vivo"; "xiaomi" -> "xiaomi"; "samsung" -> "samsung"; else -> "any" }
+
+    /** Also called each time the app comes to the front, because the user may come back from the Settings. */
+    fun look() {
+        if (opening || run == "going") return
+        Thread {
+            val on = app.host.shell.debugging() && app.host.reconnect()
+            app.mainExecutor.execute {
+                debugging = app.host.shell.debugging()
+                val was = connected
+                connected = on
+                if (on && (!was || device == null)) call("device") { setDevice(it as JSONObject); if (run == "") resume() }
+            }
+        }.start()
+    }
+    var debugging by mutableStateOf(false)
+
+    fun paired() { app.mainExecutor.execute { say("Paired"); marked["pair"] = true; look() } }
+
+    fun stepState(id: String): String = when (id) {
+        "unlock" -> if (connected || debugging || Settings.Global.getInt(app.contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1) "done" else "open"
+        "wireless" -> if (connected || debugging) "done" else "open"
+        "pair" -> if (connected) "done" else "open"
+        "limits" -> when (device?.text("limits")) { "accepted" -> "done"; "refused" -> "bad"; else -> if (marked[id] == true) "done" else "open" }
+        else -> if (ready) "done" else "open"
+    }
+    val current get() = guide.firstOrNull { stepState(it.getString("id")) != "done" }?.getString("id") ?: ""
+
+    fun doctor(done: () -> Unit = {}) = call("doctor") { checked(it as JSONObject); done() }
+    fun checked(d: JSONObject) {
+        d.optJSONArray("managed")?.let { managed = it.getJSONObject(0); sheet = "managed"; return }
+        if (sheet == "managed") sheet = ""
+        setDevice(d.getJSONObject("device"))
+        if (device?.text("limits") == "refused") say("The device is ready, but it refuses limits", true) else say("${device?.text("name")} is ready")
+    }
+
+    fun openDeveloperOptions() {
+        val i = Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { app.startActivity(i) }.onFailure { runCatching { app.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+    }
+
+    fun openSettings() { app.startActivity(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+
+    fun go(p: String) {
+        if (run == "going" || run == "restart") { say("Molt is still working"); return }
+        if (p in listOf("apps", "tweaks", "repair", "undo") && !ready) { say(if (connected) "Finish the setup first" else "Molt is not connected"); page = "setup"; return }
+        if (run != "") { run = ""; review = null }
+        page = p
+        when (p) {
+            "apps" -> if (apps.isEmpty() && busy["check"] != true) readApps()
+            "undo" -> { history = null; call("history") { history = (it as JSONArray).objects() } }
+            "repair" -> { drift = null; call("repair_check") { drift = it as JSONObject } }
+            "tweaks" -> { if (tweaks.isEmpty()) call("tweaks") { tweaks = (it as JSONArray).objects() }; if (official.isEmpty()) call("official") { official = (it as JSONArray).objects() } }
+        }
+    }
+
+    // ---------------------------------------------------------------- apps
+    fun readApps() { page = "apps"; call("check") { setApps(it as JSONObject) } }
+
+    fun setApps(d: JSONObject) {
+        apps = d.getJSONArray("apps").objects().map { a ->
+            Item(a.getString("package"), a.getString("name"), a.text("does"), a.text("lose"), a.getString("group"), a.getInt("level"), a.text("action"), a.getJSONArray("options").strings(), a.text("careful"), a.text("needs"),
+                a.text("refuse"), a.text("note"), a.text("evidence"), a.text("state"), a.text("by"), a.optBoolean("twin"), a.text("local"))
+        }
+        locked = d.getJSONArray("locked").objects()
+        titles = d.getJSONObject("titles")
+        prompt = d.getString("prompt")
+        setLevel(1)
+    }
+
+    fun setLevel(n: Int) {
+        level = n
+        val want = apps.filter { it.level in 1..n && it.options.isNotEmpty() && it.needs.isEmpty() && it.state == "on" }.associate { it.pkg to it.action }
+        sel.keys.filter { it !in want }.forEach { sel.remove(it) }
+        sel.putAll(want)
+    }
+
+    fun choose(pkg: String, action: String?) { if (action == null) sel.remove(pkg) else sel[pkg] = action; level = -1 }
+
+    // ---------------------------------------------------------------- the run
+    fun makeReview() {
+        review = null; run = ""; page = "review"
+        call("review", JSONObject().put("choices", JSONObject(sel.toMap())), wrong = { page = "apps"; say(it, true) }) { review = it as JSONObject }
+    }
+
+    fun apply() {
+        val id = review!!.getString("run")
+        run = "going"; total = review!!.getInt("total"); at = 0; phase = "changes"
+        WorkService.start(app)
+        call("apply", JSONObject().put("run", id), wrong = { run = "stopped"; WorkService.stop(app); say(it, true) }) { run = "restart"; unfinished = id; restarted = false; WorkService.stop(app) }
+    }
+
+    fun restart() { restarted = true; call("restart") }
+
+    fun finish(id: String) {
+        run = "going"; page = "review"; total = 1; at = 1; phase = "check"; review = JSONObject().put("run", id).put("items", JSONArray()).put("total", 1)
+        call("finish", JSONObject().put("run", id), wrong = { run = ""; page = "device"; say(it, true) }) {
+            result = it as JSONObject; run = "done"; unfinished = ""; sel.clear(); apps = emptyList()
+            call("device") { d -> setDevice(d as JSONObject) }
+        }
+    }
+
+    fun undo(packages: List<String>) = call("undo", JSONObject().put("packages", JSONArray(packages))) {
+        val d = it as JSONObject
+        history = d.getJSONArray("history").objects(); apps = emptyList()
+        val failed = d.getJSONArray("failed").objects()
+        if (failed.isNotEmpty()) say(failed[0].getString("why"), true) else say(if (packages.size == 1) "Undone" else "${packages.size} changes undone")
+    }
+
+    fun repair() { run = "going"; page = "review"; total = drift!!.getJSONArray("items").length(); at = 0; phase = "changes"; review = JSONObject().put("run", "").put("items", JSONArray()).put("total", total)
+        call("repair", wrong = { run = ""; page = "repair"; say(it, true) }) { unfinished = (it as JSONObject).getString("run"); if (unfinished.isEmpty()) { run = ""; page = "device" } else { restarted = false; run = "restart" } } }
+
+    // ---------------------------------------------------------------- tweaks and other apps
+    fun tweak(id: String, value: String) = call("tweak", JSONObject().put("id", id).put("value", value)) {
+        val d = it as JSONObject
+        tweaks = tweaks.map { t -> if (t.getString("id") == id) JSONObject(t.toString()).put("now", d.opt("now")).put("mine", d.getString("status") == "done" || t.optBoolean("mine")) else t }
+        if (d.getString("status") !in listOf("done", "already")) say(d.getJSONArray("notes").strings().firstOrNull() ?: "The device kept the old value", true)
+    }
+
+    fun undoTweak(id: String) = call("tweak_undo", JSONObject().put("id", id)) { tweaks = (it as JSONObject).getJSONArray("tweaks").objects() }
+
+    val getting = mutableStateMapOf<String, String>()
+    fun getOfficial(id: String) {
+        getting[id] = "Loading"
+        call("official_get", JSONObject().put("id", id), wrong = { getting.remove(id); say(it, true) }) {
+            val d = it as JSONObject
+            if (d.getJSONObject("check").getBoolean("confirm")) { getting.remove(id); trust = d; sheet = "trust" } else putOfficial(d, "")
+        }
+    }
+
+    fun putOfficial(d: JSONObject, accept: String) {
+        val id = d.getJSONObject("release").getString("id")
+        getting[id] = "Installing"
+        call("official_install", JSONObject().put("id", id).put("apk", d.getString("apk")).put("accept", accept), wrong = { getting.remove(id); say(it, true) }) {
+            getting.remove(id); say("Installed"); official = emptyList(); call("official") { l -> official = (l as JSONArray).objects() }
+        }
+    }
+
+    fun loadBoards() { boards = null; call("keyboards") { boards = it as JSONObject } }
+}

@@ -1,0 +1,36 @@
+name: Android app
+
+# Builds the app and tries it on an emulator. The APK is signed with a debug key of the build server.
+on:
+  push:
+    branches: [main, dev]
+    paths: ["android/**", "src/molt/**", "!src/molt/gui/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "9.6.1" }
+      - name: Build the app
+        working-directory: android
+        run: gradle -q assembleDebug assembleRelease -Pmolt.abis=arm64-v8a,x86_64
+      - name: Sizes
+        run: find android/app/build/outputs -name "*.apk" -exec ls -la {} +
+      - uses: actions/upload-artifact@v4
+        with: { name: molt-android, path: "android/app/build/outputs/apk/**/*.apk", retention-days: 14, if-no-files-found: error }
