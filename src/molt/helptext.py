@@ -9,9 +9,9 @@ import os
 import re
 
 FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "guide.md")
-PARTS = {"Both apps": "all", "Windows and Fedora": "pc", "Android app": "phone", "Test a version": "test"}
+PARTS = {"Both apps": "all", "Windows and Linux": "pc", "Android app": "phone", "Test a version": "test"}
 # Which chapter the question mark of a page opens. "extras" exists only in the Android app.
-PAGES = {"device": "remove-bloat", "apps": "remove-bloat", "review": "what-each-action-does", "tweaks": "tweaks", "extras": "extras", "repair": "after-a-system-update", "undo": "undo-a-change",
+PAGES = {"device": "remove-bloat", "apps": "remove-bloat", "review": "what-each-action-does", "tweaks": "tweaks", "get": "get-apps", "extras": "extras", "repair": "after-a-system-update", "undo": "undo-a-change",
          "setup": {"pc": "set-up-a-device", "phone": "set-up-the-android-app"}, "log": "when-something-goes-wrong"}
 
 

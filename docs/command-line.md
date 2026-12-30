@@ -49,6 +49,8 @@ Run `py -3 molt-cli.py doctor` once for every device. A good result starts its l
 | --- | --- | --- |
 | Read | `snapshot --profile A` | no |
 | See the suggestions | `plan`. It opens the review page. Tick the apps and press **Copy choices** | no |
+| Take over an export or a device test of another installation | `import FILE` | no |
+| Try what the ROM allows | `test`. `--out FOLDER` names the folder, and `--yes` starts every part without a question | yes, and undoes it |
 | Write the export for an LLM | `share`. `--out FILE` names the file, and `--without-own-apps` leaves out the apps that you installed | no |
 | Look at the unknown apps | `unknown`. `unknown --copy` copies a research prompt, and `unknown --paste` reads the answer | no |
 | Save the choice | `plan --code "<the copied text>"`, or a ready selection: `plan --level minimal` or `plan --level recommended` | no |

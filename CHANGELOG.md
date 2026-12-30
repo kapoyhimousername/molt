@@ -6,9 +6,17 @@ The first release. The device test ran on a OnePlus Pad Pro with ColorOS 17 (`OP
 
 ### Added
 
+- **Get apps**: 31 free apps from F-Droid, SolCube, otweak, OriginOS Toolkit and Shizuku. Molt downloads them itself, compares the certificate and installs them over ADB. The Android app also installs them without a connection, with one question of Android.
+- **Test this device** in all apps, with the same result as the program `Molt-device-test.exe`. New parts: which system apps the ROM protects, two more ways to uninstall, and the USB state around the restart.
+- **Import** takes over an export or a device test from Windows, Linux or Android.
+- A PC and the Android app exchange what they learned when the device is connected. The switch is under Help, Tools.
+- The library grew from 340 to 1270 entries: vivo, iQOO, Xiaomi, OPPO and OnePlus apps, and 130 common apps with their names from Google Play.
+- 99 of 145 locks became warnings after a second research. A lock that is only a guess can be lifted for one app with **Allow**.
+- When the PC does not see the device after a restart, Molt starts the adb server again and then says what to do with the cable.
+- A folder for Linux distributions without a package. Molt follows light and dark, animations and text size of GNOME and KDE, and shows progress in docks that support it.
 - Help inside both apps: the whole manual with a search, opened at the chapter for the page, and tools. On the PC, controls show a short explanation under the pointer.
 - **Export for an AI**: one ZIP file with what Molt learned about the devices, unknown apps, refusals and imported answers. Each part names the version of Molt, and private data is left out. `share` does the same on the command line.
-- Molt for Windows can install Molt for Android. The installer of a release contains the app.
+- Molt for Windows and Linux can install Molt for Android. The Windows installer of a release contains the app.
 - **adb in every terminal** adds adb to the PATH of the user account.
 - Panes of glass in both apps: the bar, the header over the list, messages, menus and sheets show and bend the content below them. The Android app can use solid colors in place of them.
 - The Android app has layouts for phones, foldables, tablets, split screen and free windows. In a wide window the details of an app stand beside the list. The page stays when the device turns or folds.
@@ -24,7 +32,6 @@ The first release. The device test ran on a OnePlus Pad Pro with ColorOS 17 (`OP
 - Extras in the Android app: Circle to Search, gestures and rules, refresh rate per app, frame rate and temperature, and apps that play sound together.
 - A device test for the real devices: one program that reads, tries and undoes, and packs one result file.
 - Three sets of tweaks, and colors and shapes for the lock screen clock of vivo.
-- Free replacements for 13 kinds of preinstalled apps.
 - A package for Fedora.
 - 46 settings of Android, OriginOS, HyperOS and One UI can be changed and undone one by one. Molt reads each value back.
 - `src/molt/data/setup.json` holds the exact setup steps for each brand, with the English and the Chinese name of every menu.

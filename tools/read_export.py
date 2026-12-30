@@ -24,6 +24,8 @@ args = ap.parse_args()
 
 with zipfile.ZipFile(args.file) as z:
     files = {n: z.read(n).decode("utf-8") for n in z.namelist()}
+if "result.json" in files:  # a file of the first device test program
+    files = knowledge._from_old_test(files)
 info = json.loads(files["export.json"])
 if info.get("schema") != knowledge.SCHEMA:
     sys.exit("This is no export of Molt, or it has another format: %s" % info.get("schema"))
@@ -36,8 +38,12 @@ print("Data files that changed since the export: %s\n" % (", ".join(changed) or 
 shipped = core.read_json(core.os.path.join(core.DATA_DIR, "catalog.json"))
 known = {e["match"].lower() for e in shipped["entries"]} | {c["package"].lower() for c in shipped["core"]}
 new_rows, said = [], []
-for d in info["devices"]:
-    base = "devices/%s/" % d["device_id"]
+everything = [("", d) for d in info["devices"]]
+for name in files:  # what the user imported from others has the same form
+    if name.startswith("imported/") and name.endswith("/export.json"):
+        everything += [(name[:-len("export.json")], d) for d in json.loads(files[name])["devices"]]
+for top, d in everything:
+    base = top + "devices/%s/" % d["device_id"]
     dev = d.get("device", {})
     print("== %s, %s, build %s" % (dev.get("name", d["device_id"]), dev.get("rom", ""), dev.get("build", "")))
     rows = list(csv.DictReader(io.StringIO(files.get(base + "apps_new.csv", ""))))
@@ -49,6 +55,20 @@ for d in info["devices"]:
     for pkg, what in (d.get("refused") or {}).items():
         expected = planner.expected_refusal(dev.get("sdk") or 0, planner.brand_of({"brand": dev.get("brand", ""), "skin": dev.get("rom", "")}), what.split(" ")[0], pkg, True)
         print("   refused: %-50s %s%s" % (pkg, what, "" if expected else "   <- the planner does not expect this"))
+    for name, text in files.items():
+        if not name.startswith(base + "tests/"):
+            continue
+        result = json.loads(text)
+        print("   test %s: failed %s" % (name.rsplit("/", 1)[1], ", ".join(s["name"] for s in result.get("steps", []) if not s["ok"]) or "nothing"))
+        for a in result.get("actions", []):
+            print("     %-12s %-10s %s" % (a["action"], a["status"], a["package"]))
+        for way, x in (result.get("ways") or {}).items():
+            print("     %-12s %s" % (way, "worked" if x["gone"] else "refused: %s" % (x["answer"].get("error") or "")))
+        for pkg, x in (result.get("refusals") or {}).items():
+            if x["status"] != "done":
+                print("     protected by the ROM: %-40s %s" % (pkg, "; ".join(x["notes"])[:120]))
+        for x in (result.get("restart") or {}).get("apps", []):
+            print("     restart: %-12s %s" % (x["action"], "stayed" if x.get("survived") else "was lost"))
 library = json.loads(files["library.json"])
 print("\nLibrary of the user: %d new entries, %d that change a shipped one" % (len(library["new"]), len(library["changed"])))
 said = [json.loads(t) for n, t in sorted(files.items()) if n.startswith("answers/")]

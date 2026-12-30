@@ -10,33 +10,36 @@ Everything that is not finished, in the order of the work. The tables below hold
 
 | Id | Task | State | Where to start |
 | --- | --- | --- | --- |
-| N1 | Release 2.0.0: sign, try, publish | waiting for the owner | [releasing.md](releasing.md) |
-| N2 | One run of the released apps on the OnePlus Pad Pro, with "Disable system optimization" on | waiting for the owner | manual, "Test a version" |
-| N3 | Use the export of the tablet: ROM build and date per catalog entry (C6), new refusals | after N2 | [improving-the-catalog.md](improving-the-catalog.md) |
-| N4 | vivo X300 Ultra, OriginOS 7: first export, catalog entries (C7), refusals, lock screen clock, extras | next release. The device is not at hand | [devices.md](devices.md) |
-| N5 | Xiaomi 14 and Redmi K70 Pro, HyperOS: the same | next release | [devices.md](devices.md) |
-| N6 | Wi-Fi on the real devices: pairing, a restart, `getprop ro.serialno` over Wi-Fi (D8) | next release | `src/molt/link.py` |
-| N7 | Extras on real devices: Circle to Search, gestures, refresh rate per app, frame rate (F5). On the OnePlus Pad Pro the touch screen is `touchpanel` | with N2 | `Helper.kt`, `Touch.kt` |
-| N8 | Long press of the power key and volume in steps of 1% (features.md) | open | [features.md](features.md) |
-| N9 | Fedora, see below | next release | |
-| N10 | Claude Project | only when the owner asks for it | [claude-project.md](claude-project.md) |
+| N1 | Device test on the OnePlus Pad Pro, with "Disable system optimization" on | waiting for the owner | [device-test.md](device-test.md) |
+| N2 | Device test on the vivo X100s Pro | waiting for the owner | [device-test.md](device-test.md) |
+| N3 | Device test on the Xiaomi 14, if he can get it | waiting for the owner | [device-test.md](device-test.md) |
+| N4 | Use the results: refusals, locks, new entries, build and date per entry (C6, C7), setup steps | next, after N1 and N2 | [improving-the-catalog.md](improving-the-catalog.md) |
+| N5 | One run of Molt on Fedora with a real device, by cable and Wi-Fi | waiting for the owner | manual, "Test a version" |
+| N6 | Refresh the data, final build of `main`, sign, try, publish 2.0.0 | after N4. The owner gets all steps again | [releasing.md](releasing.md) |
+| N7 | Claude Project: title, description, instructions, handoff prompt | after the owner confirms the release | [claude-project.md](claude-project.md) |
+| N8 | Wi-Fi on the real devices: pairing, a restart, `getprop ro.serialno` over Wi-Fi (D8) | with N1 and N2 when there is time | `src/molt/link.py` |
+| N9 | Extras on real devices: Circle to Search, gestures, refresh rate per app, frame rate (F5) | with N1 and N2 when there is time | `Helper.kt`, `Touch.kt` |
+| N10 | vivo X300 Ultra and Redmi K70 Pro | when they are at hand | [devices.md](devices.md) |
+| N11 | Long press of the power key and volume in steps of 1% (features.md) | open | [features.md](features.md) |
+| N12 | Undo on the PC what the Android app changed, and the other way round | idea. Today each app undoes its own changes | `knowledge.export`, `runs.json` |
 
-### Fedora
+### Linux
 
-Fedora Workstation 44 or newer has to work as well as Windows. The package is built for every change on `main`, and the build server clicks through a whole run in the installed window.
+Linux is an equal part of the first release. The build server clicks through a whole run in the installed Fedora package on X11 and Wayland, and in the unpacked folder.
 
 | Part | State |
 | --- | --- |
-| Package with window, command and icons | done |
+| Package for Fedora with window, command and icons | done |
+| Folder for other distributions with `install.sh`, built on Ubuntu 22.04 | done |
 | Newest adb from Google, checked, in `~/.local/share/molt/platform-tools` | done, the same code as on Windows |
 | adb in every terminal | done, a link in `~/.local/bin`, tested by `tests/test_help.py` |
-| USB rights | Fedora 42 and newer has the rule for adb in systemd (`70-uaccess.rules`). No extra file is needed |
+| USB rights | Fedora 42 and newer has the rule for adb in systemd (`70-uaccess.rules`). `install.sh` names the package for Ubuntu and Debian |
 | Rollback without Molt | done, `ROLLBACK_ALL.sh` |
-| Cable and Wi-Fi with a real device | open, needs the owner's Fedora laptop |
-| Wayland: window size, scaling at 125 and 150%, file dialogs, clipboard | open. The build server has X11 only |
-| Follow the theme and "Reduce animation" of GNOME while Molt runs | open, `src/molt/gui/app.py` |
-| Progress in the dock, and a notification at the end of a run | open. Windows has the taskbar button |
-| Molt.apk inside the package | open. `packaging/fedora/build.sh` takes `dist/Molt-android.apk` when it is there. The tool asks for the file until then |
+| Wayland: a whole run, layout at 125 and 150% | done on the build server with Weston. File dialogs and clipboard with GNOME: N5 |
+| Follow light and dark, animations and text size of the desktop | done, `src/molt/gui/linuxfx.py`. A change of animations counts when the window comes to the front |
+| Progress in the dock, and a notification at the end of a run | done. GNOME shows the bar only with an extension such as Dash to Dock |
+| Molt.apk | Molt takes `Molt-android.apk` from Downloads. `packaging/fedora/build.sh` packs a signed one from `dist/` |
+| Cable and Wi-Fi with a real device | N5 |
 | Signed package | open. Needs a GPG key of the owner |
 
 ## Requirements of the owner
@@ -85,7 +88,7 @@ Fedora Workstation 44 or newer has to work as well as Windows. The package is bu
 | Q40 | A light test version for the real devices before the release | done, 2026-12-30. The owner ran it on the OnePlus Pad Pro, results in [devices.md](devices.md) |
 | Q41 | Liquid glass in the Android app and in the window, only where it helps: clear, frosted or solid by a rule | done, 2026-12-30, [window.md](window.md), "Glass" |
 | Q42 | Every operation and its documentation are inside the apps. The files are a backup | done, 2026-12-30. Page Help with the manual and tools, tooltips on the PC |
-| Q43 | Fedora works as well as Windows, may follow later, and its tasks are written down | list above |
+| Q43 | Fedora works as well as Windows | replaced by Q66. List above |
 | Q44 | The user is told what to test, what to look for, what to collect and what to send, per platform, also in the repository | done, 2026-12-30, manual "Test a version", [testing.md](testing.md) |
 | Q45 | Limited data of a device is enough to go on, and more can arrive later | done, 2026-12-30, [devices.md](devices.md) |
 | Q46 | Data A: all data of the device, settings and apps, on every use and platform | done, 2026-12-30, `knowledge.collect`. Private values are left out |
@@ -99,6 +102,18 @@ Fedora Workstation 44 or newer has to work as well as Windows. The package is bu
 | Q54 | The Android app fits phones, tablets and foldables | done, 2026-12-30: four forms, drawn at 8 window sizes, emulator with 3 more |
 | Q55 | All errors of the tests are fixed | done, 2026-12-30, [fixes.md](fixes.md) |
 | Q56 | Comments say what the code does and why, so that nobody undoes a fix | done, 2026-12-30. Functions and files have descriptions, and fixes name their cause |
+| Q57 | The device test is final, in the source code, apart from the export, with the same features | done, 2026-12-30, [device-test.md](device-test.md) |
+| Q58 | Molt helps when the PC does not see the device after the restart | done, 2026-12-30, `core.Adb.replug` |
+| Q59 | Apps that the user installed belong to research and library | done, 2026-12-30, decision 48 |
+| Q60 | The export holds everything that was learned since a fresh installation, with all imports | done, 2026-12-30 |
+| Q61 | Exports can be imported on Windows, Linux and Android | done, 2026-12-30, `tests/test_sync.py` |
+| Q62 | The Android app synchronizes with the PC by itself, by cable and Wi-Fi | done, 2026-12-30, `sync.py`. Emulator test in `tools/android_test.py`. Real device: N1 |
+| Q63 | Looser protection after a thorough look at the exported data | done, 2026-12-30, decisions 45 to 47. N4 goes on with the new tests |
+| Q64 | Apps of other developers and free replacements are downloaded and installed inside Molt | done, 2026-12-30, **Get apps** |
+| Q65 | The first release contains the results of the vivo device, the tablet and possibly the Xiaomi 14 | waits for N1 to N4 |
+| Q66 | Linux works fully in the first release, especially Fedora | done on the build server, 2026-12-30. Real device: N5 |
+| Q67 | The owner gets every step for signing, testing and publishing again when the release is ready | with N6 |
+| Q68 | Claude Project after the release, only when he confirms | N7 |
 
 ## Phase 1: repository and core fixes
 

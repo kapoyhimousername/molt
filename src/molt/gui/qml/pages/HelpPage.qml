@@ -11,7 +11,7 @@ Scroll {
     property bool sync: true
     property var path: ({ on: false, fixed: false, other: "", folder: "" })
     property var phone: ({ shipped: false, installed: "" })
-    readonly property var names: ({ all: "Molt", pc: "Windows and Fedora", phone: "Android app", test: "Test a version" })
+    readonly property var names: ({ all: "Molt", pc: "Windows and Linux", phone: "Android app", test: "Test a version" })
     pad: Theme.px(width < 560 ? 14 : 26); most: Theme.px(880)
     function look() {
         Store.call("option", { key: "auto_sync" }, d => sync = d, e => {})

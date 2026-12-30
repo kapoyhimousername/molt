@@ -11,7 +11,7 @@ Do [signing.md](signing.md). It ends when `Test-SigningSetup.ps1` prints `Ready 
 All four have to come from the same commit of `main`.
 
 1. In the browser, open <https://github.com/kapoyhimousername/molt/actions/workflows/build.yml?query=branch%3Amain>.
-2. Click the newest run with a green tick. Scroll down to **Artifacts** and click `molt-app-folder`. If you want the Fedora package too, click `molt-fedora`.
+2. Click the newest run with a green tick. Scroll down to **Artifacts** and click `molt-app-folder`. Click `molt-fedora` and `molt-linux` too. They are the versions for Linux.
 3. Open <https://github.com/kapoyhimousername/molt/actions/workflows/android.yml?query=branch%3Amain>, click the newest run with a green tick, scroll down to **Artifacts** and click `molt-android`.
 4. Open <https://github.com/kapoyhimousername/molt/tree/main>, click the green button **Code**, then **Download ZIP**. The file is called `molt-main.zip`.
 
@@ -76,10 +76,22 @@ Android accepts an update only from the same certificate. Keep the backup of the
 1. Open <https://github.com/kapoyhimousername/molt/releases/new>.
 2. Click **Choose a tag**, type `v2.0.0` and click **Create new tag: v2.0.0 on publish**. Under **Target**, choose `main`.
 3. Title: `Molt 2.0.0`. Text: copy the section `2.0.0` of `CHANGELOG.md`, and add the line with the SHA-256.
-4. Drag these files into the field **Attach binaries**: `Molt-2.0.0-setup.exe` and `Molt-android.apk` from the folder `signed`, `molt-main.zip` from Downloads, and the `.rpm` file of `molt-fedora` when there is one.
+4. Drag these files into the field **Attach binaries**: `Molt-2.0.0-setup.exe` and `Molt-android.apk` from the folder `signed`, `molt-main.zip` from Downloads, the `.rpm` file from `molt-fedora.zip`, and the `.tar.gz` file from `molt-linux.zip`.
 5. Press **Publish release**. The repository stays private, so only people with access see the page. Give the files to family and friends another way, for example Google Drive, together with `molt-main.zip`.
 
 The GPL asks for the source code of each version that someone receives. The ZIP of the same commit fulfills that, also while the repository is private.
+
+## Linux
+
+The package for Fedora and the folder for other distributions are built before the Android app is signed, so they do not contain it. Molt for Linux takes `Molt-android.apk` from the folder Downloads. To build a package with the signed app inside, copy `Molt-android.apk` to `dist/` of the repository on a Fedora PC and run `packaging/fedora/build.sh`. The first lines of that file name the packages it needs.
+
+## Refresh the data
+
+Apps of others change their versions and sometimes their certificate. Do this before each release:
+
+1. Open <https://github.com/kapoyhimousername/molt/actions/workflows/data.yml>, click **Run workflow**, then the green button.
+2. Download the artifacts. `sources` holds `sources.json` with the certificates and file rules, `apps` holds names and categories from Google Play, and `helper` holds the helper for the device.
+3. Compare `sources.json` with `src/molt/data/replacements.json` and `official.json`, and take over what changed. `python tools/merge_apps.py apps.json` adds new common apps. The two files of `helper` go to `src/molt/data/helper` when its source changed.
 
 ## Before the next version
 

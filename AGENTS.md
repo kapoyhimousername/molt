@@ -18,14 +18,16 @@ This file is the entry point for every contributor, human or LLM. Read it, then 
 2. The undo line is on the disk before the change is made.
 3. Every change is read back. A result counts only after the read-back.
 4. Molt changes user 0 only.
-5. Protection rules win over every plan. The user's own rules in `config/protect_user.json` survive updates.
+5. Protection rules win over every plan. The user's own rules in `config/protect_user.json` survive updates. The user may lift a lock that is only a guess (`planner.GUESS`), never one with a checked reason.
 6. An unknown package is never suggested and never uninstalled. The user may limit it, or turn off one unknown system app per run. The locks in `planner.unknown_lock()` and the protection rules stay.
 7. No LLM and no network is needed at run time, for known and unknown devices. Research may add catalog entries, but it never becomes a step that a user has to do.
 8. Serial numbers, account names and owner names never reach a file or a log.
 9. Text from other projects never reaches a device by itself. A person merges it here first.
 10. A command that fails never reports success. This includes the rollback scripts.
 11. A fix keeps its comment. The comment names the cause, and `docs/fixes.md` has a row for it.
-12. An answer of an LLM that a user imports never unlocks a protected app.
+12. An answer of an LLM and an imported file never unlock a protected app, and never change a device.
+13. An entry of the catalog names a source that was opened. Without one, its evidence is `unverified`.
+14. Export, device test and synchronization share one form (`src/molt/knowledge.py`). A new fact goes into `FACTS` or `collect`, so that all three get it.
 
 ## Before a commit
 

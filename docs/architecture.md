@@ -27,12 +27,13 @@ molt-cli.py ───────────────────┴> molt.c
 | `src/molt/engine.py` | What the windows call: one worker thread, numbered requests, progress events |
 | `src/molt/tweaks.py`, `data/tweaks.json` | Settings with read-back, undo file and sets |
 | `src/molt/keyboards.py` | Which keyboards start before the first unlock, and the test |
-| `src/molt/onphone.py`, `helper/` | A helper of 20 kB that runs on the device as the shell user: names, icons, uninstall on Android 17 |
-| `src/molt/official.py` | Download, signature check and installation of apps by other developers |
-| `src/molt/knowledge.py` | What Molt learned, with the version stamp, and the export for an LLM |
+| `src/molt/onphone.py`, `helper/` | A helper of 20 kB that runs on the device as the shell user: names, icons, two ways to uninstall |
+| `src/molt/official.py`, `Installer.kt` | Download, signature check and installation of apps from GitHub and F-Droid. Without ADB the Android app uses the installer of Android |
+| `src/molt/knowledge.py` | What Molt learned, with the version stamp, the export for an LLM, and the import |
+| `src/molt/sync.py`, `SyncProvider.kt` | The exchange between a PC and the Android app over ADB |
 | `src/molt/helptext.py`, `data/guide.md` | The manual inside the apps |
 | `src/molt/probe.py` | The device test, see [device-test.md](device-test.md) |
-| `src/molt/gui/` | The window: PySide6 and QML |
+| `src/molt/gui/` | The window: PySide6 and QML. `winfx.py` and `linuxfx.py` talk to the desktop |
 | `android/` | The Android app: Kotlin, Compose and the same Python engine through Chaquopy |
 | `src/molt/mock_adb.py`, `selftest.py` | Simulated devices and the end-to-end test |
 | `src/molt/data/protect_rules.json` | Shipped protection rules |
