@@ -303,6 +303,14 @@ def main():
         step("the signed release build can be installed", "Success" in said)
         sh("am start -n %s/.MainActivity" % APP)
         step("the release build starts", until("^Set up Molt$", 120))
+        for _ in range(3):
+            sh("input swipe 360 1150 360 700 250")
+        until("^Check the device$", 40)
+        if not find("(?i)Molt reads the model"):
+            tap("^Check the device$", 10)
+        at = [n for n in nodes() if n[0] == "Check the device"]
+        sh("input tap %d %d" % at[-1][1:3])
+        step("the release build reads the device", until("is set up$", 120))
         sh("settings put global animator_duration_scale 1; am force-stop %s; logcat -c -b crash; am start -n %s/.MainActivity" % (APP, APP))
         time.sleep(40)
         step("it draws with light and motion", APP not in adb("logcat", "-d", "-b", "crash"))
