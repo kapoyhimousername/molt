@@ -34,7 +34,8 @@ VersionInfoVersion={#FileVersion}
 VersionInfoCompany={#AppPublisher}
 VersionInfoDescription=Molt Setup
 VersionInfoProductName={#AppName}
-VersionInfoProductVersion={#AppVersion}
+VersionInfoProductVersion={#FileVersion}
+VersionInfoProductTextVersion={#AppVersion}
 DefaultDirName={autopf}\{#AppName}
 DisableProgramGroupPage=yes
 ; "Only for me" is the default. The dialog lets the user choose all users instead.
