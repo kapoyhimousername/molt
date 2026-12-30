@@ -2,11 +2,16 @@
 import base64
 import json
 import os
+import re
 import shlex
 
 from molt import core, engine
 
 NAME = "phone"  # stands for the only device. It is no serial number.
+
+
+READS = re.compile(r"(dumpsys|getprop|pm (list|path)|settings (get|list)|cmd (appops get|overlay list|role get|package list|uimode night$|window density$)|am get-|dpm list|cat /|for p in|service list|ime list|logcat -d|df |id$|getenforce)")
+CHANGES = re.compile(r">|;\s*(?!done|do )|&&|\bput\b|\bdelete\b")
 
 
 class Running:
@@ -68,6 +73,10 @@ class Phone:
 
     def shell(self, command, timeout):
         r = self.host.exec(command, int(timeout * 1000))
+        if r.getCode() == -1:
+            core.LOG.write("W", "molt", "The connection broke: " + bytes(r.getErr()).decode("utf-8", "replace"))
+            if READS.match(command) and not CHANGES.search(command) and self.host.reconnect():  # reading twice is harmless, changing twice is not
+                r = self.host.exec(command, int(timeout * 1000))
         if r.getCode() == -2:
             raise core.subprocess.TimeoutExpired(command, timeout)
         if r.getCode() == -1:

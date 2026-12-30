@@ -31,13 +31,17 @@ def shot(name):
 
 
 def nodes():
-    for _ in range(4):
+    for _ in range(5):
         text = adb("exec-out", "uiautomator dump --compressed /dev/tty 2>/dev/null")
         m = re.search(r"<\?xml.*</hierarchy>", text, re.S)
         if m:
             out = []
             for n in ET.fromstring(m.group(0)).iter("node"):
                 x1, y1, x2, y2 = map(int, re.findall(r"-?\d+", n.get("bounds")))
+                if (n.get("text") or "").endswith("isn't responding"):
+                    print("NOTE the emulator says:", n.get("text"), flush=True)
+                    sh("input keyevent 4")  # the slow build server, so the app gets more time
+                    return []
                 out.append((n.get("text") or n.get("content-desc") or "", (x1 + x2) // 2, (y1 + y2) // 2, n))
             return out
         time.sleep(1)
@@ -81,7 +85,8 @@ def step(name, ok, stop=True):
 
 
 def finish():
-    (OUT / "logcat.txt").write_text(adb("logcat", "-d", "-v", "threadtime", timeout=60)[-400000:], encoding="utf-8")
+    (OUT / "logcat.txt").write_text(adb("logcat", "-d", "-v", "threadtime", timeout=60)[-3000000:], encoding="utf-8")
+    (OUT / "anr.txt").write_text(sh("dumpsys activity lastanr")[:200000], encoding="utf-8")
     (OUT / "molt.log").write_text(sh("run-as %s sh -c 'cat files/molt/logs/*'" % APP)[-300000:], encoding="utf-8")
     (OUT / "screen.txt").write_text("\n".join("%r %d %d" % n[:3] for n in nodes()), encoding="utf-8")
     (OUT / "steps.json").write_text(json.dumps(steps, indent=1), encoding="utf-8")

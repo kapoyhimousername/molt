@@ -68,6 +68,9 @@ Item {
                 width: parent.room
                 list: [["Now", r.done ? r.a.state + (r.a.by ? ", changed by Molt" : ", changed outside Molt") : r.a.state === "limited" ? "Limited" : "On"], ["What it does", r.a.does], ["You lose", r.a.lose], ["What changes", r.can ? Store.how(parent.act) : ""], ["On this ROM", r.a.refuse], ["Note", r.a.note], ["Evidence", r.a.evidence ? r.a.evidence.charAt(0).toUpperCase() + r.a.evidence.slice(1) : ""], ["Chinese name", r.a.local && r.a.local !== r.a.name ? r.a.local : ""], ["Package", r.a.package, "mono"]]
             }
+            Row { visible: !!r.a.free; spacing: Theme.px(10)
+                T { text: "Free replacement: " + (r.a.free || ""); size: 13.5; tone: Theme.tx2; anchors.verticalCenter: parent.verticalCenter }
+                Btn { tiny: true; text: "Open its page on the " + Store.kind; onClicked: Store.call("replacement", { package: r.a.package }, d => Store.say("The page of " + d.name + " is open on the " + Store.kind)) } }
         }
     }
 }

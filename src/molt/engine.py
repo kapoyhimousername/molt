@@ -29,6 +29,13 @@ ERRORS = (core.ToolError, core.owners.OwnerError, adbtools.AdbSetupError, planne
 WATCH_SECONDS = 2.0
 
 
+def replacement(package):
+    """A free app without ads that does the same as a preinstalled one, from data/replacements.json."""
+    table = core.read_json(os.path.join(core.DATA_DIR, "replacements.json"))
+    last = package.rsplit(".", 1)[-1].lower()
+    return next(({"id": a["id"], "name": a["name"], "page": table["page"] % a["id"]} for a in table["apps"] if ".providers." not in package and re.fullmatch(a["for"], last)), None)
+
+
 class Refused(Exception):
     """A request that makes no sense now. The text is for the user."""
 
@@ -346,6 +353,8 @@ class Engine:
             known = catalog.find(a["package"])
             rows.append({"id": "", "package": a["package"], "name": a["name"], "local": (known or {}).get("zh", ""), "icon": icon, "group": "done", "own": False, "does": (known or {}).get("does", ""), "lose": (known or {}).get("lose", ""), "level": 0,
                          "action": "", "options": [], "careful": "", "needs": "", "refuse": "", "evidence": "", "source": "", "note": "", "state": a["word"], "by": a["by"]})
+        for r in rows:
+            r["free"] = "" if r["own"] else (replacement(r["package"]) or {}).get("name", "")
         names = {}
         for r in rows:
             names.setdefault(r["name"], []).append(r)
@@ -483,6 +492,15 @@ class Engine:
     # ---------------------------------------------------------------- tweaks, keyboards, official apps
     def journal(self):
         return os.path.join(self.ws.device_dir(self.did), "tweaks.jsonl")
+
+    def do_replacement(self, package):
+        """Opens the page of the free replacement in the browser of the device. The user installs it there."""
+        _s, adb, _dev, _did = self.context()
+        free = replacement(package)
+        if not free:
+            raise Refused("Molt knows no replacement for this app.")
+        adb.shell("am start --user 0 -a android.intent.action.VIEW -d " + free["page"])
+        return free
 
     def do_tweaks(self):
         _s, adb, dev, did = self.context()

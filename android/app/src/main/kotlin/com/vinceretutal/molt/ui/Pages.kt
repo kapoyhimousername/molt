@@ -124,6 +124,7 @@ private fun AppRow(s: Store, a: Item, first: Boolean, last: Boolean, open: Boole
                 val act = action ?: a.action
                 if (a.options.size > 1 && a.needs.isEmpty()) Seg(a.options.map { VERBS[it]!! }, a.options.indexOf(act), Modifier.fillMaxWidth()) { s.choose(a.pkg, a.options[it]) }
                 Facts(listOf(Triple("What it does", a.does, null), Triple("You lose", a.lose, null), Triple("What changes", if (a.options.isNotEmpty()) how(act, s.kind) else "", null), Triple("On this ROM", a.refuse, null), Triple("Note", a.note, null), Triple("Evidence", a.evidence.replaceFirstChar { it.uppercase() }, null), Triple("Package", a.pkg, null)))
+                if (a.free.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { T("Free replacement: ${a.free}", 13.5f, tone = look.tx2, modifier = Modifier.weight(1f)); Btn("Open its page", tiny = true) { s.call("replacement", JSONObject().put("package", a.pkg)) } }
             }
         }
     }

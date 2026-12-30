@@ -1,0 +1,20 @@
+{
+ "schema": "molt-replacements/1",
+ "updated": "2026-12-30",
+ "page": "https://f-droid.org/packages/%s/",
+ "apps": [
+  {"id": "org.fossify.gallery", "name": "Fossify Gallery", "for": "gallery3d?|gallery|photos|album"},
+  {"id": "org.fossify.filemanager", "name": "Fossify File Manager", "for": "filemanager|fileexplorer|files|myfiles"},
+  {"id": "org.fossify.calendar", "name": "Fossify Calendar", "for": "calendar"},
+  {"id": "org.fossify.clock", "name": "Fossify Clock", "for": "alarmclock|deskclock|clock|bbkclock"},
+  {"id": "org.fossify.math", "name": "Fossify Calculator", "for": "calculator2?|calculator"},
+  {"id": "org.fossify.notes", "name": "Fossify Notes", "for": "notes?|notepad"},
+  {"id": "org.fossify.voicerecorder", "name": "Fossify Voice Recorder", "for": "soundrecorder|recorder"},
+  {"id": "org.fossify.musicplayer", "name": "Fossify Music Player", "for": "music|player"},
+  {"id": "org.videolan.vlc", "name": "VLC", "for": "video"},
+  {"id": "org.breezyweather", "name": "Breezy Weather", "for": "weather2?"},
+  {"id": "org.mozilla.fennec_fdroid", "name": "Fennec, the Firefox of F-Droid", "for": "browser"},
+  {"id": "de.markusfisch.android.binaryeye", "name": "Binary Eye", "for": "ocrscanner|scanner|qrcode"},
+  {"id": "com.bobek.compass", "name": "Compass", "for": "compass2?"}
+ ]
+}

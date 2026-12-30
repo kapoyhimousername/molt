@@ -8,6 +8,7 @@ import android.provider.Settings
 import android.util.Log
 import io.github.muntashirakon.adb.AbsAdbConnectionManager
 import io.github.muntashirakon.adb.AdbStream
+import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.File
@@ -84,7 +85,7 @@ class Shell(private val context: Context) : AbsAdbConnectionManager() {
         val stream = try { Running(openStream("shell,v2,raw:$command")) } catch (e: Exception) {
             Log.w("Molt", "exec", e)
             runCatching { disconnect() }
-            return Result(-1, ByteArray(0), ByteArray(0))
+            return Result(-1, ByteArray(0), "${e.javaClass.simpleName} ${e.message}".toByteArray())
         }
         val whole = stream.whole(millis.toLong())
         stream.close()
@@ -102,11 +103,13 @@ class Shell(private val context: Context) : AbsAdbConnectionManager() {
         private val ended = CountDownLatch(1)
         @Volatile private var exit = -1
         @Volatile private var byLine = false
+        @Volatile private var why = "the stream ended early"
 
         init {
             thread(name = "shell", isDaemon = true) {
                 try {
-                    val from = DataInputStream(stream.openInputStream())
+                    // The buffer also repairs a fault of the library, whose read() returns bytes above 127 as negative numbers.
+                    val from = DataInputStream(BufferedInputStream(stream.openInputStream(), 65536))
                     while (true) {
                         val id = from.read()
                         if (id < 0) break
@@ -117,7 +120,8 @@ class Shell(private val context: Context) : AbsAdbConnectionManager() {
                             3 -> { exit = data[0].toInt() and 0xFF; break }
                         }
                     }
-                } catch (_: Exception) {
+                } catch (e: Exception) {
+                    why = "${e.javaClass.simpleName} ${e.message}"
                 }
                 for (i in 0..1) { if (rest[i].size() > 0) lines[i].offer(rest[i].toByteArray()); lines[i].offer(END) }
                 ended.countDown()
@@ -138,7 +142,7 @@ class Shell(private val context: Context) : AbsAdbConnectionManager() {
 
         fun whole(millis: Long): Result {
             val over = ended.await(millis, TimeUnit.MILLISECONDS)
-            return Result(if (!over) -2 else exit, synchronized(out) { out.toByteArray() }, synchronized(err) { err.toByteArray() })
+            return Result(if (!over) -2 else exit, synchronized(out) { out.toByteArray() }, if (over && exit == -1) why.toByteArray() else synchronized(err) { err.toByteArray() })
         }
 
         /** The next line of the output (1) or of the errors (2), or null at the end. */
