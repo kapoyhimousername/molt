@@ -179,7 +179,7 @@ class ExtrasService : Service() {
         startForeground(9, Notification.Builder(this, "extras").setSmallIcon(R.drawable.icon_line).setContentTitle("Extras of Molt are on")
             .setContentIntent(PendingIntent.getActivity(this, 4, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)).setOngoing(true).build())
         link = HelperLink(molt, { d -> main.post { heard(d) } }, {
-            main.post { extras.state = "starting"; main.postDelayed({ connect() }, 3000) }
+            main.post { if (running === this) { extras.state = "starting"; main.postDelayed({ connect() }, 3000) } }
             Unit
         })
         val filter = IntentFilter(Intent.ACTION_BATTERY_CHANGED).apply { addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_USER_PRESENT); addAction(ALARM) }

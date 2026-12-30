@@ -69,7 +69,7 @@ object Shapes {
     private fun line(vararg p: Double) = List(p.size / 2) { p[2 * it].toFloat() to p[2 * it + 1].toFloat() }
     private val circle = List(33) { val a = it * Math.PI / 16; Math.sin(a).toFloat() to -Math.cos(a).toFloat() }
     private val known: List<Pair<String, List<Pair<Float, Float>>>> = buildList {
-        for (turn in 0 until 8) { val c = circle.dropLast(1); val from = c.drop(turn * 4) + c.take(turn * 4); add("circle" to from + from.first()); add("circle" to (from + from.first()).reversed()) }
+        for (turn in 0 until 16) { val c = circle.dropLast(1); val from = c.drop(turn * 2) + c.take(turn * 2); add("circle" to from + from.first()); add("circle" to (from + from.first()).reversed()) }
         add("tick" to line(.0, .55, .35, .95, 1.0, .0)); add("tick" to line(.0, .4, .3, .8, 1.0, .0)); add("z" to line(.0, .0, 1.0, .0, .0, 1.0, 1.0, 1.0)); add("roof" to line(.0, 1.0, .5, .0, 1.0, 1.0))
     }.map { it.first to even(it.second) }
 

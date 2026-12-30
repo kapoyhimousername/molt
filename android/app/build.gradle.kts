@@ -41,6 +41,7 @@ chaquopy {
     defaultConfig { version = "3.13"; buildPython((findProperty("molt.python") as String?) ?: "python3.13"); extractPackages("molt") }
     sourceSets { getByName("main") { setSrcDirs(listOf(engine.map { it.destinationDir })) } }
 }
+tasks.withType<Test>().configureEach { testLogging { quiet { events("failed"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL } } }
 tasks.matching { it.name.startsWith("merge") && it.name.endsWith("PythonSources") }.configureEach { dependsOn(engine) }
 
 dependencies {
