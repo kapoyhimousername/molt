@@ -243,7 +243,10 @@ def layout(path, quick, pictures):
             d.wait(0.1)
             look("sheet " + sheet, w, h)
     d.js('Store.testing = false; Store.testResult = {file: "a.zip", failed: ["Restart"], managed: false, id: "x", device_id: "y"}; Store.testSteps = []')
-    look("sheet test done", 460, 380)
+    for w, h in ((1280, 760), (640, 480), (460, 380)):
+        d.size(w, h)
+        d.wait(0.1)  # a Flow moves its buttons with the next frame
+        look("sheet test done", w, h)
     d.js('Store.sheet = ""; Store.phase = ""')
     d.js('Store.result = {good: 12, bad: [{name: "App with a long name for a test", notes: ["The device refused the change and kept the app on."]}], checks: ["Unlock with PIN", "Camera"], report: ""}; Store.run = "done"; Store.page = "review"')
     for w, h in ((1280, 760), (640, 480), (460, 380)):
