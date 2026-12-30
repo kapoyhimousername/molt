@@ -282,7 +282,7 @@ class Store(private val app: App) {
     }
     private fun tested(d: JSONObject) {
         WorkService.stop(app); testResult = d; apps = emptyList()
-        if (d.optBoolean("open")) { openTest = d.getString("id"); restarted = true; testState = "restart" } else { openTest = ""; testState = "done" }
+        if (d.optBoolean("open")) { openTest = d.getString("id"); restarted = false; testState = "restart" } else { openTest = ""; testState = "done" }
     }
     private fun finishTest() {
         val id = openTest; openTest = ""; testState = "going"

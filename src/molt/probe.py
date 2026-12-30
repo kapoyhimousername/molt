@@ -224,8 +224,8 @@ class Probe:
             self.say("       %-12s %s%s" % (way, "worked" if gone else "refused", "" if again else ", and the app did NOT come back"))
 
     def restart_begin(self):
-        """Makes four changes and restarts the device. They are looked at in restart_end. In the Android app the restart ends the app, so both
-        halves are separate and the file holds what is open."""
+        """Makes the four changes that restart_end looks at. It does not restart. In the Android app the restart ends the app, so that app first
+        shows what to do afterwards, and its button "Restart now" restarts the device. The file holds what is open."""
         a, rows = self.applier(), []
         for p, action in zip(self.pick(4), LASTING):
             status, _rec = self.change(a, p, action)
@@ -233,14 +233,14 @@ class Probe:
         lock = keyboards.lock_type(self.adb.shell("dumpsys lock_settings"))
         self.data["restart"] = {"lock": lock, "apps": rows, "boot_before": core.read_boot_id(self.adb), "open": True, "usb_before": self.usb()}
         self.keep()
-        self.adb.restart()
 
     def usb(self):
         return core.LOG.mask(self.adb.shell(knowledge.FACTS["usb"]))[:3000]
 
     def restart_wait(self):
-        """Only on a PC: waits for the device and looks which keyboards run before the first unlock."""
+        """Only on a PC: restarts the device, waits for it and looks which keyboards run before the first unlock."""
         r = self.data["restart"]
+        self.adb.restart()
         if self.adb.wireless:
             self.say("       Unlock it when it is back, and turn Wireless debugging on again.")
         self.adb.sleep(10)

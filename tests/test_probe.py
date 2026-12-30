@@ -102,6 +102,8 @@ def test_the_android_app_goes_on_after_the_restart(monkeypatch):
     p.restart_begin()
     saved = knowledge.tests(e.ws, p.did)[p.id]
     assert saved["restart"]["open"] and not saved.get("finished")
+    assert core.read_boot_id(p.adb) == saved["restart"]["boot_before"]  # the app shows first what to do after the restart, and then its button restarts
+    p.adb.restart()
     q = probe.finish_test(start(env), p.id, **quiet)
     assert not q.data["restart"]["open"] and q.data["finished"] and all("survived" in x for x in q.data["restart"]["apps"]) and not q.data["restart"]["undo_failed"]
 

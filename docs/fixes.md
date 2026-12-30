@@ -28,6 +28,9 @@ Each row is a fault that happened. Read the row before you change the code it na
 | A control under the floating bar got no tap | The page scrolls under the bar | `LocalBelow` keeps free space after the last element | pictures, emulator |
 | The keyboard covered the list | Missing inset | `imePadding` in `Window.kt` | emulator |
 | A plain button had no edge in the light theme with animations off | White on white. The edge came only from the light effect | A thin border in `Btn`, `Kit.kt` and `Btn.qml` | pictures |
+| The device test in the Android app restarted the device before it said what to do afterwards | `probe.restart_begin` restarted by itself, as it must on a PC | `restart_begin` only makes the changes. The button **Restart now** of the app restarts, and on a PC `restart_wait` does | `tests/test_probe.py`, emulator |
+| Imported answers of a PC without a device never reached the Android app | `knowledge.export` refused an export without devices, and `sync.run` took that for "nothing to send" | Entries of the user's library count as content | `tests/test_sync.py`, emulator |
+| A disconnection between a change and its undo left an app changed when the user declined the restart | Only the restart step and the next test undid open changes | `Probe.finish` undoes what is open | `tests/test_probe.py` |
 
 ## Window
 
