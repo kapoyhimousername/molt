@@ -158,9 +158,9 @@ def switch(name):
 
 def three_fingers_down():
     """Writes the events of three fingers into the touch screen, as the hardware would."""
-    for part in sh("getevent -p").split("add device")[1:]:
+    for part in sorted(sh("getevent -p").split("add device")[1:], key=lambda t: "INPUT_PROP_DIRECT" not in t):
         x, y = (re.search(r"%s\s*: value -?\d+, min -?\d+, max (\d+)" % c, part) for c in ("0035", "0036"))
-        if x and y and "INPUT_PROP_DIRECT" in part:
+        if x and y:
             break
     path, mx, my = re.search(r"/dev/input/event\d+", part).group(0), int(x.group(1)), int(y.group(1))
     out = []
@@ -182,7 +182,7 @@ def three_fingers_down():
         send(3, 0x39, -1)
     send(1, 330, 0)
     send(0, 0, 0)
-    print("touch:", path, mx, my, sh("; ".join(out)).strip()[:200])
+    print("touch:", path, mx, my, sh("su 0 sh -c '%s'" % "; ".join(out)).strip()[:200])
 
 
 def extras(sdk):

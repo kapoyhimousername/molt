@@ -158,11 +158,11 @@ object Helper {
         }
 
         private fun open() {
-            for (part in run("getevent -p").second.split("add device").drop(1)) {
+            for (part in run("getevent -p").second.split("add device").drop(1).sortedBy { "INPUT_PROP_DIRECT" !in it }) {
                 val path = Regex("/dev/input/event\\d+").find(part)?.value ?: continue
                 val x = Regex("0035\\s*: value -?\\d+, min -?\\d+, max (\\d+)").find(part); val y = Regex("0036\\s*: value -?\\d+, min -?\\d+, max (\\d+)").find(part)
                 val keys = part.substringAfter("KEY (0001):", "").substringBefore("(00")
-                if (x != null && y != null && touch == null && "INPUT_PROP_DIRECT" in part) {
+                if (x != null && y != null && touch == null) {
                     val t = Touch(x.groupValues[1].toInt(), y.groupValues[1].toInt()) { tell(JSONObject().put("touch", it)) }
                     touch = t
                     read(path) { type, code, value -> t.event(type, code, value, SystemClock.elapsedRealtime()) }
