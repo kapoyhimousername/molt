@@ -83,6 +83,16 @@ Android accepts an update only from the same certificate. Keep the backup of the
 
 The GPL asks for the source code of each version that someone receives. The ZIP of the same commit fulfills that, also while the repository is private.
 
+## Description of the repository
+
+It stands on the right side of the repository page. To change it, open <https://github.com/kapoyhimousername/molt>, click the gear beside **About**, paste the text into **Description** and press **Save changes**.
+
+```text
+Molt manages the preinstalled apps of Android phones and tablets. It removes, disables or limits unwanted software from Windows, Linux or the device itself, verifies each change, keeps an undo record, and reapplies approved changes after system updates. Works without root. Tested on OriginOS, ColorOS and HyperOS.
+```
+
+Topics that fit: `android`, `adb`, `originos`, `coloros`, `hyperos`, `pyside6`, `jetpack-compose`.
+
 ## Linux
 
 The package for Fedora and the folder for other distributions are built before the Android app is signed, so they do not contain it. Molt for Linux takes `Molt-android.apk` from the folder Downloads. To build a package with the signed app inside, copy `Molt-android.apk` to `dist/` of the repository on a Fedora PC and run `packaging/fedora/build.sh`. The first lines of that file name the packages it needs.

@@ -121,7 +121,7 @@ Linux is an equal part of the first release. The build server clicks through a w
 | Q71 | A typical user needs no manual: every step and prerequisite is on the page where it is needed | done, 2026-12-31: where ADB comes from, its installation on Linux, what each level selects, what a ROM refuses, and what was done in another way |
 | Q72 | Setup says why ADB needs no installation when the PC has it | done, 2026-12-31, `Engine.adb_from` |
 | Q73 | All documents are current before the release, the files for assistants among them | done, 2026-12-31. Every `.md` file outside of the archive was read. The largest corrections: README, the knowledge files for assistants (they still said that OriginOS 7 refuses everything), features, icons, device pictures, commands |
-| Q74 | A description of the repository that sounds professional and is true | done, 2026-12-31. First paragraph of `README.md`, and the same text on GitHub |
+| Q74 | A description of the repository that sounds professional and is true | done, 2026-12-31. First paragraph of `README.md`. The text for the page on GitHub is in [releasing.md](releasing.md), and the owner pastes it |
 | Q75 | Every file and folder is named with its purpose, also those that are used rarely | done, 2026-12-31, [files.md](files.md), kept complete by `tests/test_files.py` |
 | Q76 | No dead files | done, 2026-12-31. Removed: 29 icon sizes that nothing read. Now used: `KNOWLEDGE_NETWORK.md`, which two files named and no code copied, and the picture of the Xiaomi 13, which had no model code |
 | Q77 | What the memory of the assistant knows and the repository did not | done, 2026-12-31, [continue.md](continue.md), "What the owner wants" |
