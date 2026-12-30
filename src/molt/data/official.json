@@ -1,0 +1,58 @@
+{
+  "schema": "molt-official/1",
+  "checked": "2026-12-30",
+  "note": "Apps of other developers. Molt downloads them from the release page of the project. No copy is in this repository. certificate is the SHA-256 of the certificate that signs the APK. Without one, Molt shows the fingerprint and the user confirms it once.",
+  "apps": [
+    {
+      "id": "solcube",
+      "name": "SolCube",
+      "does": "Adds Circle to Search, gestures, routines and frame generation for games to vivo and iQOO phones.",
+      "project": "https://github.com/HerrKaizer/SolCube",
+      "releases": "https://github.com/HerrKaizer/SolCube/releases/latest",
+      "api": "https://api.github.com/repos/HerrKaizer/SolCube/releases/latest",
+      "asset": "SolCube\\.apk",
+      "package": "dev.suite",
+      "brands": ["vivo"],
+      "min_sdk": 33,
+      "needs": "Wireless debugging stays on.",
+      "license": "All rights reserved. Personal, non-commercial use of the official releases is allowed.",
+      "certificate": null,
+      "certificate_note": "The project publishes no fingerprint. The APK could not be downloaded where this file was written.",
+      "seen": {"version": "6.2.6", "date": "2026-12-27", "size": 11398177, "sha256": "806b2760ed78456004a8aca89c3a72b1f9350dbd83a2d84e1b23e5abde780608"}
+    },
+    {
+      "id": "otweak",
+      "name": "Origin Tweaks (otweak)",
+      "does": "Changes the lock-screen clock, blur, widgets and the rotation button on OriginOS.",
+      "project": "https://github.com/Astreas-Core/otweak",
+      "releases": "https://github.com/Astreas-Core/otweak/releases/latest",
+      "api": "https://api.github.com/repos/Astreas-Core/otweak/releases/latest",
+      "asset": ".*\\.apk",
+      "package": "com.otweak.app",
+      "brands": ["vivo"],
+      "min_sdk": 24,
+      "needs": "Shizuku must run on the device.",
+      "license": "The README names MIT. The project has no license file.",
+      "certificate": null,
+      "certificate_note": "The project publishes no fingerprint. The APK could not be downloaded where this file was written. The build file signs releases with the debug key of the author's PC, so the certificate can change with a later release.",
+      "seen": {"version": "1.2", "date": "2026-08-31", "size": 52832033, "sha256": "8b315c86ef4079c1578a9da1dc2e43ac297ac702804829185aa219375ce68ea4"}
+    },
+    {
+      "id": "originos-toolkit",
+      "name": "OriginOS Toolkit",
+      "does": "Sets the refresh rate per app and offers 42 settings that can be undone.",
+      "project": "https://github.com/cameleonnbss/originos-toolkit",
+      "releases": "https://github.com/cameleonnbss/originos-toolkit/releases/latest",
+      "api": "https://api.github.com/repos/cameleonnbss/originos-toolkit/releases/latest",
+      "asset": "originos-toolkit-[0-9.]+-release\\.apk",
+      "package": "dev.cameleonnbss.originostoolkit",
+      "brands": ["vivo"],
+      "min_sdk": 29,
+      "needs": "Shizuku must run on the device.",
+      "license": "MIT",
+      "certificate": "dbd298e89c9d74c18dc177ba0851c39794cde78afe032d06b6bbe0189cb2577d",
+      "certificate_note": "From CHANGELOG.md of the project, which gives the result of apksigner for each release from 1.22.0 to 1.30.6. Molt has not measured it on an APK yet. A wrong value stops the installation.",
+      "seen": {"version": "1.35.0", "date": "2026-12-19", "size": 1713952, "sha256": "0ca3cf088dab691d9f1ff4859280c8528bd6f01286f2948ff408a8f1fb02ab8f"}
+    }
+  ]
+}
