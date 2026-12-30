@@ -1,0 +1,118 @@
+name: Windows app
+
+# Builds Molt.exe and the installer, installs it, clicks through a whole run with a simulated tablet, checks the
+# layout at several scalings and text sizes, and uninstalls it. The result is not signed.
+on:
+  push:
+    branches: [main, dev]
+    paths: ["src/molt/**", "packaging/**", "installer/**", "molt.spec", "pyproject.toml", "tools/make_version_file.py", "tools/signing/**", ".github/workflows/build.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONUTF8: "1"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  windows:
+    name: Build, install and test
+    runs-on: windows-2025
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -e ".[window,build]"
+      - name: Build the program folder
+        run: |
+          $v = python tools/make_version_file.py
+          "VERSION=$v" | Out-File $env:GITHUB_ENV -Append
+          "FILEVERSION=$(([regex]::Matches($v, '\d+') | Select-Object -First 3 | ForEach-Object Value) -join '.').0" | Out-File $env:GITHUB_ENV -Append
+          python -m PyInstaller --noconfirm --clean molt.spec
+          if ($LASTEXITCODE) { throw 'PyInstaller failed' }
+          $i = (Get-Item dist\Molt\Molt.exe).VersionInfo
+          if ($i.CompanyName -ne 'Vince Retutal' -or $i.ProductVersion -ne $v) { throw "Wrong version data: $($i | Out-String)" }
+          "{0:N0} MB" -f ((Get-ChildItem dist\Molt -Recurse -File | Measure-Object Length -Sum).Sum / 1MB)
+      - name: Build the installer
+        run: |
+          choco install innosetup --version=6.7.1 --no-progress -y | Out-Null
+          $iscc = Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $iscc) { choco install innosetup --no-progress -y; $iscc = Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+          "ISCC=$($iscc.FullName)" | Out-File $env:GITHUB_ENV -Append
+          & $iscc.FullName /Q "/DAppVersion=$env:VERSION" "/DFileVersion=$env:FILEVERSION" installer\molt.iss
+          if ($LASTEXITCODE) { throw 'Inno Setup failed' }
+      - name: Install for the current user
+        run: |
+          $setup = Get-ChildItem installer\output\Molt-*-setup.exe | Select-Object -First 1
+          $p = Start-Process $setup.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER',"/LOG=$PWD\install.log" -Wait -PassThru
+          if ($p.ExitCode) { throw "Setup ended with $($p.ExitCode)" }
+          $app = "$env:LOCALAPPDATA\Programs\Molt"
+          foreach ($f in "$app\Molt.exe", "$app\molt-cli.exe", "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Molt.lnk") { if (-not (Test-Path $f)) { throw "$f is missing" } }
+          "APP=$app" | Out-File $env:GITHUB_ENV -Append
+          "Installer: {0:N0} MB" -f ($setup.Length / 1MB)
+      - name: Self-test of the installed command line
+        run: |
+          & "$env:APP\molt-cli.exe" selftest | Select-Object -Last 4
+          if ($LASTEXITCODE) { throw 'The self-test failed' }
+      - name: A whole run through the installed window
+        timeout-minutes: 10
+        run: |
+          $p = Start-Process "$env:APP\Molt.exe" -ArgumentList '--ui-test',"$PWD\ui.json" -Wait -PassThru
+          if (-not (Test-Path ui.json)) { throw "No report, exit code $($p.ExitCode)" }
+          Get-Content ui.json
+          if ($p.ExitCode) { throw 'The window test failed' }
+      - name: Layout at several scalings and text sizes
+        timeout-minutes: 25
+        run: |
+          $bad = 0
+          foreach ($s in '1', '1.25', '1.5', '2') {
+            $env:QT_SCALE_FACTOR = $s
+            $more = if ($s -eq '1') { @('--pictures', "$PWD\pictures") } else { @('--quick') }
+            $p = Start-Process "$env:APP\Molt.exe" -ArgumentList (@('--layout-check', "$PWD\layout-$s.json") + $more) -Wait -PassThru
+            if (-not (Test-Path "layout-$s.json")) { throw "No report at $s, exit code $($p.ExitCode)" }
+            $r = Get-Content "layout-$s.json" | ConvertFrom-Json
+            "Scaling ${s}: $($r.looked_at) views, $($r.problems.Count) problems, $($r.qml_errors.Count) errors"
+            $r.problems + $r.qml_errors | Select-Object -First 30
+            $bad += $p.ExitCode
+          }
+          if ($bad) { throw 'The layout check found problems' }
+      - name: Uninstall
+        run: |
+          $p = Start-Process "$env:APP\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+          Start-Sleep 4
+          if ($p.ExitCode -or (Test-Path "$env:APP\Molt.exe") -or (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Molt.lnk")) { throw 'The uninstaller left files behind' }
+      - name: Signing with a throwaway certificate
+        run: |
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\signing\New-SigningCertificate.ps1 -OutDir "$env:RUNNER_TEMP\cert" -TestPassword 'throwaway-test-password'
+          if ($LASTEXITCODE) { throw 'The certificate was not created' }
+          $cert = Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert | Sort-Object NotBefore -Descending | Select-Object -First 1
+          Copy-Item dist\Molt "$env:RUNNER_TEMP\signed" -Recurse
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\signing\Sign-Release.ps1 -BuildDir "$env:RUNNER_TEMP\signed" -Thumbprint $cert.Thumbprint -Iscc $env:ISCC -OutDir "$env:RUNNER_TEMP\setup"
+          $code = $LASTEXITCODE
+          Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)"
+          Remove-Item "$env:RUNNER_TEMP\cert", "$env:RUNNER_TEMP\signed", "$env:RUNNER_TEMP\setup" -Recurse -Force
+          if ($code) { throw 'Sign-Release.ps1 failed' }
+      - uses: actions/upload-artifact@v4
+        with: { name: molt-app-folder, path: dist/Molt/, retention-days: 14, if-no-files-found: error }
+      - uses: actions/upload-artifact@v4
+        with: { name: molt-installer-unsigned, path: installer/output/*.exe, retention-days: 14, if-no-files-found: error }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: window-reports
+          retention-days: 7
+          path: |
+            ui.json
+            layout-*.json
+            pictures/
+            install.log

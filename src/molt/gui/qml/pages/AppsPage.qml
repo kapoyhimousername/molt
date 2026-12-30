@@ -1,0 +1,135 @@
+import QtQuick
+import QtQuick.Controls.Basic
+import "../parts"
+
+Item {
+    id: g
+    property var openRow: ({})
+    property bool lockedOpen: false
+    property bool only: false
+    property bool showPrompt: false
+    property bool showAnswer: false
+    readonly property var groups: ["A1", "A2", "A3", "A4", "R", "C", "V", "K", "Y", "E", "U", "done"]
+    readonly property bool low: height < 430
+    function title(k) { return k === "done" ? "Already changed" : k === "A4" ? "App stores" : k === "E" ? "Only if you know why" : Store.titles[k] || k }
+    function find() { field.input.forceActiveFocus(); field.input.selectAll() }
+    ListModel { id: rows }
+    function build() {
+        var q = Store.query.trim().toLowerCase()
+        var hit = a => (!only || Store.sel[a.package]) && (q === "" || (a.name + " " + a.package + " " + (a.local || "")).toLowerCase().indexOf(q) >= 0)
+        var out = []
+        groups.forEach(k => {
+            var l = Store.apps.filter(a => a.group === k && hit(a))
+            if (!l.length) return
+            out.push({ type: "head", key: k, first: false, last: false, n: l.length })
+            if (k === "U" && q === "" && !only) out.push({ type: "ask", key: "ask", first: true, last: false, n: 0 })
+            l.forEach((a, i) => out.push({ type: "app", key: a.package, first: i === 0 && !(k === "U" && q === "" && !only), last: i === l.length - 1, n: 0 }))
+        })
+        var c = only ? [] : Store.locked.filter(a => q === "" || (a.name + " " + a.package).toLowerCase().indexOf(q) >= 0)
+        if (c.length) {
+            out.push({ type: "locked", key: "locked", first: true, last: true, n: c.length })
+            if (lockedOpen || q !== "") c.forEach((a, i) => out.push({ type: "shut", key: a.package, first: i === 0, last: i === c.length - 1, n: 0 }))
+        }
+        rows.clear()
+        rows.append(out)
+    }
+    Connections {
+        target: Store
+        function onListed() { g.openRow = ({}); g.build() }
+        function onQueryChanged() { g.build(); view.positionViewAtBeginning() }
+        function onRowWanted(pkg) { for (var i = 0; i < rows.count; i++) if (rows.get(i).key === pkg) { view.show(i); return } Store.query = ""; g.only = false; for (i = 0; i < rows.count; i++) if (rows.get(i).key === pkg) { view.show(i); return } }
+    }
+    onOnlyChanged: { build(); view.positionViewAtBeginning() }
+    onLockedOpenChanged: { var y = view.contentY; build(); view.contentY = y }
+    Component.onCompleted: build()
+    readonly property var lockedBy: { var m = {}; Store.locked.forEach(a => m[a.package] = a); return m }
+    readonly property bool reading: !!Store.busy.check || !!Store.busy.answer
+
+    Column {
+        id: head
+        x: Theme.px(g.width < 560 ? 14 : 26); width: parent.width - x - Theme.px(g.width < 560 ? 14 : 22); y: Theme.px(g.low ? 8 : 14); z: 2; spacing: Theme.px(g.low ? 8 : 12)
+        Item {
+            width: parent.width; height: Theme.px(36)
+            T { id: h1; text: "Apps"; size: 27; w: 640; anchors.verticalCenter: parent.verticalCenter }
+            Row {
+                anchors { right: parent.right; verticalCenter: parent.verticalCenter } spacing: Theme.px(8)
+                Btn { tiny: true; height: Theme.px(36); radius: 12; visible: head.width > Theme.px(500); text: "Selected"; fill: g.only ? Qt.alpha(Theme.blue, 0.24) : Theme.up; tone: g.only ? Theme.blue : Theme.tx; enabled: Store.apps.length > 0; onClicked: g.only = !g.only }
+                Field { id: field; width: Math.min(Theme.px(230), head.width - h1.width - Theme.px(head.width > Theme.px(500) ? 160 : 60)); icon: "find"; hint: "Name or package"; onEdited: t => Store.query = t }
+                Press { width: Theme.px(36); height: width; radius: 12; label: "Read the device again"; tip: "Read the device again (F5)"; fill: Theme.up; enabled: !g.reading; onClicked: Store.readApps(); Glyph { anchors.centerIn: parent; name: "repair"; size: Theme.px(18); color: Theme.tx2 } }
+            }
+        }
+        Row {
+            visible: g.height > Theme.px(170)
+            width: parent.width; spacing: Theme.px(14)
+            Seg { id: seg; width: Math.min(parent.width, Theme.px(492)); options: head.width < Theme.px(430) ? ["None", "Low", "Medium", "High"] : ["None", "Minimal", "Recommended", "Thorough"]; index: Store.level; label: "Level"; enabled: Store.apps.length > 0; onPicked: i => Store.setLevel(i) }
+            T { visible: parent.width > seg.width + Theme.px(180); anchors.verticalCenter: parent.verticalCenter; width: parent.width - seg.width - parent.spacing; elide: Text.ElideRight; size: 13; tone: Theme.tx2
+                text: ({ "-1": "Your own selection", 0: "Keeps the device as it is now", 1: "Lock screen ads, ad services and store offers", 2: "Minimal and the leftovers", 3: "Also features that few people use" })[Store.level] }
+        }
+    }
+    ListView {
+        id: view
+        x: head.x; width: parent.width - x - 4; anchors { top: head.bottom; topMargin: Theme.px(10); bottom: parent.bottom }
+        model: rows; clip: true; cacheBuffer: 500; boundsBehavior: Flickable.StopAtBounds
+        topMargin: 4; bottomMargin: Theme.px(28)
+        opacity: g.reading ? 0 : 1; Behavior on opacity { NumberAnimation { duration: Motion.normal } }
+        ScrollBar.vertical: Bar1 {}
+        populate: Transition { enabled: Motion.on; NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 260 } }
+        NumberAnimation { id: glide; target: view; property: "contentY"; duration: Motion.on ? 420 : 0; easing.type: Easing.OutCubic }
+        function show(i) { glide.stop(); var from = contentY; positionViewAtIndex(i, ListView.Center); var to = contentY; contentY = from; glide.from = from; glide.to = to; glide.start() }
+        delegate: Loader {
+            id: cell
+            required property int index
+            required property string type
+            required property string key
+            required property bool first
+            required property bool last
+            required property int n
+            width: head.width
+            sourceComponent: type === "app" ? app : type === "head" ? title : type === "ask" ? ask : type === "locked" ? lockHead : shut
+            Component { id: app; AppRow { a: Store.byPkg[cell.key] || a; first: cell.first; last: cell.last; open: !!g.openRow[cell.key]; onToggleOpen: { var o = Object.assign({}, g.openRow); o[cell.key] = !o[cell.key]; g.openRow = o } } }
+            Component {
+                id: title
+                Item {
+                    height: Theme.px(cell.index === 0 ? 30 : 46)
+                    T { id: tt; x: Theme.px(12); anchors { bottom: parent.bottom; bottomMargin: Theme.px(7) } text: g.title(cell.key); w: 600 }
+                    T { anchors { left: tt.right; leftMargin: 8; baseline: tt.baseline } size: 13; tone: Theme.tx3; text: { Store.rev; var k = 0; Store.apps.forEach(a => { if (a.group === cell.key && Store.sel[a.package]) k++ }); return cell.key === "done" ? cell.n : k + " of " + cell.n } }
+                }
+            }
+            Component { id: ask; Ask { page: g } }
+            Component {
+                id: lockHead
+                Item {
+                    height: Theme.px(74)
+                    Press {
+                        y: Theme.px(16); width: parent.width; height: Theme.px(50); radius: 16; label: "Protected apps"; onClicked: g.lockedOpen = !g.lockedOpen
+                        Glyph { x: Theme.px(18); anchors.verticalCenter: parent.verticalCenter; name: "lock"; size: Theme.px(18); color: Theme.tx2 }
+                        T { x: Theme.px(58); width: parent.width - x - Theme.px(44); anchors.verticalCenter: parent.verticalCenter; text: cell.n + " protected apps. The " + Store.kind + " needs them to start, call, pay, unlock or update."; size: 13; tone: Theme.tx2; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight }
+                        Glyph { anchors { right: parent.right; rightMargin: Theme.px(18); verticalCenter: parent.verticalCenter } name: "down"; size: Theme.px(16); color: Theme.tx2; stroke: 2.4; rotation: g.lockedOpen ? 180 : 0; Behavior on rotation { NumberAnimation { duration: Motion.normal } } }
+                    }
+                }
+            }
+            Component {
+                id: shut
+                Item {
+                    readonly property var a: g.lockedBy[cell.key] || ({ name: "", why: "", package: "" })
+                    height: Theme.px(52)
+                    Rectangle { anchors.fill: parent; color: Theme.pane; opacity: 0.7; topLeftRadius: cell.first ? 16 : 0; topRightRadius: topLeftRadius; bottomLeftRadius: cell.last ? 16 : 0; bottomRightRadius: bottomLeftRadius; Rectangle { visible: !cell.first; x: Theme.px(58); width: parent.width - x - 14; height: 1; color: Theme.line } }
+                    AppIcon { x: Theme.px(12); anchors.verticalCenter: parent.verticalCenter; width: Theme.px(34); height: width; size: width; file: parent.a.icon || ""; glyph: "lock"; pkg: parent.a.package }
+                    Column { x: Theme.px(58); width: parent.width - x - 14; anchors.verticalCenter: parent.verticalCenter
+                        T { width: parent.width; text: parent.parent.a.name; w: 600; elide: Text.ElideRight }
+                        T { width: parent.width; text: parent.parent.a.why; size: 13; tone: Theme.tx2; elide: Text.ElideRight } }
+                }
+            }
+        }
+    }
+    Column {
+        anchors.centerIn: view; spacing: Theme.px(14); width: Math.min(view.width - 40, Theme.px(340))
+        visible: opacity > 0; opacity: g.reading ? 1 : 0; Behavior on opacity { NumberAnimation { duration: Motion.normal } }
+        T { anchors.horizontalCenter: parent.horizontalCenter; size: 17; w: 600; horizontalAlignment: Text.AlignHCenter; width: parent.width; wrapMode: Text.Wrap
+            text: ({ apps: "Reading the list of apps", details: "Reading each app", roles: "Reading the default apps", measure: "Reading battery and storage", present: "Reading what is off already", names: "Reading names and icons" })[Store.phase] || "Reading the " + Store.kind }
+        Track { width: parent.width; wait: true }
+        T { anchors.horizontalCenter: parent.horizontalCenter; visible: Store.phase === "names" && Store.phaseCount > 0; text: Store.phaseCount + " apps"; size: 13; tone: Theme.tx2 }
+    }
+    T { anchors.centerIn: view; visible: !g.reading && rows.count === 0 && Store.apps.length > 0; text: Store.query !== "" ? "No app has this name" : "Nothing is selected"; tone: Theme.tx2 }
+    Btn { anchors.centerIn: view; visible: !g.reading && Store.apps.length === 0; text: "Read the " + Store.kind; kind: "main"; big: true; onClicked: Store.readApps() }
+}

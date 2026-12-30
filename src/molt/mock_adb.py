@@ -59,6 +59,10 @@ def handle_shell(st, cmd):
     pk = st["packages"]
     if st.get("disconnect_on") and st["disconnect_on"] in cmd and not cmd.startswith(("pm list", "dumpsys", "cmd appops get", "am get")):
         return err("error: closed"), 255
+    if cmd.startswith("df ") and "; " in cmd:
+        for part in cmd.split("; "):
+            sys.stdout.write("@@\n") if part.startswith("echo") else handle_shell(st, part.split(" | ")[0])
+        return None, 0
     loop = re.match(r"^for p in (.*?); do (.*); done$", cmd)
     if loop:
         for name in loop.group(1).split():

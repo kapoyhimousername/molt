@@ -2,7 +2,7 @@
 
 Molt uses a self-signed certificate of its publisher. A signature proves that a file came from the owner and was not changed. The build server never sees the certificate.
 
-The installer does not exist yet. Until then, only the preparation below applies. The release steps come with the installer as `docs/releasing.md`.
+This page prepares a PC for signing. [releasing.md](releasing.md) describes the release itself.
 
 ## Differences to Resolvent
 
@@ -10,7 +10,7 @@ The installer does not exist yet. Until then, only the preparation below applies
 | --- | --- |
 | One certificate per program name | One publisher certificate for both programs. A PC that trusts Resolvent also trusts Molt |
 | Missing parts show up in the middle of signing | `Test-SigningSetup.ps1` checks everything first and names the step that fixes each part |
-| The owner compares versions by eye | Planned for the release script: it stops when the version of the app, the installer and the repository copy differ, and it compares the checksum of the build |
+| The owner compares versions by eye | The release script stops when the version of the build and of the repository copy differ |
 
 ## Before you start
 
@@ -75,7 +75,7 @@ Install **Inno Setup 6** (6.5 or later, not 7) from [jrsoftware.org/isdl.php](ht
 
 ## What users will see
 
-- A PC that does not trust the certificate shows a SmartScreen warning for an unknown publisher. **More info**, then **Run anyway** continues. The installer will offer to trust the certificate.
+- A PC that does not trust the certificate shows a SmartScreen warning for an unknown publisher. **More info**, then **Run anyway** continues. The installer offers to trust the certificate.
 - Smart App Control blocks self-signed programs, trusted or not. Windows Security > App & browser control shows whether it is on.
 - [SignPath Foundation](https://signpath.org/) signs open-source projects without a fee. Molt can apply after the repository is public with a release.
 

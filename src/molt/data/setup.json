@@ -113,7 +113,7 @@
      "Molt reads the model and the version, checks that no company manages the device, and tests whether it accepts limits.",
      "For the test, Molt writes one setting back with the value that it already has. Nothing changes."
    ]},
-   "check": "Every line in the result is green. Apps, Tweaks, Repair and Undo open."
+   "check": "This step turns green, and the pages Apps, Tweaks, Repair and Undo open."
   },
   {
    "id": "wifi", "title": "Optional: use Wi-Fi in place of the cable", "action": "pair", "optional": true,
@@ -128,7 +128,9 @@
   }
  ],
  "after": [
-  "When you are done with Molt, turn [[Developer options|开发者选项]] off with the switch at the top of its page. Some banking and payment apps do not open while it is on.",
-  "Your changes stay. Turn it on again before you use Molt the next time."
+  "Turn [[Developer options|开发者选项]] off with the switch at the top of its page.",
+  "Some banking and payment apps do not open while it is on.",
+  "Your changes stay.",
+  "Turn it on again before you use Molt the next time."
  ]
 }

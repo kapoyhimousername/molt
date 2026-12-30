@@ -16,8 +16,11 @@ import sys
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-MOCK = os.path.join(HERE, "mock_adb.py")
-PY = [sys.executable, "-m", "molt"]
+# The packaged program has no Python. Its command line starts the simulated adb and Molt itself.
+FROZEN = getattr(sys, "frozen", False)
+CLI = os.path.join(os.path.dirname(sys.executable), "molt-cli.exe" if os.name == "nt" else "molt-cli")
+MOCK = [CLI, "--mock-adb"] if FROZEN else [sys.executable, os.path.join(HERE, "mock_adb.py")]
+PY = [CLI] if FROZEN else [sys.executable, "-m", "molt"]
 
 PASSED, FAILED = [], []
 
@@ -142,16 +145,16 @@ class Env(object):
         os.makedirs(self.bin)
         if os.name == "nt":
             with open(os.path.join(self.bin, "adb.bat"), "w", encoding="utf-8", newline="") as f:
-                f.write('@"%s" "%s" --state "%s" %%*\r\n' % (sys.executable, MOCK, self.state))
+                f.write('@"%s" "%s" --state "%s" %%*\r\n' % (MOCK[0], MOCK[1], self.state))
         else:
             shim = os.path.join(self.bin, "adb")
             with open(shim, "w", encoding="utf-8") as f:
-                f.write('#!/bin/sh\nexec "%s" "%s" --state "%s" "$@"\n' % (sys.executable, MOCK, self.state))
+                f.write('#!/bin/sh\nexec "%s" "%s" --state "%s" "$@"\n' % (MOCK[0], MOCK[1], self.state))
             os.chmod(shim, 0o755)
 
     def use_device(self, st):
         json.dump(st, open(self.state, "w", encoding="utf-8"), indent=1)
-        s = {"schema": "molt-settings/1", "adb_path": "", "adb_command": [sys.executable, MOCK, "--state", self.state],
+        s = {"schema": "molt-settings/1", "adb_path": "", "adb_command": MOCK + ["--state", self.state],
              "fast_mode": True,
              "upstream": {"uad_url": file_url(os.path.join(self.fx, "uad_lists.json"))},
              "devices": {}, "shizuwall": {"package": "com.arslan.shizuwall", "mode": "manual",
@@ -319,7 +322,7 @@ def scenario_vivo(env):
     check(os.path.exists(os.path.join(env.root, "devices", did, "ROLLBACK_ALL.bat")), "ROLLBACK_ALL.bat written")
     rc, o = env.run("reconcile")
     check(rc == 0 and "COMPLIANT: nothing to re-apply" in o, "reconcile right after the run: compliant")
-    subprocess.run([sys.executable, MOCK, "--state", env.state, "--hook", "ota"])
+    subprocess.run(MOCK + ["--state", env.state, "--hook", "ota"])
     rc, o = env.run("reconcile")
     check(rc == 0 and "com.vivo.browser: wanted disable, enabled again" in o, "after a simulated OTA: re-enabled app detected (REGRESSED)")
     check("com.bbk.iqoo.logsystem: wanted bg_restrict" in o, "  ... reset app-ops / bucket detected (REGRESSED)")
@@ -509,7 +512,7 @@ def scenario_safety(env):
     ds = json.load(open(os.path.join(env.root, "devices", did, "desired_state.json"), encoding="utf-8"))
     check("com.vivo.weather" not in ds["packages"], "restore without --keep removes the package from the approved state")
     # an OTA adds a package; reconcile + finish must NOT make it 'known'
-    subprocess.run([sys.executable, MOCK, "--state", env.state, "--hook", "ota"])
+    subprocess.run(MOCK + ["--state", env.state, "--hook", "ota"])
     env.patch(lambda st: st["packages"]["com.vivo.magazine"].update({"enabled": 0}))
     env.run("reconcile", "--execute")
     rr = env.run_dir(did, "_reconcile")

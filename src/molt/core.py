@@ -38,7 +38,9 @@ TOOL_VERSION = __version__
 PACKAGE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(PACKAGE_DIR, "data")
 _LAUNCHER = os.path.join(os.path.dirname(os.path.dirname(PACKAGE_DIR)), "molt-cli.py")
-if os.path.isfile(_LAUNCHER):
+if getattr(sys, "frozen", False):
+    CMD = "molt-cli"
+elif os.path.isfile(_LAUNCHER):
     CMD = ('py -3 "%s"' if os.name == "nt" else 'python3 "%s"') % _LAUNCHER
 else:
     CMD = "molt"
@@ -3633,11 +3635,8 @@ def cmd_shizuku_start(ws, args):
 
 
 def cmd_selftest(ws, args):
-    here = os.path.dirname(os.path.abspath(__file__))
-    st = os.path.join(here, "selftest.py")
-    if not os.path.exists(st):
-        raise ToolError("selftest.py is missing next to core.py.")
-    return subprocess.call([sys.executable, "-m", "molt.selftest"] + (["--keep"] if args.keep else []),
+    start = [sys.executable, "--self-test"] if getattr(sys, "frozen", False) else [sys.executable, "-m", "molt.selftest"]
+    return subprocess.call(start + (["--keep"] if args.keep else []),
                            env=dict(os.environ, PYTHONPATH=os.path.dirname(PACKAGE_DIR)))
 
 
