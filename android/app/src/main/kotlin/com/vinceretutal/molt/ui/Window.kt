@@ -196,7 +196,7 @@ private fun DevicePage(s: Store, wide: Boolean) {
     val bitmap = remember(picture?.text("file")) { picture?.text("file")?.let { f -> runCatching { BitmapFactory.decodeFile(File(Python.getInstance().getModule("molt.core")["DATA_DIR"].toString(), f).path)?.asImageBitmap() }.getOrNull() } }
     val words: @Composable (Modifier) -> Unit = { m ->
         Column(m, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Column { T(d?.text("name") ?: "Molt", 36f, 640); if (d != null) T("${d.text("rom")} on Android ${d.text("android")}", 16f, tone = look.tx2) }
+            Column { T(d?.text("name") ?: "Molt", 36f, 640); if (d != null) T((if (d.text("rom").isEmpty()) "" else "${d.text("rom")} on ") + "Android ${d.text("android")}", 16f, tone = look.tx2) }
             if (d != null) Facts(listOf(Triple("Connection", if (s.connected) "Connected" else "Not connected", if (s.connected) look.green else look.orange), Triple("Model", d.text("model"), null),
                 Triple("Storage", d.optJSONObject("storage")?.let { "${it.getLong("used") / 1_000_000} of ${it.getLong("total") / 1_000_000} GB used" } ?: "", null),
                 Triple("Battery", d.optJSONObject("battery")?.takeIf { !it.isNull("level") }?.let { "${it.getInt("level")}%" } ?: "", null),

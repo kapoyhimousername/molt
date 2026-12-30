@@ -119,7 +119,7 @@
    "id": "wifi", "title": "Optional: use Wi-Fi in place of the cable", "action": "pair", "optional": true,
    "lines": {"any": [
      "Connect the PC and the device to the same Wi-Fi network. The device needs Android 11 or newer.",
-     "In [[Developer options|开发者选项]], tap the words [[Wireless debugging|无线调试]], turn on the switch at the top, and allow this network.",
+     "In [[Developer options|开发者选项]], tap the words [[Wireless debugging|无线调试]], turn on the switch at the top, tick [[Always allow on this network|始终允许通过此网络进行调试]] and tap [[Allow|允许]].",
      "Tap [[Pair device with pairing code|使用配对码配对设备]]. The device shows a code with six digits and an address.",
      "Type both here and press Pair. Leave that page open on the device until Molt says Paired.",
      "Unplug the cable. Molt finds the device by itself. If your router blocks the search, type the address from the main page of Wireless debugging."
@@ -132,8 +132,8 @@
    "id": "wireless", "title": "Turn on Wireless debugging", "action": "wireless",
    "lines": [
     "Connect the device to a Wi-Fi network. Mobile data does not work for this step.",
-    "Press Open Developer options here. If the page does not open, search for [[Developer options|开发者选项]] in [[Settings|设置]].",
-    "Turn on [[Wireless debugging|无线调试]] and allow this network."
+    "Press *Open Developer options* here. If the page does not open, search for [[Developer options|开发者选项]] in [[Settings|设置]].",
+    "Turn on [[Wireless debugging|无线调试]], tick [[Always allow on this network|始终允许通过此网络进行调试]] and tap [[Allow|允许]]. Then the device does not ask again after a restart."
    ],
    "check": "The switch Wireless debugging stays on."
   },

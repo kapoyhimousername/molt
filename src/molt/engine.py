@@ -196,7 +196,7 @@ class Engine:
         history = core.read_json(os.path.join(self.ws.device_dir(did), "run_history.json"), default={}).get("runs") or []
         last = history[-1] if history else None
         built = desired.get("last_verified_build_identity")
-        return {"id": did, "name": dev.label, "brand": planner.brand_of({"brand": dev.brand, "skin": dev.skin}), "model": dev.model, "rom": dev.skin, "android": dev.props.get("ro.build.version.release"), "sdk": dev.sdk,
+        return {"id": did, "name": dev.label, "brand": planner.brand_of({"brand": dev.brand, "skin": dev.skin}), "model": dev.model, "rom": "" if dev.skin.startswith("unknown") else dev.skin, "android": dev.props.get("ro.build.version.release"), "sdk": dev.sdk,
                 "build": dev.build, "form": dev.form, "locale": dev.props.get("persist.sys.locale") or dev.props.get("ro.product.locale") or "",
                 "connection": "wifi" if adb.wireless else "usb", "storage": space and {"used": space["used_kb"], "total": space["total_kb"]}, "battery": power, "color": info.get("color", 0),
                 "setup": info.get("setup"), "ready": (info.get("setup") or {}).get("version") == core.SETUP_VERSION, "limits": (info.get("setup") or {}).get("limits"),

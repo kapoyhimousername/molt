@@ -230,6 +230,10 @@ def main():
     time.sleep(25)
     sh("input keyevent 82")
     sh("am start -n %s/.MainActivity" % APP)
+    if tap(r"(?i)always allow on this network", 40):  # this emulator forgets the network. A device that was told to remember it does not ask
+        tap(r"^(Allow|ALLOW)$", 6)
+        time.sleep(3)
+        sh("am start -n %s/.MainActivity" % APP)
     step("after the restart the app connects by itself and checks the run", until("changes? made$", 240))
     tap("^Something broke$", 20, scroll=True)
     step("Undo lists the changes", until("^(Undo all|Bring back)$", 60))
