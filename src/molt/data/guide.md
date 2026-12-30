@@ -163,9 +163,12 @@ For an update, install the new version over the old one. Your devices, undo line
 
 ### Install on Fedora
 
-1. Double-click `molt-android-....noarch.rpm`. GNOME Software opens. Press **Install** and type your password. In a terminal, `sudo dnf install ./molt-android-*.rpm` does the same.
-2. Open **Molt** from the list of applications.
-3. Fedora 42 and newer gives the user on the screen access to the USB port of adb. If the device stays "Not connected", unplug the cable and plug it in again after the login.
+The same package works on Fedora 44 and newer.
+
+1. Open a terminal in the folder with the file: right-click an empty place in the folder and choose **Open in Terminal**.
+2. Run `sudo dnf install ./molt-android-*.rpm`, type your password, and answer `y`. Fedora says that it skipped the OpenPGP check, because the package has no signature. Use the terminal, because Fedora 45 can refuse such a package on a double-click.
+3. Open **Molt** from the list of applications.
+4. Fedora 42 and newer gives the user on the screen access to the USB port of adb. If the device stays "Not connected", unplug the cable and plug it in again after the login.
 
 ### Install on another Linux
 

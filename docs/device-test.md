@@ -19,6 +19,8 @@ The code is `src/molt/probe.py`. `packaging/device_test.py` and `device_test.spe
 3. Scroll down to **Artifacts** and click `molt-device-test`. The browser saves `molt-device-test.zip` in Downloads.
 4. Right-click the ZIP, choose **Extract all**, then **Extract**.
 
+On Fedora, install Molt (manual, "Install on Fedora") and use **Help**, **Tools**, **Test**. The `.exe` runs only on Windows.
+
 ## Run it
 
 1. Close Molt if it is open.

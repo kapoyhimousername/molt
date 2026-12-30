@@ -136,11 +136,30 @@ jobs:
     container: fedora:latest
     timeout-minutes: 30
     steps:
-      - run: dnf -y install git rpm-build rpmdevtools python3-devel pyproject-rpm-macros python3-setuptools python3-wheel python3-pip desktop-file-utils xorg-x11-server-Xvfb mesa-dri-drivers xcb-util-cursor weston
+      - run: dnf -y install git rpm-build python3-devel desktop-file-utils
       - uses: actions/checkout@v4
       - run: git config --global --add safe.directory "$PWD"
       - run: packaging/fedora/build.sh
-      - run: dnf -y install ./dist/*.rpm
+      - name: Not tied to the Python of one release
+        run: rpm -qp --requires dist/*.rpm; ! rpm -qp --requires dist/*.rpm | grep "python(abi)"
+      - uses: actions/upload-artifact@v4
+        with: { name: molt-fedora, path: dist/*.rpm, retention-days: 14, if-no-files-found: error }
+
+  fedora-try:
+    name: Fedora ${{ matrix.release }}
+    needs: fedora
+    runs-on: ubuntu-24.04
+    container: fedora:${{ matrix.release }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix: { release: [44, 45] }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: molt-fedora, path: dist }
+      - run: dnf -y install xorg-x11-server-Xvfb mesa-dri-drivers xcb-util-cursor weston
+      - name: Install it the way the manual says
+        run: dnf -y install ./dist/molt-android-*.rpm && cd /tmp && molt --version && molt selftest
       - name: A whole run through the installed window
         run: |
           Xvfb :9 -screen 0 3000x1900x24 &
@@ -156,8 +175,6 @@ jobs:
           timeout 300 molt-window --ui-test wl.json || { cat wl.json /tmp/weston.log; exit 1; }
           python3 -c "import json; print(len(json.load(open('/tmp/wl.json'))['steps']), 'steps passed on Wayland')"
           for s in 1.25 1.5; do QT_SCALE_FACTOR=$s timeout 600 molt-window --layout-check wl-$s.json --quick || { cat wl-$s.json; exit 1; }; done
-      - uses: actions/upload-artifact@v4
-        with: { name: molt-fedora, path: dist/*.rpm, retention-days: 14, if-no-files-found: error }
 
   linux:
     name: Linux without a package
