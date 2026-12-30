@@ -1,0 +1,175 @@
+"""Tries the Android app on an emulator the way a user does: pairing with the notification, a run with a restart, and undo.
+
+    python tools/android_test.py APK FOLDER_FOR_PICTURES
+"""
+import json
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+APK, OUT = sys.argv[1], Path(sys.argv[2])
+APP = "com.vinceretutal.molt"
+OUT.mkdir(parents=True, exist_ok=True)
+steps = []
+
+
+def adb(*args, timeout=120):
+    p = subprocess.run(["adb", *args], capture_output=True, timeout=timeout)
+    return p.stdout.decode("utf-8", "replace") + p.stderr.decode("utf-8", "replace")
+
+
+def sh(command, timeout=120):
+    return adb("shell", command, timeout=timeout)
+
+
+def shot(name):
+    data = subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True).stdout
+    (OUT / ("%02d-%s.png" % (len(list(OUT.glob("*.png"))), name))).write_bytes(data)
+
+
+def nodes():
+    for _ in range(4):
+        text = adb("exec-out", "uiautomator dump --compressed /dev/tty 2>/dev/null")
+        m = re.search(r"<\?xml.*</hierarchy>", text, re.S)
+        if m:
+            out = []
+            for n in ET.fromstring(m.group(0)).iter("node"):
+                x1, y1, x2, y2 = map(int, re.findall(r"-?\d+", n.get("bounds")))
+                out.append((n.get("text") or n.get("content-desc") or "", (x1 + x2) // 2, (y1 + y2) // 2, n))
+            return out
+        time.sleep(1)
+    return []
+
+
+def find(pattern):
+    return next(((x, y) for t, x, y, _n in nodes() if re.search(pattern, t)), None)
+
+
+def tap(pattern, seconds=30, scroll=False):
+    end = time.time() + seconds
+    while time.time() < end:
+        at = find(pattern)
+        if at:
+            sh("input tap %d %d" % at)
+            time.sleep(1.2)
+            return True
+        if scroll:
+            sh("input swipe 500 1500 500 700 250")
+        time.sleep(0.6)
+    return False
+
+
+def until(pattern, seconds=60):
+    end = time.time() + seconds
+    while time.time() < end:
+        if find(pattern):
+            return True
+        time.sleep(1)
+    return False
+
+
+def step(name, ok, stop=True):
+    steps.append({"step": name, "ok": bool(ok)})
+    print("OK  " if ok else "FAIL", name, flush=True)
+    shot(re.sub(r"\W+", "-", name)[:40])
+    if not ok and stop:
+        raise SystemExit(finish())
+    return ok
+
+
+def finish():
+    (OUT / "logcat.txt").write_text(adb("logcat", "-d", "-v", "threadtime", timeout=60)[-400000:], encoding="utf-8")
+    (OUT / "screen.txt").write_text("\n".join("%r %d %d" % n[:3] for n in nodes()), encoding="utf-8")
+    (OUT / "steps.json").write_text(json.dumps(steps, indent=1), encoding="utf-8")
+    return 0 if all(s["ok"] for s in steps) else 1
+
+
+def pair(sdk):
+    sh("settings put global development_settings_enabled 1")
+    sh("settings put global adb_wifi_enabled 1")
+    time.sleep(2)
+    tap(r"(?i)always allow on this network", 4)
+    tap(r"^(Allow|ALLOW)$", 6)
+    time.sleep(2)
+    assert sh("settings get global adb_wifi_enabled").strip() == "1", "Wireless debugging stays off on this emulator"
+    for p in ["POST_NOTIFICATIONS", "NEARBY_WIFI_DEVICES"] * (sdk >= 33) + ["ACCESS_LOCAL_NETWORK"] * (sdk >= 37):
+        sh("pm grant %s android.permission.%s" % (APP, p))
+    sh("am start -n %s/.MainActivity" % APP)
+    time.sleep(2)
+    if not find("^Start pairing$"):
+        tap("^Pair Molt with this device$", 10)
+    step("the button Start pairing starts the notification", tap("^Start pairing$", 20))
+    time.sleep(2)
+    tap("^Wireless debugging$", 60, scroll=True)
+    step("Android shows the pairing code", tap("(?i)^Pair device with pairing code$", 20) and until(r"^\d{6}$", 20))
+    code = next(t for t, _x, _y, _n in nodes() if re.fullmatch(r"\d{6}", t))
+    sh("cmd statusbar expand-notifications")
+    time.sleep(2)
+    if not find("^(?i)Type the code$"):
+        tap("Type the pairing code", 10)
+    step("the notification asks for the code", tap("(?i)^Type the code$", 20))
+    sh("input text %s" % code)
+    time.sleep(1)
+    if not tap("(?i)^send$", 5):
+        sh("input keyevent 66")
+    step("the pairing works", until("^Paired$", 40))
+    sh("cmd statusbar collapse")
+    sh("am start -n %s/.MainActivity" % APP)
+
+
+def main():
+    sdk = int(sh("getprop ro.build.version.sdk").strip())
+    print(adb("install", "-r", "-g", APK, timeout=300).strip()[-200:])
+    sh("logcat -c")
+    sh("am start -n %s/.MainActivity" % APP)
+    step("the app opens with Setup", until("^Set up Molt$", 120))
+    pair(sdk)
+    if not until("^Check the device$", 5):
+        tap("^Check the device$", 10)
+    step("the app is connected", until("^Check the device$", 40))
+    if not find("(?i)Molt reads the model"):
+        tap("^Check the device$")
+    time.sleep(3)
+    at = [n for n in nodes() if n[0] == "Check the device"]
+    sh("input tap %d %d" % at[-1][1:3])
+    step("the setup ends", until("is set up$", 120))
+    tap("^Device$", 10)
+    step("the first page shows the device", until("^Check for bloat$", 20))
+    tap("^Check for bloat$")
+    step("the apps are listed", until("^Medium$", 30) and until(r"\d+ of \d+", 240))
+    tap("^High$")
+    time.sleep(2)
+    step("a level selects apps", until("^Review$", 15))
+    tap("^Review$")
+    step("the plan is shown", until("^Apply$", 120))
+    before = set(sh("pm list packages -d").split())
+    tap("^Apply$")
+    step("the changes are made", until("^Restart now$", 400))
+    off = set(sh("pm list packages -d").split()) - before
+    print("off:", sorted(off))
+    step("apps are off on the device", off)
+    boot = sh("cat /proc/sys/kernel/random/boot_id")
+    tap("^Restart now$")
+    end = time.time() + 300
+    while time.time() < end and (sh("cat /proc/sys/kernel/random/boot_id", 30) == boot or sh("getprop sys.boot_completed").strip() != "1"):
+        time.sleep(3)
+    time.sleep(25)
+    sh("input keyevent 82")
+    sh("am start -n %s/.MainActivity" % APP)
+    step("after the restart the app connects by itself and checks the run", until("changes? made$", 240))
+    tap("^Something broke$", 20, scroll=True)
+    step("Undo lists the changes", until("^(Undo all|Bring back)$", 60))
+    if not tap("^Undo all$", 5):
+        tap("^Bring back$")
+    step("everything is undone", until("nothing to undo", 240))
+    step("the apps are on again on the device", not set(sh("pm list packages -d").split()) - before)
+    tap("^Tweaks$")
+    step("the tweaks are read", until("^Display$", 90))
+    step("no crash", APP not in "".join(x for x in adb("logcat", "-d", "-b", "crash").split("\n\n")), stop=False)
+    return finish()
+
+
+sys.exit(main())
