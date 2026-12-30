@@ -103,12 +103,16 @@ def pair(sdk):
         tap("^Pair Molt with this device$", 10)
     step("the button Start pairing starts the notification", tap("^Start pairing$", 20))
     time.sleep(2)
+    if sdk < 33:
+        # Developer options do not open here, because this test turned them on with a command. This emulator accepts Molt without pairing.
+        step("this emulator connects without pairing", until("^Check the device$", 30))
+        return
     tap("^Wireless debugging$", 60, scroll=True)
     step("Android shows the pairing code", tap("(?i)^Pair device with pairing code$", 20) and until(r"^\d{6}$", 20))
     code = next(t for t, _x, _y, _n in nodes() if re.fullmatch(r"\d{6}", t))
     sh("cmd statusbar expand-notifications")
     time.sleep(2)
-    if not find("^(?i)Type the code$"):
+    if not find("(?i)^Type the code$"):
         tap("Type the pairing code", 10)
     step("the notification asks for the code", tap("(?i)^Type the code$", 20))
     sh("input text %s" % code)
