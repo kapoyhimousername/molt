@@ -16,6 +16,10 @@ Requires:       qt6-qtdeclarative
 Requires:       hicolor-icon-theme
 # Molt downloads the newest ADB from Google on request. The package of Fedora works too.
 Recommends:     android-tools
+# The window runs on Wayland by itself. Older versions of Qt keep that part in a package of its own.
+Recommends:     qt6-qtwayland
+# notify-send tells the user at the end of a run when the window is in the background.
+Recommends:     libnotify
 
 %description
 Molt turns off, silences, limits or uninstalls preinstalled apps on Android phones and tablets without root.

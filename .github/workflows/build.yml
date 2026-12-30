@@ -136,7 +136,7 @@ jobs:
     container: fedora:latest
     timeout-minutes: 30
     steps:
-      - run: dnf -y install git rpm-build rpmdevtools python3-devel pyproject-rpm-macros python3-setuptools python3-wheel python3-pip desktop-file-utils xorg-x11-server-Xvfb mesa-dri-drivers xcb-util-cursor
+      - run: dnf -y install git rpm-build rpmdevtools python3-devel pyproject-rpm-macros python3-setuptools python3-wheel python3-pip desktop-file-utils xorg-x11-server-Xvfb mesa-dri-drivers xcb-util-cursor weston
       - uses: actions/checkout@v4
       - run: git config --global --add safe.directory "$PWD"
       - run: packaging/fedora/build.sh
@@ -147,5 +147,41 @@ jobs:
           sleep 2
           cd /tmp && DISPLAY=:9 timeout 300 molt-window --ui-test ui.json || { cat ui.json; exit 1; }
           python3 -c "import json; print(len(json.load(open('/tmp/ui.json'))['steps']), 'steps passed')"
+      - name: The same on Wayland, and the layout at 125 and 150 percent
+        run: |
+          export XDG_RUNTIME_DIR=/tmp/run; mkdir -p -m 700 $XDG_RUNTIME_DIR
+          weston --backend=headless --renderer=gl --width=3840 --height=2160 --socket=molt --idle-time=0 > /tmp/weston.log 2>&1 || weston --backend=headless --width=3840 --height=2160 --socket=molt --idle-time=0 > /tmp/weston.log 2>&1 &
+          sleep 4
+          cd /tmp && export WAYLAND_DISPLAY=molt QT_QPA_PLATFORM=wayland QT_LOGGING_RULES="qt.qpa.plugin=true"
+          timeout 300 molt-window --ui-test wl.json || { cat wl.json /tmp/weston.log; exit 1; }
+          python3 -c "import json; print(len(json.load(open('/tmp/wl.json'))['steps']), 'steps passed on Wayland')"
+          for s in 1.25 1.5; do QT_SCALE_FACTOR=$s timeout 600 molt-window --layout-check wl-$s.json --quick || { cat wl-$s.json; exit 1; }; done
       - uses: actions/upload-artifact@v4
         with: { name: molt-fedora, path: dist/*.rpm, retention-days: 14, if-no-files-found: error }
+
+  linux:
+    name: Linux without a package
+    runs-on: ubuntu-22.04  # an old system library, so that the program also starts on older distributions
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: sudo apt-get update -q && sudo apt-get install -yq xvfb libegl1 libopengl0 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-xinerama0 libxcb-randr0 libxcb-render-util0 desktop-file-utils > /dev/null
+      - run: python -m pip install -q -e ".[window,build]"
+      - run: python tools/stamp_build.py "$GITHUB_SHA"
+      - name: Build the program folder
+        run: |
+          python -m PyInstaller --noconfirm --clean molt.spec 2>&1 | tail -5
+          cp packaging/linux/install.sh packaging/linux/molt.desktop LICENSE dist/Molt/
+          version=$(python tools/make_version_file.py)
+          mkdir -p out && tar -C dist -czf "out/Molt-$version-linux-x86_64.tar.gz" Molt && ls -la out
+      - name: Unpack, add to the menu, and a whole run
+        run: |
+          mkdir /tmp/place && tar -C /tmp/place -xzf out/*.tar.gz && cd /tmp/place/Molt && ./install.sh
+          desktop-file-validate ~/.local/share/applications/molt.desktop
+          ~/.local/bin/molt catalog | head -3
+          xvfb-run -a -s "-screen 0 3000x1900x24" timeout 300 ~/.local/bin/molt-window --ui-test /tmp/ui.json || { cat /tmp/ui.json; exit 1; }
+          ./install.sh --remove && test ! -e ~/.local/share/applications/molt.desktop
+      - uses: actions/upload-artifact@v4
+        with: { name: molt-linux, path: out/*.tar.gz, retention-days: 14, if-no-files-found: error }

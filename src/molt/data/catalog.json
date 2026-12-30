@@ -17614,7 +17614,7 @@
   },
   {
    "match": "com.adguard.vpn",
-   "name": "AdGuard VPN — private proxy",
+   "name": "AdGuard VPN",
    "zh": "",
    "group": "V",
    "action": "disable",

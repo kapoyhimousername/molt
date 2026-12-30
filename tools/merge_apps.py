@@ -25,7 +25,7 @@ for package, x in json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))["fou
     if package.lower() in have:
         continue
     action, group = ACTION.get(x["category"], ("disable", "V"))
-    name = re.split(r" [-\u2013|] |: ", x["name"])[0].strip()
+    name = re.split(r" [-\u2013\u2014|] |: ", x["name"])[0].strip()
     e = {"match": package, "name": name, "zh": "", "group": group, "action": action, "level": 0, "risk": "use", "tier": "free",
          "does": "App by %s. Google Play lists it as %s." % (x["by"].rstrip("."), words(x["category"])),
          "lose": {"bg_restrict": "Its messages can be late.", "mute": "Its notifications."}.get(action, "This app."), "evidence": "described", "source": x["page"]}

@@ -41,7 +41,7 @@ def vivo_state():
     P = {}
     P["com.android.camera"] = pkg("/system/priv-app/Camera/Camera.apk", uid=10010)
     P["com.vivo.gallery"] = pkg("/system/app/Gallery/Gallery.apk", uid=10011)
-    P["com.vivo.pem"] = pkg("/system/priv-app/PEM/PEM.apk", uid=1000, shared_user="android.uid.system")
+    P["com.vivo.thermal.daemon"] = pkg("/system/priv-app/PEM/PEM.apk", uid=1000, shared_user="android.uid.system")
     P["com.bbk.launcher2"] = pkg("/system/priv-app/Launcher/Launcher.apk", uid=10012)
     P["com.google.android.inputmethod.latin"] = pkg("/data/app/~~a/com.google.android.inputmethod.latin-1/base.apk", system=False, uid=10200)
     P["com.android.vending"] = pkg("/system/priv-app/Phonesky/Phonesky.apk", uid=10013)
@@ -233,13 +233,13 @@ def scenario_vivo(env):
     check("Private Owner Name" not in open(os.path.join(rd, "snapshot", "device_summary.json"), encoding="utf-8").read(), "owner name is not saved")
     check("MOCKSERIAL" not in "".join(open(os.path.join(b, f), encoding="utf-8", errors="replace").read() for f in files), "serial number is not in the upload bundle")
     check(re.search(r"com\.vivo\.feedback,enabled,yes", rows) is not None, "/system/custom/app package marked downloaded-type (†)")
-    check(re.search(r"com\.vivo\.pem,.*hard denylist", rows) is not None, "com.vivo.pem marked protected in packages.csv")
+    check(re.search(r"com\.vivo\.thermal\.daemon,.*hard denylist", rows) is not None, "com.vivo.thermal.daemon marked protected in packages.csv")
     check(re.search(r"com\.ss\.android\.ugc\.aweme,.*,185\.5,", rows) is not None, "PSS includes ':remote' sub-process (150,000+40,000 KB = 185.5 MB)")
     run = json.load(open(os.path.join(rd, "run.json"), encoding="utf-8"))
     base = {"plan_schema": "molt-plan/1", "device_id": did, "run_id": run["run_id"], "snapshot_sha256": run["snapshot_sha256"],
             "network_profile": "A", "if_refused": "restrict", "approval_text": "selftest"}
     bad = dict(base, items=[
-        {"id": "R1", "package": "com.vivo.pem", "action": "disable", "group": "R"},
+        {"id": "R1", "package": "com.vivo.thermal.daemon", "action": "disable", "group": "R"},
         {"id": "E1", "package": "com.vivo.expertthing", "action": "uninstall", "group": "E"},
         {"id": "C1", "package": "com.taobao.taobao", "action": "bg_restrict", "group": "C", "network_block": True},
         {"id": "R2", "package": "com.not.on.device", "action": "uninstall", "group": "R"},

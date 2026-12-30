@@ -683,7 +683,10 @@ class Engine:
         Without "install" it only says what is there. The certificate of the first APK is kept, and another one is refused."""
         settings, adb, _dev, _did = self.context()
         shipped = os.path.join(core.DATA_DIR, "android", "Molt-android.apk")
-        apk = path or (shipped if os.path.isfile(shipped) else "")
+        # The package for Fedora is built before the app is signed, so there the file of the release page can lie in Downloads.
+        places = [shipped, os.path.join(self.ws.root, "Molt-android.apk"), os.path.join(os.path.expanduser("~"), "Downloads", "Molt-android.apk")]
+        found = next((p for p in places if os.path.isfile(p)), "")
+        apk = path or found
         entry = {"id": "molt", "name": "Molt", "package": core.PHONE_APP}
         if install:
             if not apk:
@@ -695,7 +698,7 @@ class Engine:
             kept["molt"] = check["certificate"]
             self.ws.save_settings(settings)
         have = re.search(r"versionName=(\S+)", adb.shell("dumpsys package " + core.PHONE_APP))
-        return {"shipped": os.path.isfile(shipped), "installed": have.group(1) if have else ""}
+        return {"shipped": bool(found), "installed": have.group(1) if have else ""}
 
     def do_export(self, path):
         """The approved state of this device, to set up another one in the same way."""

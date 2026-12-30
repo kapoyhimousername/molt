@@ -6,7 +6,7 @@ import sys
 
 from molt import __version__, core
 
-from . import winfx, winshell
+from . import linuxfx, winfx, winshell
 
 AUMID = "VinceRetutal.Molt"
 NAME = "Molt"
@@ -77,21 +77,38 @@ class MainWindow:
         self._relay = Relay(self.qml)
         self._relay.hit.connect(lambda _key: self.apply_look())
         winfx.watch_user_keys([winfx.ACCESSIBILITY_KEY, winfx.PERSONALIZE_KEY, winfx.DESKTOP_KEY], self._relay.hit.emit)
-        self.window.activeChanged.connect(lambda: self._caption())
+        self.window.activeChanged.connect(self._active)
+        if sys.platform != "win32":
+            from PySide6.QtGui import QGuiApplication
+            QGuiApplication.styleHints().colorSchemeChanged.connect(lambda _s: self.apply_look())
 
     def _single(self, name):
         """A singleton of the QML part."""
         return self.window.property(name)
 
+    def _active(self):
+        """Linux has no message for changed animations or text size, so Molt looks again when its window comes to the front."""
+        self._caption()
+        if sys.platform != "win32" and self.window.isActive():
+            self.apply_look()
+
+    def _system_is_dark(self):
+        if sys.platform == "win32":
+            return winfx.dark_apps()
+        from PySide6.QtCore import Qt
+        from PySide6.QtGui import QGuiApplication
+        return QGuiApplication.styleHints().colorScheme() != Qt.ColorScheme.Light
+
     def apply_look(self):
-        """Theme, text size and motion, from the choice of the user or from Windows."""
+        """Theme, text size and motion, from the choice of the user or from the system."""
+        system = winfx if sys.platform == "win32" else linuxfx
         look, motion = self.backend.ui("theme", "auto"), self.backend.ui("motion", "system")
-        dark = winfx.dark_apps() if look == "auto" else look == "dark"
+        dark = self._system_is_dark() if look == "auto" else look == "dark"
         forced = os.environ.get("MOLT_MOTION")
-        on = forced != "0" if forced else motion == "full" or (motion == "system" and winfx.animations_on())
+        on = forced != "0" if forced else motion == "full" or (motion == "system" and system.animations_on())
         self.window.setProperty("lookDark", dark)
         self.window.setProperty("lookMotion", on)
-        self.window.setProperty("lookText", float(os.environ.get("MOLT_TEXT") or winfx.text_scale()))
+        self.window.setProperty("lookText", float(os.environ.get("MOLT_TEXT") or system.text_scale()))
         self._caption()
 
     def _caption(self):

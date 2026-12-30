@@ -10,7 +10,7 @@ from PySide6.QtGui import QDesktopServices, QGuiApplication
 
 from molt import core, engine
 
-from . import winfx
+from . import linuxfx, winfx
 
 UI_FILE = "window.json"
 
@@ -126,17 +126,26 @@ class Backend(QObject):
         """The run is over: the taskbar button flashes when the window is in the background."""
         self._taskbar("end", {})
         if self.window is not None and not self.window.isActive():
-            winfx.flash(int(self.window.winId()))
+            if sys.platform == "win32":
+                winfx.flash(int(self.window.winId()))
+            else:
+                self.window.alert(0)
+                linuxfx.notify("Molt is done", "Open Molt to see the result.")
 
     def _taskbar(self, kind, data):
-        """Shows the progress in the taskbar button of Windows."""
-        if self.window is None or sys.platform != "win32":
+        """Shows the progress in the taskbar button of Windows, or on the icon in the dock of Linux."""
+        if self.window is None:
             return
         if kind == "plan":
             self._total = max(1, data["total"])
-            self.progress.set(int(self.window.winId()), 0.0, "normal")
+            value = 0.0
         elif kind == "item" and getattr(self, "_total", 0):
-            self.progress.set(int(self.window.winId()), min(1.0, data["index"] / (self._total + 1)), "normal")
+            value = min(1.0, data["index"] / (self._total + 1))
         elif kind == "end":
-            self._total = 0
-            self.progress.set(int(self.window.winId()), None, "none")
+            self._total, value = 0, None
+        else:
+            return
+        if sys.platform == "win32":
+            self.progress.set(int(self.window.winId()), value, "none" if value is None else "normal")
+        else:
+            linuxfx.progress(value)

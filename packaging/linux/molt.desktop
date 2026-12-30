@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Molt
+Comment=Turns off bloatware on Android devices, with undo
+Exec=molt-window
+Icon=molt
+Terminal=false
+Categories=System;Settings;
+StartupWMClass=molt

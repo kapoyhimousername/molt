@@ -1958,6 +1958,27 @@ def cmd_share(ws, args):
     return 0
 
 
+def cmd_import(ws, args):
+    """Takes over an export or a device test from another installation. Changes no device."""
+    got = knowledge.import_zip(ws, os.path.abspath(args.file))
+    if not got["new"]:
+        say("Molt has this data already.")
+    else:
+        say("Imported: %d device(s) (%s), %d test(s), %d new description(s)." % (got["devices"], ", ".join(got["names"]) or "none", got["tests"], got["entries"]))
+    return 0
+
+
+def cmd_test(ws, args):
+    """The device test, as in Help, Tools. It asks before every part that changes something."""
+    from . import engine, probe
+    e = engine.Engine(lambda *_a: None, root=ws.root, watch=False)
+    old, folder = OUT, os.path.abspath(args.out) if args.out else None
+    path, data = probe.run(e, (lambda _q: True) if args.yes else probe._ask, folder)
+    globals()["OUT"] = old
+    say("The result: %s" % path if path else "The device did not answer.")
+    return 0 if path and all(s["ok"] for s in data["steps"]) else 1
+
+
 def cmd_unknown(ws, args):
     """List the unknown apps, write a research prompt for them, or read the answer to it."""
     run_dir = find_run(ws, args.run, status=("snapshot", "planned"))
@@ -3907,6 +3928,11 @@ def build_parser():
     p.add_argument("--copy", action="store_true", help="put the prompt on the clipboard")
     p.add_argument("--paste", action="store_true", help="read the answer from the clipboard")
     p.add_argument("--add-answer", metavar="FILE", help="read the answer from a file")
+    p = sub.add_parser("import", help="take over an export or a device test from another installation")
+    p.add_argument("file")
+    p = sub.add_parser("test", help="try what the ROM allows, undo everything, and write one ZIP file")
+    p.add_argument("--out", metavar="FOLDER", help="where the file goes (the Desktop)")
+    p.add_argument("--yes", action="store_true", help="start every part without a question")
     p = sub.add_parser("save-plan", help="check an approved plan and save it")
     p.add_argument("--file")
     p.add_argument("--clipboard", action="store_true")
@@ -3951,7 +3977,7 @@ def build_parser():
 
 
 HANDLERS = {"init": cmd_init, "doctor": cmd_doctor, "upstream": lambda w, a: sync_upstream(w, (w.ensure() or w.settings()), a.offline),
-            "snapshot": cmd_snapshot, "plan": cmd_plan, "catalog": cmd_catalog, "unknown": cmd_unknown, "share": cmd_share, "save-plan": cmd_save_plan, "apply": cmd_apply, "finish": cmd_finish,
+            "snapshot": cmd_snapshot, "plan": cmd_plan, "catalog": cmd_catalog, "unknown": cmd_unknown, "share": cmd_share, "import": cmd_import, "test": cmd_test, "save-plan": cmd_save_plan, "apply": cmd_apply, "finish": cmd_finish,
             "reconcile": cmd_reconcile, "inspect": cmd_inspect, "set-keep": cmd_set_keep, "restore": cmd_restore,
             "status": cmd_status, "owners": cmd_owners, "adb-setup": cmd_adb_setup, "selftest": cmd_selftest, "pair": cmd_pair, "connect": cmd_connect, "keyboard": cmd_keyboard, "logcat": cmd_logcat, "shizuku-start": cmd_shizuku_start}
 
