@@ -4,6 +4,8 @@
 
 ### Added
 
+- 44 settings of Android, OriginOS, HyperOS and One UI can be changed and undone one by one. Molt reads each value back.
+- `src/molt/data/setup.json` holds the exact setup steps for each brand, with the English and the Chinese name of every menu.
 - `plan` suggests changes with a built-in catalog, shows a review page and saves the choice. No LLM and no network is needed.
 - `unknown` lists unknown apps, copies a short research prompt and reads the answer. `plan --limit` and `plan --turn-off` act on them within fixed locks.
 - The catalog describes all 327 system apps of a OnePlus Pad Pro with ColorOS 17: name, purpose, what stops without it, and a tier.
@@ -26,6 +28,7 @@
 
 ### Changed
 
+- Reading a device takes a few long commands in place of several hundred short ones.
 - The program is called Molt. The command is `molt`, or `molt-cli.py` in a repository copy.
 - User data is in `%LOCALAPPDATA%\Molt`, or `~/.local/share/molt` on Linux.
 - The planner prompt ships with Molt. It merges two versions of an upstream prompt.

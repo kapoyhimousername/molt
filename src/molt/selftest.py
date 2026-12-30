@@ -1027,7 +1027,7 @@ def scenario_state_and_wifi():
         log = open(os.path.join(env.root, "logs", "adb.log"), encoding="utf-8").read()
         lines = log.strip().split("\n")
         check(rc == 0 and all(re.match(r"^\d\d-\d\d \d\d:\d\d:\d\d\.\d{3} +\d+ +\d+ [IWE] \S+ *: ", x) for x in lines), "the log has the format of logcat -v threadtime (%d lines)" % len(lines))
-        check(lines[-1] in o and "adb shell getprop ro.product.model" in o, "  ... and --verbose shows the same lines")
+        check(lines[-1] in o and "adb shell getprop ro.serialno" in o, "  ... and --verbose shows the same lines")
         check(not any(x in log + o for x in ("MOCKSERIAL", "192.168.", "482913", "482 913", "Private Owner")), "  ... without serial number, address, pairing code or user name")
     finally:
         env.cleanup()

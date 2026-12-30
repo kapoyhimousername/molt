@@ -1,0 +1,134 @@
+{
+ "schema": "molt-setup/1",
+ "updated": "2026-12-30",
+ "note": "[[English|中文]] is a label on the device. The window shows it in the language of the device, with the other one behind it.",
+ "brands": [["oplus", "OPPO, OnePlus, realme"], ["vivo", "vivo, iQOO"], ["xiaomi", "Xiaomi, Redmi, POCO"], ["samsung", "Samsung"], ["any", "Another brand"]],
+ "steps": [
+  {
+   "id": "adb", "title": "Install ADB on this PC", "action": "adb",
+   "link": {"text": "Google's license for ADB", "url": "https://developer.android.com/studio/terms"},
+   "lines": {"any": [
+    "ADB is Google's program that lets a PC talk to an Android device. Molt works through it.",
+    "Read the license. When you press Accept and install, Molt downloads the newest version from dl.google.com and compares its checksum with Google's list.",
+    "ADB goes into Molt's own folder. Windows needs no driver and no restart."
+   ]},
+   "check": "This step turns green and shows the version number."
+  },
+  {
+   "id": "unlock", "title": "Open the hidden Developer options",
+   "lines": {
+    "oplus": [
+     "On the device, open [[Settings|设置]].",
+     "Tap [[About device|关于本机]], then [[Version|版本信息]].",
+     "Tap [[Version number|版本号]] seven times. Some versions call it [[Build number|版本号]].",
+     "Type the password of your lock screen when the device asks for it."
+    ],
+    "vivo": [
+     "On the device, open [[Settings|设置]].",
+     "Tap [[System management|系统管理]], then [[About phone|关于手机]]. If you see [[Version information|版本信息]], tap it.",
+     "Tap [[Software version|软件版本号]] seven times.",
+     "Type the password of your lock screen when the device asks for it."
+    ],
+    "xiaomi": [
+     "On the device, open [[Settings|设置]].",
+     "Tap [[About phone|我的设备]]. If you see [[Detailed info and specs|全部参数与信息]], tap it.",
+     "Tap [[OS version|OS 版本]] seven times. MIUI calls it [[MIUI version|MIUI 版本]].",
+     "Type the password of your lock screen when the device asks for it."
+    ],
+    "samsung": [
+     "On the device, open [[Settings|设置]].",
+     "Tap [[About phone|关于手机]], then [[Software information|软件信息]].",
+     "Tap [[Build number|编译编号]] seven times.",
+     "Type the password of your lock screen when the device asks for it."
+    ],
+    "any": [
+     "On the device, open [[Settings|设置]].",
+     "Tap [[About phone|关于手机]]. It is at the bottom of the list on most devices.",
+     "Tap [[Build number|版本号]] seven times.",
+     "Type the password of your lock screen when the device asks for it."
+    ]
+   },
+   "check": "The device shows a short message that you are a developer now. If a name differs, type it into the search field of Settings."
+  },
+  {
+   "id": "debug", "title": "Turn on USB debugging",
+   "lines": {
+    "oplus": [
+     "Go back to the first page of [[Settings|设置]] and tap [[System & update|系统与更新]]. Older versions call it [[System settings|系统设置]] or [[Additional settings|其他设置]].",
+     "Tap [[Developer options|开发者选项]].",
+     "Turn on [[USB debugging|USB 调试]] and confirm with [[OK|确定]]."
+    ],
+    "vivo": [
+     "Go back to [[System management|系统管理]] in [[Settings|设置]] and tap [[Developer options|开发者选项]].",
+     "Turn on the switch at the top.",
+     "Turn on [[USB debugging|USB 调试]] and confirm with [[OK|确定]]."
+    ],
+    "xiaomi": [
+     "Go back to the first page of [[Settings|设置]] and tap [[Additional settings|更多设置]], then [[Developer options|开发者选项]].",
+     "Turn on [[USB debugging|USB 调试]] and confirm with [[OK|确定]].",
+     "Turn on [[USB debugging (Security settings)|USB 调试（安全设置）]]. It needs a signed-in Xiaomi account and shows three warnings with a countdown. Without it, settings and limits can fail."
+    ],
+    "samsung": [
+     "Go back to the first page of [[Settings|设置]] and tap [[Developer options|开发者选项]] at the bottom.",
+     "Turn on [[USB debugging|USB 调试]] and confirm with [[OK|确定]]."
+    ],
+    "any": [
+     "Go back to [[Settings|设置]], tap [[System|系统]], then [[Developer options|开发者选项]].",
+     "Turn on [[USB debugging|USB 调试]] and confirm with [[OK|确定]]."
+    ]
+   },
+   "check": "The switch USB debugging stays on."
+  },
+  {
+   "id": "limits", "title": "Let the device accept limits", "brands": ["oplus"],
+   "lines": {"oplus": [
+     "Stay in [[Developer options|开发者选项]] and scroll to the bottom.",
+     "Turn on [[Disable system optimization|禁用系统优化]] and confirm with [[Turn on anyway|仍然开启]]. ColorOS 15 and older call it [[Disable permission monitoring|禁止权限监控]].",
+     "You do not see it? The Chinese menus of ColorOS 16 and 17 hide it. Change the language of the device to English, turn the switch on, and change the language back. The switch stays on.",
+     "While it is on, some pages of Settings show Android's plain look. Turn it off when Molt is done. Your changes stay."
+   ]},
+   "check": "Step 7 tests it. Without this switch, Molt can turn apps off, but it cannot silence or limit them."
+  },
+  {
+   "id": "cable", "title": "Connect the cable", "way": true,
+   "lines": {"any": [
+     "Use a USB cable that carries data. A cable that only charges does not work.",
+     "Connect the device to this PC and unlock its screen.",
+     "Pull down the notifications, tap the USB message, and choose [[File transfer|传输文件]]."
+   ]},
+   "check": "The device tile at the top left changes from Not connected to Not authorized or Connected."
+  },
+  {
+   "id": "allow", "title": "Allow this PC",
+   "lines": {"any": [
+     "The device asks [[Allow USB debugging?|允许 USB 调试吗？]].",
+     "Tick [[Always allow from this computer|始终允许使用这台计算机进行调试]] and tap [[Allow|允许]].",
+     "No question? Unplug the cable, plug it in again and keep the screen unlocked. If it still does not appear, press Restart ADB here."
+   ]},
+   "check": "The device tile at the top left says Connected."
+  },
+  {
+   "id": "read", "title": "Check the device", "action": "doctor",
+   "lines": {"any": [
+     "Molt reads the model and the version, checks that no company manages the device, and tests whether it accepts limits.",
+     "For the test, Molt writes one setting back with the value that it already has. Nothing changes."
+   ]},
+   "check": "Every line in the result is green. Apps, Tweaks, Repair and Undo open."
+  },
+  {
+   "id": "wifi", "title": "Optional: use Wi-Fi in place of the cable", "action": "pair", "optional": true,
+   "lines": {"any": [
+     "Connect the PC and the device to the same Wi-Fi network. The device needs Android 11 or newer.",
+     "In [[Developer options|开发者选项]], tap the words [[Wireless debugging|无线调试]], turn on the switch at the top, and allow this network.",
+     "Tap [[Pair device with pairing code|使用配对码配对设备]]. The device shows a code with six digits and an address.",
+     "Type both here and press Pair. Leave that page open on the device until Molt says Paired.",
+     "Unplug the cable. Molt finds the device by itself. If your router blocks the search, type the address from the main page of Wireless debugging."
+   ]},
+   "check": "The device tile at the top left says Connected by Wi-Fi."
+  }
+ ],
+ "after": [
+  "When you are done with Molt, turn [[Developer options|开发者选项]] off with the switch at the top of its page. Some banking and payment apps do not open while it is on.",
+  "Your changes stay. Turn it on again before you use Molt the next time."
+ ]
+}

@@ -7,6 +7,7 @@ Special hooks (not real adb): --hook ota   (simulate a system update that undoes
 """
 import json
 import os
+import re
 import shlex
 import sys
 
@@ -58,6 +59,21 @@ def handle_shell(st, cmd):
     pk = st["packages"]
     if st.get("disconnect_on") and st["disconnect_on"] in cmd and not cmd.startswith(("pm list", "dumpsys", "cmd appops get", "am get")):
         return err("error: closed"), 255
+    loop = re.match(r"^for p in (.*?); do (.*); done$", cmd)
+    if loop:
+        for name in loop.group(1).split():
+            for part in loop.group(2).split(";"):
+                part = part.replace("2>&1", "").strip()
+                m = re.match(r'^echo "\$p=\$\(getprop \$p\)"$', part)
+                if m:
+                    sys.stdout.write(name + "=")
+                    if handle_shell(st, "getprop " + name)[1] or not st["props"].get(name):
+                        sys.stdout.write("\n")
+                elif part.startswith("echo "):
+                    out(part[5:].strip().strip('"').replace("$p", name))
+                else:
+                    handle_shell(st, part.replace("$p", name))
+        return None, 0
     st["uptime"] = st.get("uptime", 1000.0) + 0.5
     try:
         a = shlex.split(cmd)
@@ -180,6 +196,28 @@ def handle_shell(st, cmd):
         if g(1) == "broadcast":
             st.setdefault("broadcasts", []).append(cmd)
             return out("Broadcasting: Intent { act=%s }\nBroadcast completed: result=0" % g(3)), 0
+    if a[0] == "cmd" and g(1) == "uimode":
+        if g(3):
+            st["night"] = g(3)
+        return out("Night mode: %s" % st.get("night", "no")), 0
+    if a[0] == "cmd" and g(1) == "window" and g(2) == "density":
+        if g(3):
+            st["density"] = 0 if g(3) == "reset" else int(g(3))
+            return None, 0
+        return out("Physical density: %d" % st.get("screen", [1440, 3168, 560])[2] + ("\nOverride density: %d" % st["density"] if st.get("density") else "")), 0
+    if a[0] == "cmd" and g(1) == "overlay":
+        now = st.setdefault("navbar", "gestural")
+        if g(2) == "enable-exclusive":
+            st["navbar"] = a[-1].split(".")[-1]
+            return None, 0
+        return out("android\n" + "\n".join("[%s] com.android.internal.systemui.navbar.%s" % ("x" if n == now else " ", n) for n in ("threebutton", "gestural"))), 0
+    if a[0] == "content" and g(1) in ("insert", "delete"):
+        ns, bound = g(3).split("/")[-1], [x for x in a if x.startswith(("name:s:", "value:s:"))]
+        if g(1) == "insert" and len(bound) == 2:
+            st["settings"].setdefault(ns, {})[bound[0][7:]] = bound[1][8:].replace("\\:", ":")
+        elif g(1) == "delete":
+            st["settings"].setdefault(ns, {}).pop(re.search(r"name='([^']+)'", cmd).group(1), None)
+        return None, 0
     if a[0] == "cmd" and g(1) == "connectivity":
         if g(2) == "help":
             return out("Connectivity service commands:\n  set-chain3-enabled [true|false]\n  set-package-networking-enabled [true|false] [package name]\n  get-package-networking-enabled [package name]"), 0
@@ -198,6 +236,9 @@ def handle_shell(st, cmd):
         p = pk.get(name) or (st.setdefault("shell_app", {"appops": {}}) if name == "com.android.shell" else None)
         if p is None:
             return err("Error: No UID for %s in user 0" % name), 1
+        if sub == "get" and not op:
+            rows = ["%s: %s; time=+1h2m3s ago" % kv for kv in sorted(p.get("appops", {}).items())]
+            return out("\n".join(rows) or "No operations."), 0
         if sub == "get":
             if op in p.get("appops", {}):
                 return out("%s: %s; time=+1h2m3s ago" % (op, p["appops"][op])), 0

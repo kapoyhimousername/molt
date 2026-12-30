@@ -43,6 +43,7 @@ if os.path.isfile(_LAUNCHER):
 else:
     CMD = "molt"
 IS_WINDOWS = os.name == "nt"
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)  # adb must not open a console over the window
 PKG_RE = re.compile(r"^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+$")
 ID_RE = re.compile(r"^[A-Za-z]{1,3}[0-9]{1,4}$")
 DEVICE_ID_RE = re.compile(r"^[a-z0-9_]{3,64}$")
@@ -151,8 +152,16 @@ def fmt_num(n):
     return "{:,}".format(n)
 
 
-def say(msg=""):
+def _print(msg):
     print(msg, flush=True)
+
+
+OUT = _print                         # where the text of a command goes. The window sets its own function
+EVENT = lambda kind, **data: None    # noqa: E731  progress for the window: phase, plan, item
+
+
+def say(msg=""):
+    OUT(msg)
 
 
 def heading(msg):
@@ -345,7 +354,7 @@ class Adb(object):
         self.calls += 1
         self.log.command(args)
         try:
-            p = subprocess.run(full, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout)
+            p = subprocess.run(full, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL, timeout=timeout, creationflags=NO_WINDOW)
         except subprocess.TimeoutExpired:
             self.log.write("E", "adb", "timed out after %ss" % timeout)
             raise ToolError("adb command timed out after %ss: %s" % (timeout, " ".join(args[:3])))
@@ -377,6 +386,17 @@ class Adb(object):
             raise ToolError("The device disconnected (adb said: %s). Reconnect it, unlock it, and run the same command again. "
                             "Already-finished changes are kept and logged." % text.strip()[:200])
         return rc, text.strip("\n")
+
+    def each(self, packages, commands, size=40):
+        """Run the same short commands for many packages in few calls. $p stands for the package. Returns {package: text}."""
+        found, names = {}, sorted(packages)
+        for i in range(0, len(names), size):
+            part = names[i:i + size]
+            text = self.shell('for p in %s; do echo "@@ $p"; %s 2>&1; done' % (" ".join(part), " 2>&1; ".join(commands)), timeout=300)
+            for block in re.split(r"^@@ ", text, flags=re.M)[1:]:
+                name, _nl, body = block.partition("\n")
+                found[name.strip()] = body.strip()
+        return found
 
     def device_key(self):
         """A short hash that tells two devices of the same model apart. The serial number itself is never stored."""
@@ -903,7 +923,9 @@ def platform_notes(dev, play_installed):
 
 
 def read_props(adb):
-    return {p: adb.getprop(p) for p in PROPS}
+    text = adb.shell('for p in %s; do echo "$p=$(getprop $p)"; done' % " ".join(PROPS))
+    values = dict(line.split("=", 1) for line in text.split("\n") if "=" in line)
+    return {p: values.get(p, "").strip() for p in PROPS}
 
 
 def resolve_device_id(ws, settings, dev, key, requested=None):
@@ -1168,13 +1190,21 @@ def probe_appops(adb):
     return "refused" if "SecurityException" in out or "MANAGE_APP_OPS_MODES" in out else "accepted"
 
 
+def listed_mode(text, op):
+    """The mode of one app-op in the list of all app-ops of a package. The list leaves out what has the default."""
+    if not text or re.search(r"exception|usage:|^error|no uid for", text, re.I | re.M):
+        return None
+    return parse_appops_mode(text, op) or "default"
+
+
 def read_present(adb, dev, packages, facts):
     """The current limits of these apps. Off and uninstalled apps are in the app lists already."""
     state = {}
     ops = [op for op, since in (("RUN_ANY_IN_BACKGROUND", 28), ("RUN_IN_BACKGROUND", 24), ("POST_NOTIFICATION", 33), ("SYSTEM_ALERT_WINDOW", 23)) if dev.sdk >= since]
+    texts = adb.each(packages, ["cmd appops get --user 0 $p"])
     for p in sorted(packages):
         f = facts.get(p, {})
-        state[p] = {"ops": {op: parse_appops_mode(adb.shell("cmd appops get --user 0 %s %s" % (p, op)), op) for op in ops},
+        state[p] = {"ops": {op: listed_mode(texts.get(p), op) for op in ops},
                     "notifications": f.get("post_notifications_granted"), "suspended": bool(f.get("user0_suspended"))}
     return state
 
@@ -1210,16 +1240,20 @@ def cmd_snapshot(ws, args):
     admins = parse_device_admins(policy)
     users_out = adb.shell("pm list users")
     user_ids = re.findall(r"UserInfo\{(\d+):", users_out)
+    EVENT("phase", name="apps")
     say("  reading app lists ...")
     lists = capture_lists(adb, snap, "packages_before")
+    EVENT("phase", name="details")
     say("  reading package details (this can take a minute) ...")
     dump = adb.shell("dumpsys package packages", timeout=300)
     write_text(os.path.join(snap, "package_dump.txt"), dump + "\n")
     facts = parse_package_dump(dump)
+    EVENT("phase", name="roles")
     say("  reading protected roles ...")
     roles = collect_roles(adb, dev.sdk)
     for a in admins:
         roles.setdefault(a, "device admin")
+    EVENT("phase", name="measure")
     say("  measuring storage, RAM, battery, heat ...")
     meas = capture_measurements(adb, dev.sdk, snap, "before")
     write_text(os.path.join(snap, "diskstats_before.txt"), adb.shell("dumpsys diskstats", timeout=180) + "\n")
@@ -1230,11 +1264,9 @@ def cmd_snapshot(ws, args):
     bg_state = {}
     if dev.sdk >= 28:
         say("  reading background state of downloaded apps ...")
-        for p in sorted(downloaded):
-            bg_state[p] = {
-                "bucket": parse_bucket(adb.shell("am get-standby-bucket --user 0 " + p)),
-                "run_any_in_background": parse_appops_mode(adb.shell("cmd appops get --user 0 %s RUN_ANY_IN_BACKGROUND" % p), "RUN_ANY_IN_BACKGROUND"),
-            }
+        for p, text in adb.each(downloaded, ["am get-standby-bucket --user 0 $p", "cmd appops get --user 0 $p RUN_ANY_IN_BACKGROUND"]).items():
+            first, _nl, rest = text.partition("\n")
+            bg_state[p] = {"bucket": parse_bucket(first), "run_any_in_background": parse_appops_mode(rest, "RUN_ANY_IN_BACKGROUND")}
     summ = summarize_measurements(meas, "before")
     rules = load_rules(ws)
     prot = Protector(rules, roles, desired.get("protected_overrides"), load_catalog(ws))
@@ -1295,6 +1327,7 @@ def cmd_snapshot(ws, args):
         "created_at": now_iso(),
     }
     write_json(os.path.join(snap, "device_summary.json"), summary)
+    EVENT("phase", name="present")
     say("  reading what is already changed ...")
     found, _summary, _catalog = find_candidates(ws, run_dir, {"device_id": did})
     mine = {p for p, d in (desired.get("packages") or {}).items() if d.get("desired_action") not in (None, "keep")}
@@ -1682,7 +1715,7 @@ def cmd_plan(ws, args):
     say("Review page: " + page)
     level = args.level or "none"
     if not (args.level or args.code or args.add or args.limit or args.turn_off or args.action):
-        if IS_WINDOWS and not ws.settings().get("fast_mode") and not args.no_open:
+        if IS_WINDOWS and not ws.settings().get("fast_mode") and not args.no_open and OUT is _print:
             try:
                 os.startfile(page)
             except OSError:
@@ -2322,6 +2355,7 @@ class Applier(object):
     def execute(self):
         heading(("DRY RUN (nothing will change): " if self.dry else "APPLYING: ") + "plan for %s" % self.label)
         items = list(self.plan.get("items") or [])
+        EVENT("plan", total=len(items) + len(self.plan.get("settings") or []))
         prot, _summary = run_protector(self.ws, self.run_dir, self.did)
         # roles can change between snapshot and apply (new keyboard, launcher, browser): read them again
         for pkg, why in collect_roles(self.adb, self.dev.sdk).items():
@@ -2335,7 +2369,11 @@ class Applier(object):
         # An app that is already off cannot need another app, so it does not keep one alive.
         running = installed - set(parse_pm_list(list_packages(self.adb, "-d")))
         dep_blocked = dependency_blocks(removal, running | set(removal), uad)
-        for it in items:
+        for n, it in enumerate(items):
+            if self.results:
+                last = self.results[-1]
+                EVENT("item", index=n, package=last["package"], status=last["status"], final=last["final_action"], note="; ".join(last["notes"])[:200])
+            EVENT("start", index=n, package=it["package"], name=it.get("name", ""), action=it["action"])
             why = prot.reason(it["package"], planner.is_own(self.rows.get(it["package"], {})))
             if why and it["action"] != "keep":
                 rec = {"id": it["id"], "package": it["package"], "group": it["group"], "name": it.get("name", ""),
@@ -2375,6 +2413,9 @@ class Applier(object):
             self.results.append(rec)
             say("  [%s] %-45s %-16s -> %s%s" % (it["id"], it["package"], it["action"], rec["status"],
                                                  (" (" + "; ".join(rec["notes"])[:120] + ")") if rec["notes"] else ""))
+        if self.results:
+            last = self.results[-1]
+            EVENT("item", index=len(items), package=last["package"], status=last["status"], final=last["final_action"], note="; ".join(last["notes"])[:200])
         settings_results = []
         for s in self.plan.get("settings") or []:
             r = self.apply_setting(s)
@@ -2582,6 +2623,7 @@ def wait_for_unlock(adb, timeout=300):
         if "RUNNING_LOCKED" not in state:
             return "RUNNING_UNLOCKED" in state
         if not told:
+            EVENT("phase", name="unlock")
             say("  Unlock the device once now (PIN, pattern or password). The checks continue after that.")
             told = True
         if time.time() - t0 > timeout or adb.fast:
@@ -2606,6 +2648,7 @@ def cmd_finish(ws, args):
         write_json(os.path.join(run_dir, "run.json"), run)
         say("  The device restarts now (once)." + (" " + link.wireless_note(dev.sdk) if adb.wireless else " Do not unplug it."))
         old_bid = read_boot_id(adb)
+        EVENT("phase", name="restart")
         adb.run(["reboot"], timeout=60)
         if adb.wireless:
             adb.run(["disconnect", adb.serial], use_serial=False, timeout=30)  # the old port would stay in the list as offline
@@ -2614,6 +2657,7 @@ def cmd_finish(ws, args):
         say("  Boot completed.")
     if not wait_for_unlock(adb):
         say("  NOTE: this ROM did not report its unlock state. Make sure the device is unlocked.")
+    EVENT("phase", name="check")
     # verify disables stayed, uninstalls stayed
     reverted, retried_ok = [], []
     disabled_now = set(parse_pm_list(list_packages(adb, "-d")))
@@ -2667,6 +2711,7 @@ def cmd_finish(ws, args):
                 if not [a for a in rec["achieved"] if a != "bucket"]:
                     rec["notes"].append("this ROM allows only the bucket, so the limit lasts until the next restart")
                 ap.log(rec["package"], rec["group"], "bucket after reboot", "ok" if ok else "FAILED")
+    EVENT("phase", name="measure")
     # wait until 3 minutes after boot
     up = parse_uptime(adb.shell("cat /proc/uptime")) or 0
     if up < 180 and not args.skip_wait:
@@ -2715,7 +2760,7 @@ def cmd_finish(ws, args):
     say(report.split("## Details")[0])
     say("Report saved: " + os.path.join(run_dir, "report.md"))
     say("Files for a review of the result: " + b)
-    if IS_WINDOWS and not settings.get("fast_mode"):
+    if IS_WINDOWS and not settings.get("fast_mode") and OUT is _print:
         try:
             os.startfile(b)
         except OSError:
@@ -3691,6 +3736,12 @@ def build_parser():
     return ap
 
 
+HANDLERS = {"init": cmd_init, "doctor": cmd_doctor, "upstream": lambda w, a: sync_upstream(w, (w.ensure() or w.settings()), a.offline),
+            "snapshot": cmd_snapshot, "plan": cmd_plan, "catalog": cmd_catalog, "unknown": cmd_unknown, "save-plan": cmd_save_plan, "apply": cmd_apply, "finish": cmd_finish,
+            "reconcile": cmd_reconcile, "inspect": cmd_inspect, "set-keep": cmd_set_keep, "restore": cmd_restore,
+            "status": cmd_status, "owners": cmd_owners, "adb-setup": cmd_adb_setup, "selftest": cmd_selftest, "pair": cmd_pair, "connect": cmd_connect, "keyboard": cmd_keyboard, "logcat": cmd_logcat, "shizuku-start": cmd_shizuku_start}
+
+
 def main(argv=None):
     args = build_parser().parse_args(argv)
     ws = Workspace(args.home)
@@ -3698,10 +3749,7 @@ def main(argv=None):
     if args.cmd != "selftest":
         LOG.path, LOG.echo = os.path.join(ws.root, "logs", "adb.log"), link.screen if args.verbose else None
         LOG.write("I", "molt", "molt %s, version %s" % (args.cmd, TOOL_VERSION))
-    handlers = {"init": cmd_init, "doctor": cmd_doctor, "upstream": lambda w, a: sync_upstream(w, (w.ensure() or w.settings()), a.offline),
-                "snapshot": cmd_snapshot, "plan": cmd_plan, "catalog": cmd_catalog, "unknown": cmd_unknown, "save-plan": cmd_save_plan, "apply": cmd_apply, "finish": cmd_finish,
-                "reconcile": cmd_reconcile, "inspect": cmd_inspect, "set-keep": cmd_set_keep, "restore": cmd_restore,
-                "status": cmd_status, "owners": cmd_owners, "adb-setup": cmd_adb_setup, "selftest": cmd_selftest, "pair": cmd_pair, "connect": cmd_connect, "keyboard": cmd_keyboard, "logcat": cmd_logcat, "shizuku-start": cmd_shizuku_start}
+    handlers = HANDLERS
     try:
         with contextlib.nullcontext() if args.cmd in ("status", "selftest", "logcat") else workspace_lock(ws):
             rc = handlers[args.cmd](ws, args)

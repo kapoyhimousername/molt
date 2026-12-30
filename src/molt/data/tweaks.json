@@ -1,0 +1,1571 @@
+{
+ "schema": "molt-tweaks/1",
+ "updated": "2026-12-30",
+ "about": "Settings that ADB can change without root. A value of @delete removes the key, so the ROM uses its default. A value of @keep leaves the key alone.",
+ "tweaks": [
+  {
+   "id": "refresh-rate-max",
+   "group": "Display",
+   "name": "Highest refresh rate always",
+   "text": "Holds the screen at the chosen rate in every app.",
+   "note": "The battery drains faster, and a rate that the screen does not have changes nothing.",
+   "brands": [
+    "any"
+   ],
+   "min_sdk": 30,
+   "max_sdk": null,
+   "kind": "choice",
+   "values": [
+    {
+     "label": "The device decides",
+     "value": [
+      "@delete",
+      "@delete"
+     ]
+    },
+    {
+     "label": "90 Hz",
+     "value": [
+      "90.0",
+      "90.0"
+     ]
+    },
+    {
+     "label": "120 Hz",
+     "value": [
+      "120.0",
+      "120.0"
+     ]
+    },
+    {
+     "label": "144 Hz",
+     "value": [
+      "144.0",
+      "144.0"
+     ]
+    },
+    {
+     "label": "165 Hz",
+     "value": [
+      "165.0",
+      "165.0"
+     ]
+    }
+   ],
+   "how": [
+    {
+     "namespace": "system",
+     "key": "peak_refresh_rate"
+    },
+    {
+     "namespace": "system",
+     "key": "min_refresh_rate"
+    }
+   ],
+   "needs": "",
+   "confidence": "reported",
+   "source": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/provider/Settings.java, originos-toolkit catalog/tweaks.json, https://droidwin.com/?p=29158 (ColorOS and OxygenOS), docs of the OriginOS tool by hmascs",
+   "restart": false,
+   "danger": ""
+  },
+  {
+   "id": "refresh-rate-xiaomi",
+   "group": "Display",
+   "name": "Refresh rate on Xiaomi",
+   "text": "Sets the refresh rate in the place where HyperOS and MIUI keep it.",
+   "note": "The report is from a Xiaomi 13, and other models may ignore it.",
+   "brands": [
+    "xiaomi"
+   ],
+   "min_sdk": 29,
+   "max_sdk": null,
+   "kind": "choice",
+   "values": [
+    {
+     "label": "60 Hz",
+     "value": "60"
+    },
+    {
+     "label": "90 Hz",
+     "value": "90"
+    },
+    {
+     "label": "120 Hz",
+     "value": "120"
+    }
+   ],
+   "how": [
+    {
+     "namespace": "secure",
+     "key": "miui_refresh_rate"
+    }
+   ],
+   "needs": "",
+   "confidence": "reported",
+   "source": "https://sspai.com/post/78539",
+   "restart": false,
+   "danger": ""
+  },
+  {
+   "id": "refresh-rate-samsung",
+   "group": "Display",
+   "name": "Motion smoothness on Samsung",
+   "text": "Switches between the standard rate and the adaptive high rate.",
+   "note": "One UI has the same choice in the display settings.",
+   "brands": [
+    "samsung"
+   ],
+   "min_sdk": 30,
+   "max_sdk": null,
+   "kind": "choice",
+   "values": [
+    {
+     "label": "Standard",
+     "value": "0"
+    },
+    {
+     "label": "Adaptive",
+     "value": "1"
+    }
+   ],
+   "how": [
+    {
+     "namespace": "secure",
+     "key": "refresh_rate_mode"
+    }
+   ],
+   "needs": "",
+   "confidence": "unverified",
+   "source": "https://gist.github.com/fei-ke/a85ef467445c35d42fb741cf1fc97115 (value 1 only)",
+   "restart": false,
+   "danger": ""
+  },
+  {
+   "id": "refresh-rate-app",
+   "group": "Display",
+   "name": "Refresh rate per app",
+   "text": "Molt for Android sets a refresh rate for each app that you choose.",
+   "note": "The app has to run all the time to see which app is open.",
+   "brands": [
+    "any"
+   ],
+   "min_sdk": 30,
+   "max_sdk": null,
+   "kind": "switch",
+   "values": {},
+   "how": [],
+   "needs": "app",
+   "confidence": "reported",
+   "source": "originos-toolkit PerAppRefreshService.kt",
+   "restart": false,
+   "danger": ""
+  },
+  {
+   "id": "dark-mode",
+   "group": "Display",
+   "name": "Dark mode",
+   "text": "Switches the system and the apps that follow it to dark or light colors.",
+   "note": "The automatic setting follows sunset and needs the location.",
+   "brands": [
+    "any"
+   ],
+   "min_sdk": 29,
+   "max_sdk": null,
+   "kind": "choice",
+   "values": [
+    {
+     "label": "Dark",
+     "value": "yes"
+    },
+    {
+     "label": "Light",
+     "value": "no"
+    },
+    {
+     "label": "Automatic",
+     "value": "auto"
+    }
+   ],
+   "how": [
+    {
+     "read": "cmd uimode night",
+     "pattern": "Night mode: (yes|no|auto|custom_schedule|custom_bedtime|custom)\\b",
+     "write": "cmd uimode night {value}",
+     "undo": "cmd uimode night {old}"
+    }
+   ],
+   "needs": "",
+   "confidence": "documented",
+   "source": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/services/core/java/com/android/server/UiModeManagerService.java, originos-toolkit catalog/tweaks.json",
+   "restart": false,
+   "danger": ""
+  },
+  {
+   "id": "font-size",
+   "group": "Display",
+   "name": "Font size",
+   "text": "Makes the text in the system and in most apps smaller or larger.",
+   "note": "Some apps cut off long labels at the largest size.",
+   "brands": [
+    "any"
+   ],
+   "min_sdk": 29,
+   "max_sdk": null,
+   "kind": "choice",
+   "values": [
+    {
+     "label": "Small",
+     "value": "0.85"
+    },
+    {
+     "label": "Normal",
+     "value": "1.0"
+    },
+    {
+     "label": "Large",
+     "value": "1.15"
+    },
+    {
+     "label": "Largest",
+     "value": "1.3"
+    }
+   ],
+   "how": [
+    {
+     "namespace": "system",
+     "key": "font_scale"
+    }
+   ],
+   "needs": "",
+   "confidence": "documented",
+   "source": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/provider/Settings.java, originos-toolkit catalog/tweaks.json",
+   "restart": false,
+   "danger": "Large text can push buttons off the screen in some apps.",
+   "limit": {
+    "min": 0.85,
+    "max": 1.3
+   }
+  },
+  {
+   "id": "display-density",
+   "group": "Display",
+   "name": "Display size",
+   "text": "Makes everything on the screen smaller or larger.",
+   "note": "OriginOS 7 is reported to set it back after a restart.",
+   "brands": [
+    "any"
+   ],
+   "min_sdk": 29,
+   "max_sdk": null,
+   "kind": "choice",
+   "values": [
+    {
+     "label": "85 %",
+     "value": "85%"
+    },
+    {
+     "label": "90 %",
+     "value": "90%"
+    },
+    {
+     "label": "95 %",
+     "value": "95%"
+    },
+    {
+     "label": "Normal",
+     "value": "@delete"
+    },
+    {
+     "label": "105 %",
+     "value": "105%"
+    },
+    {
+     "label": "110 %",
+     "value": "110%"
+    },
+    {
+     "label": "115 %",
+     "value": "115%"
+    }
+   ],
+   "how": [
+    {
+     "read": "cmd window density",
+     "pattern": "Override density: (\\d+)",
+     "base": "Physical density: (\\d+)",
+     "write": "cmd window density {value}",
+     "undo": "cmd window density {old}",
+     "undo_missing": "cmd window density reset"
+    }
+   ],
+   "needs": "",
+   "confidence": "documented",
+   "source": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/services/core/java/com/android/server/wm/WindowManagerShellCommand.java, originos-toolkit catalog/tweaks.json, SolCube CHANGELOG.md (OriginOS 7)",
+   "restart": false,
+   "danger": "Some apps can overlap or cut off buttons at a size they were not made for.",
+   "limit": {
+    "min": 85,
+    "max": 115
+   }
+  },
+  {
+   "id": "extra-dim",
+   "group": "Display",
+   "name": "Extra dim",
+   "text": "Makes the screen darker than the lowest brightness.",
+   "note": "The screen is hard to read in sunlight while this is on.",
+   "brands": [
+    "any"
+   ],
+   "min_sdk": 31,
+   "max_sdk": null,
+   "kind": "switch",
+   "values": {
+    "on": "1",
+    "off": "0"
+   },
+   "how": [
+    {
+     "namespace": "secure",
+     "key": "reduce_bright_colors_activated"
+    }
+   ],
+   "needs": "",
+   "confidence": "documented",
+   "source": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/provider/Settings.java, SolCube ShellActions.java",
+   "restart": false,
+   "danger": ""
+  },
+  {
+   "id": "always-on-display",
+   "group": "Display",
+   "name": "Always-on display",
+   "text": "Shows the time and icons while the screen is locked.",
+   "note": "It uses more battery and works only on a device that has this function.",
+   "brands": [
+    "any"
+   ],
+   "min_sdk": 29,
+   "max_sdk": null,
+   "kind": "switch",
+   "values": {
+    "on": "1",
+    "off": "0"
+   },
+   "how": [
+    {
+     "namespace": "secure",
+     "key": "doze_always_on"
+    }
+   ],
+   "needs": "",
+   "confidence": "documented",
+   "source": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/provider/Settings.java",
+   "restart": false,
+   "danger": ""
+  },
+  {
+   "id": "full-screen-aod",
+   "group": "Display",
+   "name": "Full-screen always-on display",
+   "text": "Shows the whole lock screen dimmed while the phone is locked.",
+   "note": "It uses more battery, and only a few keys of a longer list are used here.",
+   "brands": [
+    "vivo"
+   ],
+   "min_sdk": 31,
+   "max_sdk": null,
+   "kind": "switch",
+   "values": {
+    "on": [
+     "1",
+     "1",
+     "1"
+    ],
+    "off": [
+     "0",
+     "0",
+     "0"
+    ]
+   },
+   "how": [
+    {
+     "namespace": "secure",
+     "key": "full_screen_aod_enabled"
+    },
+    {
+     "namespace": "secure",
+     "key": "full_screen_aod_show"
+    },
+    {
+     "namespace": "secure",
+     "key": "full_screen_aod_notification"
+    }
+   ],
+   "needs": "",
+   "confidence": "unverified",
+   "source": "otweak TweakRepository.kt",
+   "restart": true,
+   "danger": ""
+  },
+  {
+   "id": "screen-timeout",
+   "group": "Display",
+   "name": "Screen timeout",
+   "text": "Sets how long the screen stays on without a touch.",
+   "note": "A longer time uses more battery and leaves the device open for longer.",
+   "brands": [
+    "any"
+   ],
+   "min_sdk": 29,
+   "max_sdk": null,
+   "kind": "choice",
+   "values": [
+    {
+     "label": "30 seconds",
+     "value": "30000"
+    },
+    {
+     "label": "1 minute",
+     "value": "60000"
+    },
+    {
+     "label": "2 minutes",
+     "value": "120000"
+    },
+    {
+     "label": "5 minutes",
+     "value": "300000"
+    },
+    {
+     "label": "10 minutes",
+     "value": "600000"
+    },
+    {
+     "label": "30 minutes",
+     "value": "1800000"
+    }
+   ],
+   "how": [
+    {
+     "namespace": "system",
+     "key": "screen_off_timeout"
+    }
+   ],
+   "needs": "",
+   "confidence": "documented",
+   "source": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/provider/Settings.java, originos-toolkit catalog/tweaks.json",
+   "restart": false,
+   "danger": ""
+  },
+  {
+   "id": "frame-interpolation",
+   "group": "Games",
+   "name": "Frame interpolation",
+   "text": "Adds computed frames in supported games, so motion looks smoother.",
+   "note": "The phone gets warmer, and only the step from 72 to 144 has been reported.",
+   "brands": [
+    "vivo"
+   ],
+   "min_sdk": 29,
+   "max_sdk": null,
+   "kind": "choice",
+   "values": [
+    {
+     "label": "Off",
+     "value": "@delete"
+    },
+    {
+     "label": "45 to 90",
+     "value": "1:1:1:45:90"
+    },
+    {
+     "label": "60 to 120",
+     "value": "1:1:1:60:120"
+    },
+    {
+     "label": "72 to 144",
+     "value": "1:1:1:72:144"
+    }
+   ],
+   "how": [
+    {
+     "namespace": "system",
+     "key": "gamecube_frame_interpolation_for_sr"
+    }
+   ],
+   "needs": "",
+   "confidence": "reported",
+   "source": "https://gitea.com/flecusb/VivoIQOOfpsunlocker, otweak TweakRepository.kt, docs of the OriginOS tool by hmascs (format of the value)",
+   "restart": false,
+   "danger": ""
+  },
+  {
+   "id": "super-resolution",
+   "group": "Games",
+   "name": "Super resolution",
+   "text": "Sharpens the picture in supported games.",
+   "note": "The phone gets warmer, and OriginOS can switch it off again when a game starts.",
+   "brands": [
+    "vivo"
+   ],
+   "min_sdk": 29,
+   "max_sdk": null,
+   "kind": "switch",
+   "values": {
+    "on": [
+     "2",
+     "1"
+    ],
+    "off": [
+     "0",
+     "0"
+    ]
+   },
+   "how": [
+    {
+     "namespace": "system",
+     "key": "vivo_sr_status"
+    },
+    {
+     "namespace": "global",
+     "key": "vsr_value_from_gamecube"
+    }
+   ],
+   "needs": "",
+   "confidence": "reported",
+   "source": "SolCube SrUserService.java",
+   "restart": false,
+   "danger": ""
+  },
+  {
+   "id": "frame-rate-counter",
+   "group": "Games",
+   "name": "Frame rate counter",
+   "text": "Molt for Android shows the current frame rate in a small field over other apps.",
+   "note": "Developer options has a similar switch for the refresh rate, which ADB is not allowed to use.",
+   "brands": [
+    "any"
+   ],
+   "min_sdk": 29,
+   "max_sdk": null,
+   "kind": "switch",
+   "values": {},
+   "how": [],
+   "needs": "app",
+   "confidence": "documented",
+   "source": "https://android.googlesource.com/platform/frameworks/native/+/refs/heads/main/services/surfaceflinger/SurfaceFlinger.cpp (code 1034 needs HARDWARE_TEST), SolCube, originos-toolkit FpsOverlayService.kt",
+   "restart": false,
+   "danger": ""
+  },
+  {
+   "id": "full-screen-hint",
+   "group": "Games",
+   "name": "No full screen hint",
+   "text": "Hides the message that explains how to leave a full screen app.",
+   "note": "A swipe from the edge still leaves the full screen.",
+   "brands": [
+    "any"
+   ],
+   "min_sdk": 29,
+   "max_sdk": null,
+   "kind": "switch",
+   "values": {
+    "on": "confirmed",
+    "off": "@delete"
+   },
+   "how": [
+    {
+     "namespace": "secure",
+     "key": "immersive_mode_confirmations"
+    }
+   ],
+   "needs": "",
+   "confidence": "documented",
+   "source": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/provider/Settings.java, originos-toolkit catalog/tweaks.json",
+   "restart": false,
+   "danger": ""
+  },
+  {
+   "id": "lock-clock",
+   "group": "Look",
+   "name": "Lock screen clocks",
+   "text": "Molt for Android sets more clock faces and colors on the lock screen.",
+   "note": "The clock is one part of a larger record of the lock screen, so only an app can change it safely.",
+   "brands": [
+    "vivo"
+   ],
+   "min_sdk": 29,
+   "max_sdk": null,
+   "kind": "choice",
+   "values": [],
+   "how": [],
+   "needs": "app",
+   "confidence": "reported",
+   "source": "otweak TweakRepository.kt (secure lock_screen_theme_id_os)",
+   "restart": false,
+   "danger": ""
+  },
+  {
+   "id": "blur-effects",
+   "group": "Look",
+   "name": "Blur effects",
+   "text": "Turns on live blur in the system on phones where vivo left it out.",
+   "note": "Scrolling can become less smooth on a slower phone.",
+   "brands": [
+    "vivo"
+   ],
+   "min_sdk": 29,
+   "max_sdk": null,
+   "kind": "switch",
+   "values": {
+    "on": "1",
+    "off": "0"
+   },
+   "how": [
+    {
+     "namespace": "system",
+     "key": "realtime_blur_state"
+    }
+   ],
+   "needs": "",
+   "confidence": "reported",
+   "source": "otweak TweakRepository.kt",
+   "restart": true,
+   "danger": ""
+  },
+  {
+   "id": "glass-widgets",
+   "group": "Look",
+   "name": "Glass widgets",
+   "text": "Lets the wallpaper shine through the widgets on the home screen.",
+   "note": "Text on a widget is harder to read on a bright wallpaper.",
+   "brands": [
+    "vivo"
+   ],
+   "min_sdk": 29,
+   "max_sdk": null,
+   "kind": "switch",
+   "values": {
+    "on": "1",
+    "off": "0"
+   },
+   "how": [
+    {
+     "namespace": "secure",
+     "key": "launcher_widget_support_blur"
+    }
+   ],
+   "needs": "",
+   "confidence": "reported",
+   "source": "otweak TweakRepository.kt",
+   "restart": true,
+   "danger": ""
+  },
+  {
+   "id": "no-window-blur",
+   "group": "Look",
+   "name": "No window blur",
+   "text": "Replaces the blur behind windows with a plain color, which saves work for the graphics chip.",
+   "note": "Android sets it back when Developer options are turned off.",
+   "brands": [
+    "any"
+   ],
+   "min_sdk": 31,
+   "max_sdk": null,
+   "kind": "switch",
+   "values": {
+    "on": "1",
+    "off": "0"
+   },
+   "how": [
+    {
+     "namespace": "global",
+     "key": "disable_window_blurs"
+    }
+   ],
+   "needs": "",
+   "confidence": "documented",
+   "source": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/provider/Settings.java, https://source.android.com/docs/core/display/window-blurs, originos-toolkit catalog/tweaks.json",
+   "restart": false,
+   "danger": "",
+   "dev_options": true
+  },
+  {
+   "id": "animation-speed",
+   "group": "Look",
+   "name": "Animation speed",
+   "text": "Makes the animations between screens faster or slower.",
+   "note": "Android sets it back when Developer options are turned off.",
+   "brands": [
+    "any"
+   ],
+   "min_sdk": 29,
+   "max_sdk": null,
+   "kind": "choice",
+   "values": [
+    {
+     "label": "Off",
+     "value": [
+      "0",
+      "0",
+      "0"
+     ]
+    },
+    {
+     "label": "Fast",
+     "value": [
+      "0.5",
+      "0.5",
+      "0.5"
+     ]
+    },
+    {
+     "label": "Normal",
+     "value": [
+      "1",
+      "1",
+      "1"
+     ]
+    },
+    {
+     "label": "Slow",
+     "value": [
+      "1.5",
+      "1.5",
+      "1.5"
+     ]
+    }
+   ],
+   "how": [
+    {
+     "namespace": "global",
+     "key": "window_animation_scale"
+    },
+    {
+     "namespace": "global",
+     "key": "transition_animation_scale"
+    },
+    {
+     "namespace": "global",
+     "key": "animator_duration_scale"
+    }
+   ],
+   "needs": "",
+   "confidence": "documented",
+   "source": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/provider/Settings.java, originos-toolkit catalog/tweaks.json",
+   "restart": false,
+   "danger": "",
+   "dev_options": true
+  },
+  {
+   "id": "clock-seconds",
+   "group": "Look",
+   "name": "Seconds in the status bar",
+   "text": "Shows the seconds in the clock at the top of the screen.",
+   "note": "It uses a little more battery, and a ROM with its own clock can ignore it.",
+   "brands": [
+    "any"
+   ],
+   "min_sdk": 29,
+   "max_sdk": null,
+   "kind": "switch",
+   "values": {
+    "on": "1",
+    "off": "0"
+   },
+   "how": [
+    {
+     "namespace": "secure",
+     "key": "clock_seconds"
+    }
+   ],
+   "needs": "",
+   "confidence": "documented",
+   "source": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/packages/SystemUI/src/com/android/systemui/statusbar/policy/Clock.java, otweak TweakRepository.kt (OriginOS)",
+   "restart": false,
+   "danger": ""
+  },
+  {
+   "id": "battery-percentage",
+   "group": "Look",
+   "name": "Battery percentage",
+   "text": "Shows the charge as a number in the status bar.",
+   "note": "A ROM with its own switch for this can ignore it.",
+   "brands": [
+    "any"
+   ],
+   "min_sdk": 29,
+   "max_sdk": null,
+   "kind": "switch",
+   "values": {
+    "on": "1",
+    "off": "0"
+   },
+   "how": [
+    {
+     "namespace": "system",
+     "key": "status_bar_show_battery_percent"
+    }
+   ],
+   "needs": "",
+   "confidence": "documented",
+   "source": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/provider/Settings.java, originos-toolkit catalog/tweaks.json",
+   "restart": false,
+   "danger": ""
+  },
+  {
+   "id": "battery-percentage-samsung",
+   "group": "Look",
+   "name": "Battery percentage on Samsung",
+   "text": "Shows the charge as a number in the status bar of One UI.",
+   "note": "",
+   "brands": [
+    "samsung"
+   ],
+   "min_sdk": 29,
+   "max_sdk": null,
+   "kind": "switch",
+   "values": {
+    "on": "1",
+    "off": "0"
+   },
+   "how": [
+    {
+     "namespace": "system",
+     "key": "display_battery_percentage"
+    }
+   ],
+   "needs": "",
+   "confidence": "reported",
+   "source": "https://gist.github.com/fei-ke/a85ef467445c35d42fb741cf1fc97115",
+   "restart": false,
+   "danger": ""
+  },
+  {
+   "id": "clock-24-hours",
+   "group": "Look",
+   "name": "Clock format",
+   "text": "Sets the 24-hour or the 12-hour clock.",
+   "note": "Some apps have their own setting.",
+   "brands": [
+    "any"
+   ],
+   "min_sdk": 29,
+   "max_sdk": null,
+   "kind": "choice",
+   "values": [
+    {
+     "label": "24 hours",
+     "value": "24"
+    },
+    {
+     "label": "12 hours",
+     "value": "12"
+    },
+    {
+     "label": "Same as the language",
+     "value": "@delete"
+    }
+   ],
+   "how": [
+    {
+     "namespace": "system",
+     "key": "time_12_24"
+    }
+   ],
+   "needs": "",
+   "confidence": "documented",
+   "source": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/provider/Settings.java, originos-toolkit catalog/tweaks.json",
+   "restart": false,
+   "danger": ""
+  },
+  {
+   "id": "circle-to-search",
+   "group": "Controls",
+   "name": "Circle to Search",
+   "text": "Molt for Android opens Circle to Search when you hold the navigation bar.",
+   "note": "It needs the Google app as the assistant, and the helper has to run all the time.",
+   "brands": [
+    "vivo"
+   ],
+   "min_sdk": 29,
+   "max_sdk": null,
+   "kind": "switch",
+   "values": {},
+   "how": [],
+   "needs": "app",
+   "confidence": "reported",
+   "source": "SolCube README.md",
+   "restart": false,
+   "danger": ""
+  },
+  {
+   "id": "rotation-button",
+   "group": "Controls",
+   "name": "Rotation button",
+   "text": "Shows a small button when you turn the device while the rotation is locked.",
+   "note": "",
+   "brands": [
+    "any"
+   ],
+   "min_sdk": 29,
+   "max_sdk": null,
+   "kind": "switch",
+   "values": {
+    "on": "1",
+    "off": "0"
+   },
+   "how": [
+    {
+     "namespace": "secure",
+     "key": "show_rotation_suggestions"
+    }
+   ],
+   "needs": "",
+   "confidence": "documented",
+   "source": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/provider/Settings.java, otweak TweakRepository.kt (OriginOS)",
+   "restart": false,
+   "danger": ""
+  },
+  {
+   "id": "gesture-navigation",
+   "group": "Controls",
+   "name": "Navigation",
+   "text": "Chooses between gestures and three buttons.",
+   "note": "vivo, OnePlus and Xiaomi have their own choice in Settings, which is the better way on these devices.",
+   "brands": [
+    "any"
+   ],
+   "min_sdk": 29,
+   "max_sdk": null,
+   "kind": "choice",
+   "values": [
+    {
+     "label": "Gestures",
+     "value": "gestural"
+    },
+    {
+     "label": "Three buttons",
+     "value": "threebutton"
+    }
+   ],
+   "how": [
+    {
+     "read": "cmd overlay list --user 0 android",
+     "pattern": "\\[x\\] com\\.android\\.internal\\.systemui\\.navbar\\.(threebutton|twobutton|gestural[a-z_]*)\\s*$",
+     "write": "cmd overlay enable-exclusive --user 0 --category com.android.internal.systemui.navbar.{value}",
+     "undo": "cmd overlay enable-exclusive --user 0 --category com.android.internal.systemui.navbar.{old}",
+     "undo_missing": "cmd overlay disable --user 0 com.android.internal.systemui.navbar.{value}"
+    }
+   ],
+   "needs": "",
+   "confidence": "reported",
+   "source": "https://android.googlesource.com/platform/packages/apps/Settings/+/refs/heads/main/src/com/android/settings/gestures/SystemNavigationGestureSettings.java, originos-toolkit catalog/tweaks.json",
+   "restart": false,
+   "danger": "On a ROM with its own navigation, the bar can disappear until you undo this from the PC."
+  },
+  {
+   "id": "back-gesture-width",
+   "group": "Controls",
+   "name": "Width of the back gesture",
+   "text": "Sets how far from the edge a swipe still counts as back.",
+   "note": "A wide area gets in the way of menus that open from the side.",
+   "brands": [
+    "any"
+   ],
+   "min_sdk": 30,
+   "max_sdk": null,
+   "kind": "choice",
+   "values": [
+    {
+     "label": "Narrow",
+     "value": [
+      "0.6",
+      "0.6"
+     ]
+    },
+    {
+     "label": "Normal",
+     "value": [
+      "1.0",
+      "1.0"
+     ]
+    },
+    {
+     "label": "Wide",
+     "value": [
+      "1.33",
+      "1.33"
+     ]
+    }
+   ],
+   "how": [
+    {
+     "namespace": "secure",
+     "key": "back_gesture_inset_scale_left"
+    },
+    {
+     "namespace": "secure",
+     "key": "back_gesture_inset_scale_right"
+    }
+   ],
+   "needs": "",
+   "confidence": "documented",
+   "source": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/provider/Settings.java",
+   "restart": false,
+   "danger": ""
+  },
+  {
+   "id": "double-tap-wake",
+   "group": "Controls",
+   "name": "Double tap to wake",
+   "text": "Turns the screen on when you tap it twice.",
+   "note": "It works only on a device that has this function, and it uses a little more battery.",
+   "brands": [
+    "any"
+   ],
+   "min_sdk": 29,
+   "max_sdk": null,
+   "kind": "switch",
+   "values": {
+    "on": "1",
+    "off": "0"
+   },
+   "how": [
+    {
+     "namespace": "secure",
+     "key": "double_tap_to_wake"
+    }
+   ],
+   "needs": "",
+   "confidence": "documented",
+   "source": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/provider/Settings.java",
+   "restart": false,
+   "danger": ""
+  },
+  {
+   "id": "haptics",
+   "group": "Controls",
+   "name": "Vibration on touch",
+   "text": "Lets the device vibrate shortly when you press a button or hold an item.",
+   "note": "Games and calls have their own vibration, and newer versions of Android also have a strength setting.",
+   "brands": [
+    "any"
+   ],
+   "min_sdk": 29,
+   "max_sdk": null,
+   "kind": "switch",
+   "values": {
+    "on": "1",
+    "off": "0"
+   },
+   "how": [
+    {
+     "namespace": "system",
+     "key": "haptic_feedback_enabled"
+    }
+   ],
+   "needs": "",
+   "confidence": "documented",
+   "source": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/provider/Settings.java, originos-toolkit catalog/tweaks.json",
+   "restart": false,
+   "danger": ""
+  },
+  {
+   "id": "touch-sounds",
+   "group": "Controls",
+   "name": "Sounds on touch",
+   "text": "Plays a sound when you press a button on the screen.",
+   "note": "",
+   "brands": [
+    "any"
+   ],
+   "min_sdk": 29,
+   "max_sdk": null,
+   "kind": "switch",
+   "values": {
+    "on": "1",
+    "off": "0"
+   },
+   "how": [
+    {
+     "namespace": "system",
+     "key": "sound_effects_enabled"
+    }
+   ],
+   "needs": "",
+   "confidence": "documented",
+   "source": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/provider/Settings.java, originos-toolkit catalog/tweaks.json",
+   "restart": false,
+   "danger": ""
+  },
+  {
+   "id": "lock-sounds",
+   "group": "Controls",
+   "name": "Sound on lock",
+   "text": "Plays a sound when the screen locks and unlocks.",
+   "note": "",
+   "brands": [
+    "any"
+   ],
+   "min_sdk": 29,
+   "max_sdk": null,
+   "kind": "switch",
+   "values": {
+    "on": "1",
+    "off": "0"
+   },
+   "how": [
+    {
+     "namespace": "system",
+     "key": "lockscreen_sounds_enabled"
+    }
+   ],
+   "needs": "",
+   "confidence": "documented",
+   "source": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/provider/Settings.java",
+   "restart": false,
+   "danger": ""
+  },
+  {
+   "id": "charging-sound",
+   "group": "Controls",
+   "name": "Charging sound",
+   "text": "Plays a sound when you connect the charger.",
+   "note": "",
+   "brands": [
+    "any"
+   ],
+   "min_sdk": 29,
+   "max_sdk": null,
+   "kind": "switch",
+   "values": {
+    "on": "1",
+    "off": "0"
+   },
+   "how": [
+    {
+     "namespace": "secure",
+     "key": "charging_sounds_enabled"
+    }
+   ],
+   "needs": "",
+   "confidence": "documented",
+   "source": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/provider/Settings.java",
+   "restart": false,
+   "danger": ""
+  },
+  {
+   "id": "wifi-scan-off",
+   "group": "Battery",
+   "name": "No Wi-Fi scanning while Wi-Fi is off",
+   "text": "Stops the search for Wi-Fi networks while Wi-Fi is off.",
+   "note": "The location is less exact indoors.",
+   "brands": [
+    "any"
+   ],
+   "min_sdk": 29,
+   "max_sdk": null,
+   "kind": "switch",
+   "values": {
+    "on": "0",
+    "off": "1"
+   },
+   "how": [
+    {
+     "namespace": "global",
+     "key": "wifi_scan_always_enabled"
+    }
+   ],
+   "needs": "",
+   "confidence": "documented",
+   "source": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/provider/Settings.java, originos-toolkit catalog/tweaks.json",
+   "restart": false,
+   "danger": ""
+  },
+  {
+   "id": "bluetooth-scan-off",
+   "group": "Battery",
+   "name": "No Bluetooth scanning while Bluetooth is off",
+   "text": "Stops the search for Bluetooth devices while Bluetooth is off.",
+   "note": "The location is less exact indoors, and new accessories are not announced.",
+   "brands": [
+    "any"
+   ],
+   "min_sdk": 29,
+   "max_sdk": null,
+   "kind": "switch",
+   "values": {
+    "on": "0",
+    "off": "1"
+   },
+   "how": [
+    {
+     "namespace": "global",
+     "key": "ble_scan_always_enabled"
+    }
+   ],
+   "needs": "",
+   "confidence": "documented",
+   "source": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/provider/Settings.java, originos-toolkit catalog/tweaks.json",
+   "restart": false,
+   "danger": ""
+  },
+  {
+   "id": "mobile-data-standby-off",
+   "group": "Battery",
+   "name": "No mobile data standby on Wi-Fi",
+   "text": "Turns mobile data fully off while Wi-Fi is connected.",
+   "note": "The change to mobile data takes longer, and Android sets this back when Developer options are turned off.",
+   "brands": [
+    "any"
+   ],
+   "min_sdk": 29,
+   "max_sdk": null,
+   "kind": "switch",
+   "values": {
+    "on": "0",
+    "off": "1"
+   },
+   "how": [
+    {
+     "namespace": "global",
+     "key": "mobile_data_always_on"
+    }
+   ],
+   "needs": "",
+   "confidence": "documented",
+   "source": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/provider/Settings.java, originos-toolkit catalog/tweaks.json",
+   "restart": false,
+   "danger": "",
+   "dev_options": true
+  },
+  {
+   "id": "wifi-wakeup",
+   "group": "Battery",
+   "name": "Wi-Fi turns on by itself",
+   "text": "Turns Wi-Fi on near a network that you saved.",
+   "note": "It needs Wi-Fi scanning and the location.",
+   "brands": [
+    "any"
+   ],
+   "min_sdk": 29,
+   "max_sdk": null,
+   "kind": "switch",
+   "values": {
+    "on": "1",
+    "off": "0"
+   },
+   "how": [
+    {
+     "namespace": "global",
+     "key": "wifi_wakeup_enabled"
+    }
+   ],
+   "needs": "",
+   "confidence": "documented",
+   "source": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/provider/Settings.java",
+   "restart": false,
+   "danger": ""
+  },
+  {
+   "id": "battery-saver-level",
+   "group": "Battery",
+   "name": "Start of the battery saver",
+   "text": "Sets the charge at which the battery saver starts by itself.",
+   "note": "The battery saver delays messages and slows the device down.",
+   "brands": [
+    "any"
+   ],
+   "min_sdk": 29,
+   "max_sdk": null,
+   "kind": "choice",
+   "values": [
+    {
+     "label": "Never",
+     "value": "0"
+    },
+    {
+     "label": "10 %",
+     "value": "10"
+    },
+    {
+     "label": "20 %",
+     "value": "20"
+    },
+    {
+     "label": "30 %",
+     "value": "30"
+    },
+    {
+     "label": "50 %",
+     "value": "50"
+    }
+   ],
+   "how": [
+    {
+     "namespace": "global",
+     "key": "low_power_trigger_level"
+    }
+   ],
+   "needs": "",
+   "confidence": "documented",
+   "source": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/provider/Settings.java, originos-toolkit catalog/tweaks.json",
+   "restart": false,
+   "danger": ""
+  },
+  {
+   "id": "private-dns",
+   "group": "Privacy",
+   "name": "Private DNS",
+   "text": "Sends the names of the websites that you open encrypted to the chosen service.",
+   "note": "If a network blocks the service, no page loads until you choose another setting.",
+   "brands": [
+    "any"
+   ],
+   "min_sdk": 29,
+   "max_sdk": null,
+   "kind": "choice",
+   "values": [
+    {
+     "label": "Off",
+     "value": [
+      "@keep",
+      "off"
+     ]
+    },
+    {
+     "label": "Automatic",
+     "value": [
+      "@keep",
+      "opportunistic"
+     ]
+    },
+    {
+     "label": "AdGuard, blocks ads",
+     "value": [
+      "dns.adguard-dns.com",
+      "hostname"
+     ]
+    },
+    {
+     "label": "AdGuard Family, blocks ads and adult pages",
+     "value": [
+      "family.adguard-dns.com",
+      "hostname"
+     ]
+    },
+    {
+     "label": "Cloudflare",
+     "value": [
+      "one.one.one.one",
+      "hostname"
+     ]
+    },
+    {
+     "label": "Cloudflare, blocks malware",
+     "value": [
+      "security.cloudflare-dns.com",
+      "hostname"
+     ]
+    },
+    {
+     "label": "Quad9, blocks malware",
+     "value": [
+      "dns.quad9.net",
+      "hostname"
+     ]
+    },
+    {
+     "label": "Google",
+     "value": [
+      "dns.google",
+      "hostname"
+     ]
+    }
+   ],
+   "how": [
+    {
+     "namespace": "global",
+     "key": "private_dns_specifier"
+    },
+    {
+     "namespace": "global",
+     "key": "private_dns_mode"
+    }
+   ],
+   "needs": "",
+   "confidence": "documented",
+   "source": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/provider/Settings.java, originos-toolkit catalog/tweaks.json, https://huggingface.co/Androidrepairguide/DNS, https://docs.quad9.net/Setup_Guides/Android/Android_9%2B_%28Encrypted%29/",
+   "restart": false,
+   "danger": ""
+  },
+  {
+   "id": "lock-screen-notifications",
+   "group": "Privacy",
+   "name": "Notifications on the lock screen",
+   "text": "Sets what others can read on the locked screen.",
+   "note": "",
+   "brands": [
+    "any"
+   ],
+   "min_sdk": 29,
+   "max_sdk": null,
+   "kind": "choice",
+   "values": [
+    {
+     "label": "Show everything",
+     "value": [
+      "1",
+      "1"
+     ]
+    },
+    {
+     "label": "Hide the content",
+     "value": [
+      "1",
+      "0"
+     ]
+    },
+    {
+     "label": "Show nothing",
+     "value": [
+      "0",
+      "@keep"
+     ]
+    }
+   ],
+   "how": [
+    {
+     "namespace": "secure",
+     "key": "lock_screen_show_notifications"
+    },
+    {
+     "namespace": "secure",
+     "key": "lock_screen_allow_private_notifications"
+    }
+   ],
+   "needs": "",
+   "confidence": "documented",
+   "source": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/provider/Settings.java, originos-toolkit catalog/tweaks.json",
+   "restart": false,
+   "danger": ""
+  },
+  {
+   "id": "stay-awake",
+   "group": "System",
+   "name": "Screen on while charging",
+   "text": "Keeps the screen on while the device is connected to a charger.",
+   "note": "An OLED screen can wear unevenly, and Android sets this back when Developer options are turned off.",
+   "brands": [
+    "any"
+   ],
+   "min_sdk": 29,
+   "max_sdk": null,
+   "kind": "switch",
+   "values": {
+    "on": "7",
+    "off": "0"
+   },
+   "how": [
+    {
+     "namespace": "global",
+     "key": "stay_on_while_plugged_in"
+    }
+   ],
+   "needs": "",
+   "confidence": "documented",
+   "source": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/provider/Settings.java, originos-toolkit catalog/tweaks.json",
+   "restart": false,
+   "danger": "Anyone nearby can use the device while it is charging and unlocked.",
+   "dev_options": true
+  },
+  {
+   "id": "show-taps",
+   "group": "System",
+   "name": "Show taps",
+   "text": "Draws a circle where you touch the screen, for example for a recording.",
+   "note": "Android sets it back when Developer options are turned off.",
+   "brands": [
+    "any"
+   ],
+   "min_sdk": 29,
+   "max_sdk": null,
+   "kind": "switch",
+   "values": {
+    "on": "1",
+    "off": "0"
+   },
+   "how": [
+    {
+     "namespace": "system",
+     "key": "show_touches"
+    }
+   ],
+   "needs": "",
+   "confidence": "documented",
+   "source": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/provider/Settings.java, originos-toolkit catalog/tweaks.json",
+   "restart": false,
+   "danger": "",
+   "dev_options": true
+  },
+  {
+   "id": "split-screen-all",
+   "group": "System",
+   "name": "Split screen for every app",
+   "text": "Allows split screen for apps that do not support it.",
+   "note": "Some apps look wrong in a small window, and Android sets this back when Developer options are turned off.",
+   "brands": [
+    "any"
+   ],
+   "min_sdk": 29,
+   "max_sdk": null,
+   "kind": "switch",
+   "values": {
+    "on": "1",
+    "off": "0"
+   },
+   "how": [
+    {
+     "namespace": "global",
+     "key": "force_resizable_activities"
+    }
+   ],
+   "needs": "",
+   "confidence": "documented",
+   "source": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/provider/Settings.java",
+   "restart": true,
+   "danger": "",
+   "dev_options": true
+  },
+  {
+   "id": "open-wifi-notice-off",
+   "group": "System",
+   "name": "No notice about open Wi-Fi",
+   "text": "Stops the notification that an open Wi-Fi network is near.",
+   "note": "",
+   "brands": [
+    "any"
+   ],
+   "min_sdk": 29,
+   "max_sdk": null,
+   "kind": "switch",
+   "values": {
+    "on": "0",
+    "off": "1"
+   },
+   "how": [
+    {
+     "namespace": "global",
+     "key": "wifi_networks_available_notification_on"
+    }
+   ],
+   "needs": "",
+   "confidence": "documented",
+   "source": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/provider/Settings.java",
+   "restart": false,
+   "danger": ""
+  }
+ ]
+}
