@@ -33,6 +33,12 @@ KINDS = {"feed": ("A1", "disable"), "ads": ("A2", "disable"), "store": ("A4", "m
 PACKAGE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$")
 
 
+# A lock that rests on a rule, a name or a rating, and not on a reviewed reason. The user can lift it for one app.
+GUESS = re.compile(r"hard denylist|rated Unsafe by UAD-ng|it runs with the identity of the system|the system keeps it running all the time")
+LIFTED = ("You allowed this app yourself. Molt does not know whether the device needs it. Change it alone, restart, and test calls, camera and lock screen. "
+          "If the device does not start afterwards and does not answer ADB, only a factory reset helps, and that deletes your data.")
+
+
 class PlannerError(Exception):
     """An expected, user-facing error."""
 
@@ -205,6 +211,7 @@ def candidates(rows, summary, catalog, overlay_allowed=(), busy=(), desired=None
     items, unknown, protected, done = [], [], [], []
     restrict_only = {p.lower() for p in (rules or {}).get("restrict_only", [])}
     disable_only = {p.lower() for p in (rules or {}).get("disable_only", [])}
+    lifted = {p.lower() for p in (rules or {}).get("lifted", [])}
     limits, mine = (now or {}).get("packages") or {}, mine or {}
 
     def finished(r, name, action):
@@ -215,13 +222,16 @@ def candidates(rows, summary, catalog, overlay_allowed=(), busy=(), desired=None
     for r in rows:
         pkg = r["package"]
         entry, rating = catalog.find(pkg), r.get("uad_removal", "")
-        if r.get("local_protect"):
+        allowed = pkg.lower() in lifted
+        # The snapshot holds the reason of its time. A lift since then counts, but only for a lock that is a guess.
+        if r.get("local_protect") and not (allowed and GUESS.search(r["local_protect"])):
             known = catalog.core.get(pkg.lower()) or entry or {}
-            if known or rating in ("Recommended", "Advanced"):
-                protected.append({"package": pkg, "name": known.get("name") or short_name(pkg), "does": known.get("does", ""), "why": r["local_protect"]})
+            guess = bool(GUESS.search(r["local_protect"])) and "/overlay/" not in r.get("path", "")
+            if known or rating or guess:
+                protected.append({"package": pkg, "name": known.get("name") or short_name(pkg), "does": known.get("does", ""), "why": r["local_protect"], "lift": guess})
             continue
-        if rating == "Unsafe" and not entry and not is_own(r):
-            protected.append({"package": pkg, "name": short_name(pkg), "does": "", "why": "rated Unsafe by UAD-ng"})
+        if rating == "Unsafe" and not entry and not is_own(r) and not allowed:
+            protected.append({"package": pkg, "name": short_name(pkg), "does": first_sentence(r.get("uad_description", "")), "why": "rated Unsafe by UAD-ng", "lift": True})
             continue
         if r["state"] in present.OFF_STATES:
             if entry or rating or pkg in mine:
@@ -238,6 +248,8 @@ def candidates(rows, summary, catalog, overlay_allowed=(), busy=(), desired=None
         elif entry:
             it.update({k: entry[k] for k in ("name", "group", "action", "level", "risk", "does", "lose", "evidence", "source")})
             it["careful"] = entry.get("why", "") if entry.get("tier") == "careful" else ""
+            if it["own"]:  # the library may describe the app, but it stays under the user's own apps and is never selected
+                it.update(group="Y", level=0, note="installed by you")
         elif catalog.is_feed(pkg):
             it.update(name=short_name(pkg), group="A1", action="disable", level=1 if not downloaded else 0, risk="safe", evidence="pattern", source="name pattern",
                       does=description or "Shows stories, news or ads on the lock screen.", lose="The feed. A normal wallpaper stays.")
@@ -245,7 +257,7 @@ def candidates(rows, summary, catalog, overlay_allowed=(), busy=(), desired=None
             if not rating:
                 continue
             it.update(name=short_name(pkg), group="Y", action="uninstall" if downloaded else "disable", risk="use", lose="This app. It is an app that many people use.")
-        elif rating in ("Recommended", "Advanced", "Expert") and not it["own"]:
+        elif rating in ("Recommended", "Advanced", "Expert") and not it["own"] and not allowed:
             ad = rating != "Expert" and bool(AD_TEXT.search(r.get("uad_description", "")))
             group = "A2" if ad else {"Recommended": "R", "Advanced": "V", "Expert": "E"}[rating]
             it.update(name=short_name(pkg), group=group, action="disable", risk="safe" if rating == "Recommended" else "use",
@@ -262,10 +274,13 @@ def candidates(rows, summary, catalog, overlay_allowed=(), busy=(), desired=None
             note = catalog.notes.get(pkg.lower()) or {}
             # A limited unknown app stays in this list: the next step can be research, or turning it off.
             state = present.applied(pkg, "bg_restrict", r["state"], limits.get(pkg), sdk, mine.get(pkg))
-            unknown.append({"package": pkg, "downloaded": downloaded, "yours": downloaded and not preload, "path": r.get("path", ""), "name": note.get("name") or short_name(pkg),
+            lock = "research says to keep it" if note.get("keep") else unknown_lock(r)
+            if allowed and GUESS.search(lock):
+                lock = ""
+            unknown.append({"package": pkg, "careful": LIFTED if allowed else "", "lift": bool(GUESS.search(lock)), "downloaded": downloaded, "yours": downloaded and not preload, "path": r.get("path", ""), "name": note.get("name") or short_name(pkg),
                             "does": note.get("does", ""), "lose": note.get("lose", ""), "source": note.get("source", ""),
                             "now": applied_line(dict(state, name="Now")) if state else "",
-                            "lock": "research says to keep it" if note.get("keep") else unknown_lock(r)})
+                            "lock": lock})
             continue
         if it["own"] and it["action"] in ("disable", "uninstall"):
             it["action"], it["level"] = "disable", 0

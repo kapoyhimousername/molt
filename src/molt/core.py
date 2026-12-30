@@ -188,6 +188,7 @@ DEFAULT_SETTINGS = {
     "adb_command": [],
     "fast_mode": False,
     "android17_uninstall": False,
+    "auto_sync": True,
     "upstream": {
         "uad_url": "https://raw.githubusercontent.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/main/resources/assets/uad_lists.json",
     },
@@ -223,7 +224,17 @@ def load_rules(ws):
         if not isinstance(more, list) or not all(isinstance(x, str) for x in more):
             raise ToolError("config/protect_user.json: %s must be a list of package names." % key)
         rules[key] = list(rules.get(key) or []) + more
+    rules["lifted"] = list(extra.get("allow_exact") or [])
     return rules
+
+
+def lift(ws, package, on=True):
+    """The user allows an app that a rule locks, or takes that back. The planner still offers only actions that can be undone.
+    Core apps and apps with a role have their own reason, which no list of the user changes."""
+    data = read_json(ws.user_protect_path, default={})
+    names = [p for p in data.get("allow_exact") or [] if p.lower() != package.lower()]
+    data["allow_exact"] = names + ([package] if on else [])
+    write_json(ws.user_protect_path, data)
 
 
 class Workspace(object):
@@ -361,6 +372,7 @@ class Adb(object):
         self.fast = bool(settings.get("fast_mode"))
         self.seen = False  # True after the first command that a device answered
         self.calls = 0
+        self.gaps, self.gap_steps = [], []  # when the device was away, and what Molt and the user did about it
         self.log = log or LOG
 
     @property
@@ -401,18 +413,44 @@ class Adb(object):
         self.seen = self.seen or (code == 0 and args[0] == "shell")
         return code, out, err
 
-    def wait_back(self, timeout=150):
+    def replug(self, waited):
+        """What to do while a device on the cable stays away. Called in every round of a wait, with the seconds so far.
+
+        ColorOS 17 on the OnePlus Pad Pro turned USB debugging off after a restart, and only a new connection of the cable turned it on again
+        (device test, 2026-12-30). A PC cannot do that, so the user has to. First Molt starts the adb server again, which helps on Windows
+        when the driver of the PC holds the old connection."""
+        if self.wireless or self.fast or TRANSPORT:
+            return
+        if waited > 20 and "server" not in self.gap_steps:
+            self.gap_steps.append("server")
+            self.run(["kill-server"], use_serial=False, timeout=30)
+            self.run(["start-server"], use_serial=False, timeout=60)
+        elif waited > 30 and "replug" not in self.gap_steps:
+            self.gap_steps.append("replug")
+            EVENT("phase", name="replug")
+            say("  The PC does not see the device. Unlock the device. Unplug the cable, wait 3 seconds, and plug it in again.")
+            say("  If the device asks for the use of the USB connection, choose File transfer (\u4f20\u8f93\u6587\u4ef6). If that does not help, look whether USB debugging is still on in Developer options.")
+
+    def gap(self, why, seconds):
+        """Keeps how long a device was away and what brought it back. The device test and the export show it."""
+        self.gaps.append({"at": now_iso(), "why": why, "seconds": round(seconds), "steps": list(self.gap_steps)})
+        self.gap_steps = []
+
+    def wait_back(self, timeout=300):
         """Waits until the same device answers again, on the cable or over Wi-Fi. False when the time is over."""
         say("  The device disconnected. Molt waits for it. Keep the cable connected and the screen unlocked, and choose File transfer if the device asks.")
         EVENT("phase", name="reconnect")
-        seen, self.seen, end = self.seen, False, time.time() + timeout  # seen is off, so the check itself does not wait again
+        seen, self.seen, began = self.seen, False, time.time()  # seen is off, so the check itself does not wait again
         try:
-            while time.time() < end:
+            while time.time() - began < timeout:
                 if self.back_online() if self.wireless else self.run(["get-state"], timeout=20)[1].strip() == "device":
                     time.sleep(3)  # a new connection can end once more right away
                     if self.run(["shell", "echo back"], timeout=20)[1].strip() == "back":
                         say("  Connected again.")
+                        EVENT("phase", name="back")
+                        self.gap("connection lost", time.time() - began)
                         return True
+                self.replug(time.time() - began)
                 time.sleep(2)
         except ToolError:
             pass
@@ -425,6 +463,16 @@ class Adb(object):
         if TRANSPORT:
             return TRANSPORT.open(command)
         return subprocess.Popen(self.base + (["-s", self.serial] if self.serial else []) + ["shell", command], stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL, creationflags=NO_WINDOW)
+
+    def read_bytes(self, command, timeout=600):
+        """What a shell command prints, byte for byte. Only on a PC."""
+        self.log.command(["exec-out", command])
+        try:
+            p = subprocess.run(self.base + (["-s", self.serial] if self.serial else []) + ["exec-out", command], stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL, timeout=timeout, creationflags=NO_WINDOW)
+        except (OSError, subprocess.SubprocessError) as e:
+            raise ToolError("The device sent no data (%s)." % type(e).__name__)
+        self.log.write("I", "adb", "%d bytes" % len(p.stdout))
+        return p.stdout
 
     def shell(self, command, timeout=120):
         """Run ONE device-side command line. stdout and stderr are combined (like 2>&1)."""
@@ -792,8 +840,10 @@ class Protector(object):
     Name patterns are a guess for packages that nobody looked at. They do not count for released packages, which the
     shipped catalog describes, and not for apps that the user installed."""
 
-    def __init__(self, rules, role_packages=None, device_overrides=None, catalog=None):
-        self.core = {k: v["why"] for k, v in (catalog.core if catalog else {}).items()}
+    def __init__(self, rules, role_packages=None, device_overrides=None, catalog=None, sim=True):
+        """sim: the device has a mobile network. A Wi-Fi tablet does not need the parts for calls, so their lock is only a rule that the user can lift."""
+        self.core = {k: v["why"] for k, v in (catalog.core if catalog else {}).items() if sim or not v.get("phone_only")}
+        self.calls = set() if sim or not catalog else {k for k, v in catalog.core.items() if v.get("phone_only")}
         self.released = (set(catalog.released) if catalog else set()) | {k["package"].lower() for k in keyboard_table()["keyboards"] if k["safe_to_turn_off"] != "no"}
         self.exact = set(p.lower() for p in rules.get("exact", []))
         self.prefixes = [p.lower() for p in rules.get("prefixes", [])]
@@ -819,6 +869,8 @@ class Protector(object):
             return self.core[p]
         if p in self.allow:
             return ""
+        if p in self.calls:
+            return "hard denylist (needed for calls, and this device has no mobile network)"
         if p in self.exact:
             return "hard denylist (exact name)"
         if own or p in self.released:
@@ -1296,6 +1348,11 @@ def read_present_settings(adb):
     return {"%s/%s" % (ns, key): adb.shell("settings get %s %s" % (ns, key)).strip() for ns, key in ALLOWED_SETTINGS}
 
 
+def has_sim(adb, dev):
+    """False only for a tablet without a mobile network. A phone always counts as one with it."""
+    return dev.form == "phone" or "feature:android.hardware.telephony\n" in adb.shell("pm list features") + "\n"
+
+
 def cmd_snapshot(ws, args):
     """Reads the device into a new run folder. Changes nothing."""
     if not args.skip_upstream:
@@ -1354,7 +1411,8 @@ def cmd_snapshot(ws, args):
             bg_state[p] = {"bucket": parse_bucket(first), "run_any_in_background": parse_appops_mode(rest, "RUN_ANY_IN_BACKGROUND")}
     summ = summarize_measurements(meas, "before")
     rules = load_rules(ws)
-    prot = Protector(rules, roles, desired.get("protected_overrides"), load_catalog(ws))
+    sim = has_sim(adb, dev)
+    prot = Protector(rules, roles, desired.get("protected_overrides"), load_catalog(ws), sim)
     uad = Uad(uad_path(ws))
     shutil.copy2(uad_path(ws), os.path.join(snap, "uad_lists.json"))
     mem = parse_meminfo(meas["meminfo_before.txt"])
@@ -1399,7 +1457,7 @@ def cmd_snapshot(ws, args):
     summary = {
         "tool_version": TOOL_VERSION, "stamp": knowledge.stamp(), "run_id": run_id, "device_id": did, "label": dev.label,
         "model": dev.model, "brand": dev.brand, "sdk": dev.sdk, "android": dev.props.get("ro.build.version.release"),
-        "skin": dev.skin, "form": dev.form, "connection": "wifi" if adb.wireless else "usb", "build": dev.build, "build_identity": dev.build_identity, "security_patch": dev.props.get("ro.build.version.security_patch"),
+        "skin": dev.skin, "form": dev.form, "sim": sim, "connection": "wifi" if adb.wireless else "usb", "build": dev.build, "build_identity": dev.build_identity, "security_patch": dev.props.get("ro.build.version.security_patch"),
         "network_profile": profile, "mode": mode, "users_count": len(user_ids), "user_ids": user_ids,
         "managed_device": False, "snapshot_sha256": snapshot_sha,
         "counts": {"all_including_removed": len(all_paths), "installed_user0": len(installed),
@@ -1664,7 +1722,7 @@ def run_protector(ws, run_dir, did):
     summary = read_json(os.path.join(run_dir, "snapshot", "device_summary.json"))
     desired = read_json(os.path.join(ws.device_dir(did), "desired_state.json"), default={})
     rules = load_rules(ws)
-    return Protector(rules, summary.get("protected_roles", {}), desired.get("protected_overrides"), load_catalog(ws)), summary
+    return Protector(rules, summary.get("protected_roles", {}), desired.get("protected_overrides"), load_catalog(ws), summary.get("sim", True)), summary
 
 
 def get_clipboard_text():
@@ -2727,17 +2785,18 @@ def read_boot_id(adb):
         return ""
 
 
-def wait_for_boot(adb, old_boot_id="", timeout=420):
+def wait_for_boot(adb, old_boot_id="", timeout=600):
     """Wait until the device is back from the restart: a NEW boot_id and sys.boot_completed=1."""
     t0 = time.time()
     while True:
         try:
             if not adb.wireless:
-                adb.run(["wait-for-device"], timeout=60)
+                adb.run(["wait-for-device"], timeout=30)
             elif not adb.back_online():
                 raise ToolError("not back yet")
             bid = read_boot_id(adb)
             if (not old_boot_id or (bid and bid != old_boot_id)) and adb.shell("getprop sys.boot_completed").strip() == "1":
+                adb.gap("restart", time.time() - t0)
                 return True
         except ToolError:
             pass
@@ -2745,7 +2804,9 @@ def wait_for_boot(adb, old_boot_id="", timeout=420):
             raise ToolError("The device restarted and is not back on Wi-Fi yet. Unlock it, open Developer options, turn on Wireless debugging, or plug in the cable. "
                             "Then run the same finish command again. It will not restart a second time.")
         if time.time() - t0 > timeout:
-            raise ToolError("The device did not finish booting within %d s. If it is stuck on the logo and 'adb devices' still lists it, run rollback.bat." % timeout)
+            raise ToolError("The PC did not see the device again within %d minutes. If the device shows its home screen, unplug the cable, plug it in again, choose File transfer, check USB debugging in Developer options, "
+                            "and press Check again. If it is stuck on the logo and 'adb devices' still lists it, run rollback.bat." % (timeout // 60))
+        adb.replug(time.time() - t0 - 80)  # a normal start takes up to 80 seconds
         adb.sleep(3) if adb.fast else time.sleep(3)
 
 
@@ -3353,7 +3414,7 @@ def cmd_reconcile(ws, args):
         for r in rows:
             w.writerow(r)
     summary = {"run_id": run_id, "device_id": did, "label": dev.label, "model": dev.model, "sdk": dev.sdk,
-               "android": dev.props.get("ro.build.version.release"), "skin": dev.skin, "form": dev.form, "connection": "wifi" if adb.wireless else "usb", "build": dev.build, "build_identity": dev.build_identity,
+               "android": dev.props.get("ro.build.version.release"), "skin": dev.skin, "form": dev.form, "sim": has_sim(adb, dev), "connection": "wifi" if adb.wireless else "usb", "build": dev.build, "build_identity": dev.build_identity,
                "protected_roles": roles, "measurements_before": summarize_measurements(meas, "before"),
                "snapshot_sha256": sha256_file(os.path.join(snap, "packages_before_all.txt")), "network_profile": desired.get("network_profile", "A")}
     write_json(os.path.join(snap, "device_summary.json"), summary)
@@ -3767,7 +3828,7 @@ def cmd_shizuku_start(ws, args):
     out = adb.shell("pm path moe.shizuku.privileged.api")
     paths = [l[len("package:"):].strip() for l in out.split("\n") if l.startswith("package:") and l.strip().endswith("base.apk")]
     if not paths:
-        raise ToolError("Shizuku (moe.shizuku.privileged.api) is not installed on this device. Install it first.")
+        raise ToolError("Shizuku is not installed on this device. Install it first: page Get apps.")
     abi = adb.getprop("ro.product.cpu.abi")
     libdir = {"arm64-v8a": "arm64", "armeabi-v7a": "arm", "x86_64": "x86_64", "x86": "x86"}.get(abi, "arm64")
     lib = paths[0].rsplit("/", 1)[0] + "/lib/" + libdir + "/libshizuku.so"
@@ -3781,7 +3842,7 @@ def cmd_shizuku_start(ws, args):
         say("Shizuku is running. Open the Shizuku app to confirm, then open ShizuWall.")
         return 0
     raise ToolError("Shizuku did not start. Open the Shizuku app > 'Start by connecting to a computer' > View command, and compare the path. "
-                    "On Android 17 the official build may not work; then install the thedjchi fork (https://github.com/thedjchi/Shizuku).")
+                    "On Android 17 the official version may not work. Then uninstall it and install the version of thedjchi, page Get apps.")
 
 
 def cmd_selftest(ws, args):

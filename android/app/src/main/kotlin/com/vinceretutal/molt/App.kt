@@ -43,10 +43,15 @@ class Host(private val app: App) {
     private val worker = Executors.newSingleThreadExecutor()
     val shell by lazy { Shell(app) }
 
+    private val started = java.util.concurrent.CountDownLatch(1)
+    /** Waits until Python runs. SyncProvider can be the first thing that starts the app. */
+    fun ready(millis: Long) = started.await(millis, java.util.concurrent.TimeUnit.MILLISECONDS)
+
     fun start() = worker.execute {
         try {
             if (!Python.isStarted()) Python.start(AndroidPlatform(app))
             Python.getInstance().getModule("molt_phone").callAttr("start", this, File(app.filesDir, "molt").path)
+            started.countDown()
             main.post { app.store.begin() }
         } catch (e: Throwable) {
             main.post { app.store.fatal = e.message ?: e.javaClass.simpleName }
@@ -72,6 +77,9 @@ class Host(private val app: App) {
         }
         return all.toString()
     }
+    fun about(): String = JSONObject().put("brand", "${android.os.Build.BRAND} ${android.os.Build.MANUFACTURER}").put("sdk", android.os.Build.VERSION.SDK_INT).put("abi", android.os.Build.SUPPORTED_ABIS[0]).toString()
+    fun versionOf(name: String): String = runCatching { app.packageManager.getPackageInfo(name, 0).versionName ?: "?" }.getOrDefault("")
+    fun install(path: String, millis: Int): String = Installer.install(app, path, millis.toLong())
     /** Copies a file to a folder that the shell user can read, for "pm install". */
     fun share(path: String): String {
         val copy = File(app.getExternalFilesDir(null), File(path).name)

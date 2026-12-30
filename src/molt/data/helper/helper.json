@@ -1,14 +1,14 @@
 {
   "schema": "molt-helper/1",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "file": "molt-helper.jar",
-  "size": 27438,
-  "sha256": "a938c152db6c659391aff92d0b882a6ff918aedad94fea792cf91a47b8468e8c",
+  "size": 28114,
+  "sha256": "9465e4702f3a81cd5374d831bd35270edc58ef783322b624fc65d4f4686c3616",
   "min_api": 26,
   "main": "molt.helper.Main",
-  "source_sha256": "33f3568082965e986f2ca98cb370fc98c020dc59587f9553767f8b22d9b9ed07",
+  "source_sha256": "ccc62b2074261c3823e4fd35c3e11e0e9e7ddc81badc0ad04b3c73d8e3a367f9",
   "built_with": {
-    "platform": "android-37.0",
+    "platform": "android-37.2",
     "build_tools": "37.0.0"
   }
 }

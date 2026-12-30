@@ -35,7 +35,7 @@ def test_every_system_app_is_known(tablet):
 def test_what_must_never_be_offered(tablet):
     _rows, found = tablet
     offered = {i["package"] for i in found["items"]}
-    for p in ("android com.android.systemui com.android.settings com.android.shell com.android.phone com.android.networkstack com.oplus.appplatform com.oplus.appdetail "
+    for p in ("android com.android.systemui com.android.settings com.android.shell com.android.phone com.android.networkstack com.oplus.appplatform "
               "com.oplus.exsystemservice com.oplus.safecenter com.coloros.bootreg com.android.launcher com.android.contacts com.android.mms com.android.se "
               "com.android.connectivity.resources com.android.providers.settings com.android.permissioncontroller com.android.packageinstaller").split():
         assert p not in offered, p

@@ -151,10 +151,13 @@ def test_android_17_uninstall_only_with_the_switch(desk, monkeypatch):
 
 def test_first_installation_asks_for_the_fingerprint(desk, monkeypatch, tmp_path):
     from molt import official
-    entry = next(e for e in official.load()["apps"] if e["id"] == "solcube")
-    monkeypatch.setattr(official, "latest", lambda e: {"id": e["id"], "name": e["name"], "version": "1"})
+    entry = dict(official.find("solcube"), certificate=None)
+    monkeypatch.setattr(official, "find", lambda name: entry)
+    monkeypatch.setattr(official, "latest", lambda e, abi: {"id": e["id"], "name": e["name"], "version": "1"})
     apk = os.path.join(desk.env.root, "downloads", "x.apk")
-    monkeypatch.setattr(official, "download", lambda r, folder: apk)
+    os.makedirs(os.path.dirname(apk))
+    open(apk, "w").close()
+    monkeypatch.setattr(official, "download", lambda r, folder, progress: apk)
     monkeypatch.setattr(official, "package_name", lambda p: entry["package"])
     monkeypatch.setattr(official, "certificate", lambda p: "ab" * 32)
     monkeypatch.setattr(official, "install", lambda adb, p: {"ok": True})

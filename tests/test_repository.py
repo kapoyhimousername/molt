@@ -31,18 +31,20 @@ def test_rules():
     rules = core.load_rules(core.Workspace(str(ROOT / "build" / "none")))
     assert set(rules["allow_exact"]) == set(rules["allow_reasons"])
     protect = core.Protector(rules, {"com.sohu.inputmethod.sogou.oem": "current keyboard"}, catalog=planner.Catalog(json.loads(Path(core.DATA_DIR, "catalog.json").read_text(encoding="utf-8"))))
-    assert protect.reason("com.heytap.appplatform") and protect.reason("com.coloros.lockassistant")
+    assert protect.reason("com.heytap.appplatform") and protect.reason("com.coloros.bootreg")
     assert protect.reason("com.baidu.map.location") and not protect.reason("com.oplus.powermonitor")
     assert protect.reason("com.sohu.inputmethod.sogou.oem").startswith("protected role")
 
 
 def test_upstream_keep_lists_are_protected():
-    """Every package and name pattern that PROMPT.md keeps for safety."""
-    protect = core.Protector(core.load_rules(core.Workspace(str(ROOT / "build" / "none"))))
-    for p in ("com.oplus.securepay com.oplus.phonemanager com.sec.spp.push com.samsung.android.app.updatecenter com.samsung.android.rampart com.hiya.star "
+    """Every package and name pattern that PROMPT.md keeps for safety is locked, or an entry names what breaks and nothing selects it in advance.
+    The owner decided on 2026-12-30 that a lock needs a reason of its own: start, unlock, screen, calls or ADB."""
+    shipped = planner.Catalog(json.loads(Path(core.DATA_DIR, "catalog.json").read_text(encoding="utf-8")))
+    protect = core.Protector(core.load_rules(core.Workspace(str(ROOT / "build" / "none"))), catalog=shipped)
+    for p in ("com.oplus.securepay com.oplus.phonemanager com.samsung.android.app.updatecenter com.samsung.android.rampart com.hiya.star "
               "com.samsung.android.smartcallprovider com.samsung.android.fmm com.samsung.android.authfw com.samsung.android.samsungpassautofill com.qualcomm.qti.xrcb "
               "com.vivo.upslide com.vivo.secime.service com.vivo.daemonService com.volte.config com.mediatek.wfo.impl com.iqoo.secure com.android.stk com.android.mms.service").split():
-        assert protect.reason(p), p
+        assert protect.reason(p) or shipped.find(p)["level"] == 0, p
     for part in ("uimremoteclient simappdialog atfwd iwlan volte vowifi wfc wfo xdivert qcrilmsgtunnel confdialer vsim simactivate entitlement kryten colorservice qcolor "
                  "powersavemode ifaa soter trustservice touchservice credentialmanager mainline adservices ondevicepersonalization federatedcompute "
                  "cellbroadcastreceiver sos fota facerecognition snapcam album").split():

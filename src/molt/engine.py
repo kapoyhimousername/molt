@@ -21,7 +21,7 @@ import threading
 import time
 import traceback
 
-from . import adbtools, core, helptext, keyboards, knowledge, link, official, onphone, owners, planner, present, tweaks
+from . import adbtools, core, helptext, keyboards, knowledge, link, official, onphone, owners, planner, present, probe, sync, tweaks
 
 SETUP_FILE = os.path.join(core.DATA_DIR, "setup.json")
 STATES = {"device": "", "unauthorized": "unauthorized", "authorizing": "unauthorized"}
@@ -31,9 +31,8 @@ WATCH_SECONDS = 2.0
 
 def replacement(package):
     """A free app without ads that does the same as a preinstalled one, from data/replacements.json."""
-    table = core.read_json(os.path.join(core.DATA_DIR, "replacements.json"))
     last = package.rsplit(".", 1)[-1].lower()
-    return next(({"id": a["id"], "name": a["name"], "page": table["page"] % a["id"]} for a in table["apps"] if ".providers." not in package and re.fullmatch(a["for"], last)), None)
+    return next((a for a in official.free() if a["for"] and ".providers." not in package and re.fullmatch(a["for"], last)), None)
 
 
 class Refused(Exception):
@@ -351,7 +350,7 @@ class Engine:
         for u in found["unknown"]:
             x, icon = look(u["package"])
             rows.append({"id": u["id"], "package": u["package"], "name": x.get("label") or u["name"], "local": x.get("local") or "", "icon": icon, "group": "U", "own": False, "does": u["does"] or "No description.", "lose": u["lose"] or "Not known.",
-                         "level": 0, "action": "bg_restrict", "options": [] if u["lock"] else ["bg_restrict", "disable"], "careful": "", "needs": u["lock"] and "Locked: %s." % u["lock"], "refuse": "", "evidence": "", "source": u["source"], "note": "",
+                         "level": 0, "action": "bg_restrict", "options": [] if u["lock"] else ["bg_restrict", "disable"], "careful": u["careful"], "lift": u["lift"], "needs": u["lock"] and "Locked: %s." % u["lock"], "refuse": "", "evidence": "", "source": u["source"], "note": "",
                          "state": "limited" if u["now"] else "on"})
         for a in found["applied"]:
             x, icon = look(a["package"])
@@ -359,7 +358,8 @@ class Engine:
             rows.append({"id": "", "package": a["package"], "name": a["name"], "local": (known or {}).get("zh", ""), "icon": icon, "group": "done", "own": False, "does": (known or {}).get("does", ""), "lose": (known or {}).get("lose", ""), "level": 0,
                          "action": "", "options": [], "careful": "", "needs": "", "refuse": "", "evidence": "", "source": "", "note": "", "state": a["word"], "by": a["by"]})
         for r in rows:
-            r["free"] = "" if r["own"] else (replacement(r["package"]) or {}).get("name", "")
+            other = None if r["own"] else replacement(r["package"])
+            r["free"], r["free_id"] = (other["name"], other["id"]) if other else ("", "")
         names = {}
         for r in rows:
             names.setdefault(r["name"], []).append(r)
@@ -369,7 +369,7 @@ class Engine:
         locked = []
         for p in found["protected"]:
             x, icon = look(p["package"])
-            locked.append({"package": p["package"], "name": p["name"] if catalog.core.get(p["package"].lower()) else x.get("label") or p["name"], "icon": icon, "does": p["does"], "why": p["why"]})
+            locked.append({"package": p["package"], "name": p["name"] if catalog.core.get(p["package"].lower()) else x.get("label") or p["name"], "icon": icon, "does": p["does"], "why": p["why"], "lift": p["lift"]})
         return {"run": run["run_id"], "at": run["created_at"], "apps": rows, "locked": locked, "titles": planner.TITLES, "settings": [{"id": s[0], "name": s[3], "does": s[5], "lose": s[6]} for s in found["settings"]],
                 "prompt": planner.research_prompt(found, summary), "limits": self.info().get("setup", {}).get("limits"), "levels": list(planner.LEVELS)}
 
@@ -382,6 +382,15 @@ class Engine:
         finally:
             os.remove(path)
         return {"text": said, "apps": self.do_apps()}
+
+    def do_lift(self, package, on=True):
+        """Allows an app that a rule or a name locks. It then stands under the unknown apps with a warning, and nothing is selected."""
+        listed = self.do_apps()
+        rows = {x["package"]: x for x in listed["locked"] + listed["apps"]}
+        if on and not (rows.get(package) or {}).get("lift"):
+            raise Refused("This lock has a checked reason, so it stays.")
+        core.lift(self.ws, package, on)
+        return self.do_apps()
 
     def do_keep(self, package):
         self.run("set-keep", "--package", package)
@@ -499,15 +508,6 @@ class Engine:
     def journal(self):
         return os.path.join(self.ws.device_dir(self.did), "tweaks.jsonl")
 
-    def do_replacement(self, package):
-        """Opens the page of the free replacement in the browser of the device. The user installs it there."""
-        _s, adb, _dev, _did = self.context()
-        free = replacement(package)
-        if not free:
-            raise Refused("Molt knows no replacement for this app.")
-        adb.shell("am start --user 0 -a android.intent.action.VIEW -d " + free["page"])
-        return free
-
     def do_tweaks(self):
         _s, adb, dev, did = self.context()
         rows = tweaks.available(tweaks.load(), planner.brand_of({"brand": dev.brand, "skin": dev.skin}), dev.sdk)
@@ -556,46 +556,68 @@ class Engine:
         said = self.run("keyboard", "--test")
         return dict(self.do_keyboards(), said=said)
 
-    def do_official(self):
-        """The apps of other developers, with the version that is installed."""
+    def about(self):
+        """Brand, Android version and processor of the device, for the apps that fit."""
         _s, adb, dev, _did = self.context()
-        brand, rows = planner.brand_of({"brand": dev.brand, "skin": dev.skin}), []
-        for e in official.load()["apps"]:
-            fits = brand in e["brands"] or "any" in e["brands"]
-            dump = adb.shell("dumpsys package " + e["package"]) if fits else ""
-            have = re.search(r"versionName=(\S+)", dump)
-            rows.append(dict(e, fits=fits, installed=have.group(1) if have else ""))
+        return {"brand": planner.brand_of({"brand": dev.brand, "skin": dev.skin}), "sdk": dev.sdk, "abi": adb.getprop("ro.product.cpu.abi")}
+
+    def installed(self, packages):
+        """{package: version} of those that are installed for the main user."""
+        _s, adb, _dev, _did = self.context()
+        there = set(core.parse_pm_list(adb.shell("pm list packages --user 0")))
+        found = adb.each([p for p in packages if p in there], ["dumpsys package $p | grep -m1 versionName"])
+        return {p: (re.search(r"versionName=(\S+)", t) or [None, "?"])[1] for p, t in found.items()}
+
+    def do_official(self):
+        """The apps of other developers and the free replacements, with the version that is installed."""
+        me, rows = self.about(), []
+        apps = [(e, "official") for e in official.load()["apps"]] + [(e, "free") for e in official.free()]
+        have = self.installed([e["package"] for e, _k in apps])
+        for e, kind in apps:
+            if not e.get("min_sdk", 0) <= me["sdk"] <= e.get("max_sdk", 999):
+                continue
+            rows.append({k: e.get(k) for k in ("id", "name", "does", "project", "needs", "license", "package", "starts")} | {"kind": kind, "fits": me["brand"] in e["brands"] or "any" in e["brands"], "installed": have.get(e["package"], ""), "size": e["seen"].get("size", 0)})
         return rows
 
     def do_official_get(self, id):
-        """Downloads and checks an app. Nothing is installed yet."""
-        entry = next(e for e in official.load()["apps"] if e["id"] == id)
-        release = official.latest(entry)
+        """Downloads an app inside Molt and checks its certificate. Nothing is installed yet."""
+        entry = official.find(id)
+        if not entry:
+            raise Refused("Molt does not know this app.")
+        release = official.latest(entry, abi=self.about()["abi"] if entry.get("code_ends") else "")
         folder = os.path.join(self.ws.root, "downloads")
-        os.makedirs(folder, exist_ok=True)
-        apk = official.download(release, folder)
+        apk = official.download(release, folder, progress=lambda now, whole: self.emit("download", {"id": id, "now": now, "whole": whole}))
         known = self.ws.settings().get("official_certificates", {}).get(id, "")
         return {"release": release, "apk": apk, "check": official.verify(entry, apk, known)}
 
+    def installer(self):
+        """What official.install talks to. The Android app has a second way without ADB."""
+        return self.context()[1]
+
     def do_official_install(self, id, apk, accept=""):
         """accept is the fingerprint that the user saw and accepted. It is asked once per app and kept."""
-        _s, adb, _dev, _did = self.context()
-        entry = next(e for e in official.load()["apps"] if e["id"] == id)
-        if os.path.dirname(os.path.abspath(apk)) != os.path.abspath(os.path.join(self.ws.root, "downloads")):
+        entry = official.find(id)
+        if not entry or os.path.dirname(os.path.abspath(apk)) != os.path.abspath(os.path.join(self.ws.root, "downloads")):
             raise Refused("Molt installs only what it downloaded and checked itself.")
         settings = self.ws.settings()
         kept = settings.setdefault("official_certificates", {})
         check = official.verify(entry, apk, kept.get(id, "") or accept)
         if check["confirm"]:
             raise Refused("Compare the signature first.")
-        got = official.install(adb, apk)
+        got = official.install(self.installer(), apk)
+        os.remove(apk)
         kept[id] = check["certificate"]
         self.ws.save_settings(settings)
         return got
 
+    def do_official_start(self, id):
+        """Starts Shizuku, which ends with every restart of the device."""
+        self.run("shizuku-start")
+        return True
+
     def do_option(self, key, value=None):
         """A setting of the engine that the window may read and change."""
-        if key not in ("android17_uninstall",):
+        if key not in ("android17_uninstall", "auto_sync"):
             raise Refused("This setting does not exist.")
         settings = self.ws.settings()
         if value is not None:
@@ -608,6 +630,41 @@ class Engine:
         """Data of all devices, apps, refusals and answers in one ZIP file for an LLM or a developer (see knowledge.py)."""
         path = path or os.path.join(self.ws.root, "Molt export.zip")
         return dict(knowledge.export(self.ws, path, own), path=path)
+
+    def do_import_data(self, path):
+        """Takes over an export or a device test of any other installation. It changes no device."""
+        return knowledge.import_zip(self.ws, path)
+
+    def do_imported(self):
+        return knowledge.imported(self.ws)
+
+    def do_sync(self):
+        """Called by the window when a device is connected. A device without the Android app costs one short question."""
+        if not self.ws.settings().get("auto_sync"):
+            return {"state": "off"}
+        _s, adb, _dev, did = self.context()
+        return sync.run(self.ws, adb, did)
+
+    # ---------------------------------------------------------------- device test
+    def _tell(self):
+        return {"say": lambda text: self.emit("test", {"text": text.strip()}), "step": lambda name, state, note="": self.emit("test", {"name": name, "state": state, "note": note})}
+
+    def _tested(self, p):
+        if not p.did:
+            raise core.ToolError(p.data["steps"][-1]["note"] or "The device did not answer.")
+        r = p.data.get("restart") or {}
+        return {"id": p.id, "device_id": p.did, "file": probe.file_name(p.data), "failed": [s["name"] for s in p.data["steps"] if not s["ok"]], "managed": p.data.get("managed", False), "open": bool(r.get("open"))}
+
+    def do_test(self, changes=True, restart=True):
+        """The device test (probe.py). Its progress arrives as the event "test"."""
+        return self._tested(probe.test(self, changes=changes, restart=restart, **self._tell()))
+
+    def do_test_finish(self, id):
+        return self._tested(probe.finish_test(self, id, **self._tell()))
+
+    def do_test_save(self, path, id, device_id):
+        """One device and one test in one ZIP file."""
+        return dict(probe.save(self.ws, device_id, id, path), path=path)
 
     def do_help(self):
         """The manual, and the chapter that belongs to each page."""

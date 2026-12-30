@@ -1,9 +1,12 @@
 """Merges researched packages into the shipped catalog. The answers follow docs/research/brief.md.
 
-Usage: python tools/merge_research.py INPUT_FOLDER ANSWER_FOLDER   (part*.json in both)
-The input holds the rows of a snapshot, the answers hold one object for each of them.
+    python tools/merge_research.py INPUT_FOLDER ANSWER_FOLDER   rows of a snapshot (part*.json in both folders)
+    python tools/merge_research.py --lists ANSWER.json ...      packages from lists of other projects, without a device
+
+An answer about a package decides its place: "core" goes to the core apps, everything else becomes an entry and loses its lock.
 """
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -50,6 +53,42 @@ def entry(a, old):
     return e
 
 
+# Projects also list names of code and messages. The answer says so, and such a name is no app.
+NO_APP = re.compile(r"no app (has|with) this|no app has this|no app that you can turn off|found no app with it|no app with this name|no installed app|not a real package|\(no app\)", re.I)
+
+
+def merge_lists(paths):
+    """Answers without a snapshot. An overlay that should stay is left out, because the name rule for overlays locks it already."""
+    catalog = json.loads((DATA / "catalog.json").read_text(encoding="utf-8"))
+    rules = json.loads((DATA / "protect_rules.json").read_text(encoding="utf-8"))
+    entries, core = {e["match"]: e for e in catalog["entries"]}, {e["package"]: e for e in catalog.get("core") or []}
+    count = {"entries": 0, "core": 0, "no app": 0, "overlay": 0, "loosened": 0}
+    for path in paths:
+        answers = json.loads(Path(path).read_text(encoding="utf-8"))
+        check(answers, answers)
+        for a in answers:
+            p, words = a["package"], " ".join((a["name"], a["does"], a["lose"], a["why"]))
+            if NO_APP.search(words):
+                count["no app"] += 1
+            elif a["tier"] == "core":
+                entries.pop(p, None)
+                core[p] = {k: a[k] for k in ("package", "name", "zh", "does", "why", "source")} | ({"phone_only": True} if a.get("phone_only") else {})
+                count["core"] += 1
+            elif "overlay" in p.lower() and a["advice"] == "keep":
+                count["overlay"] += 1
+            else:
+                count["loosened"] += p in core or p in rules["exact"]
+                core.pop(p, None)
+                entries[p] = entry(a, entries.get(p))
+                count["entries"] += 1
+    free = {p.lower() for p in entries}
+    rules["exact"] = [p for p in rules["exact"] if p.lower() not in free]
+    catalog["entries"], catalog["core"] = list(entries.values()), [core[k] for k in sorted(core)]
+    (DATA / "catalog.json").write_text(json.dumps(catalog, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    (DATA / "protect_rules.json").write_text(json.dumps(rules, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(count, "now", len(entries), "entries and", len(core), "core apps")
+
+
 def main(inputs, outputs):
     catalog = json.loads((DATA / "catalog.json").read_text(encoding="utf-8"))
     rules = json.loads((DATA / "protect_rules.json").read_text(encoding="utf-8"))
@@ -82,4 +121,4 @@ def main(inputs, outputs):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:])
+    merge_lists(sys.argv[2:]) if sys.argv[1:2] == ["--lists"] else main(*sys.argv[1:])

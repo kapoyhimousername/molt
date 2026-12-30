@@ -1,4 +1,5 @@
-"""Installs apps of other developers from their own release pages. Nothing of them is stored in this repository.
+"""Installs apps of other developers: from their release pages on GitHub (data/official.json) and free apps from F-Droid
+(data/replacements.json). Nothing of them is stored in this repository, and no browser is needed.
 
 The order is: latest, download, verify, a yes of the user, install. No function here installs without a call of install().
 
@@ -7,20 +8,23 @@ certificate inside it. Molt reads the certificates of all signature blocks, so t
 """
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
 import os
 import re
 import struct
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
 
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "official.json")
+FREE = os.path.join(os.path.dirname(DATA), "replacements.json")
 MAX_APK = 200 * 1024 * 1024
 MAX_ANSWER = 4 * 1024 * 1024
-HOSTS = ("github.com", "api.github.com")
+HOSTS = ("github.com", "api.github.com", "f-droid.org")
 BLOCK_MAGIC = b"APK Sig Block 42"
 SCHEMES = {0x7109871A: "v2", 0xF05368C0: "v3", 0x1B93AD61: "v3.1"}
 
@@ -34,6 +38,19 @@ def load():
         return json.load(f)
 
 
+@functools.lru_cache(maxsize=1)
+def free():
+    """The free apps from F-Droid, in the same form as the entries of load()."""
+    with open(FREE, encoding="utf-8") as f:
+        table = json.load(f)
+    return [dict(a, package=a["id"], fdroid=table, brands=["any"], min_sdk=a["seen"].get("min_sdk", 0), project=table["page"] % a["id"], releases=table["page"] % a["id"]) for a in table["apps"]]
+
+
+def find(name):
+    """The entry of an app of either list."""
+    return next((e for e in load()["apps"] + free() if e["id"] == name), None)
+
+
 # ---------------------------------------------------------------- network
 
 def _allowed(url):
@@ -45,25 +62,25 @@ def _allowed(url):
 class _Redirects(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         if not _allowed(newurl):
-            raise OfficialError("The download leads to an address outside GitHub. Nothing was loaded.")
+            raise OfficialError("The download leads to an address that Molt does not know. Nothing was loaded.")
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
 def _open(url):
     if not _allowed(url):
-        raise OfficialError("The address is not on GitHub: %s" % url)
+        raise OfficialError("The address is neither on GitHub nor on F-Droid: %s" % url)
     accept = "application/vnd.github+json" if "//api." in url else "*/*"
     request = urllib.request.Request(url, headers={"User-Agent": "molt", "Accept": accept})
     try:
         return urllib.request.build_opener(_Redirects).open(request, timeout=60)
     except urllib.error.HTTPError as e:
         if e.code == 404:
-            raise OfficialError("The project has no release on its page.")
+            raise OfficialError("The page has no such file. Try again later.")
         if e.code in (403, 429):
-            raise OfficialError("GitHub allows no more requests for now. Try again in an hour, or open the release page.")
-        raise OfficialError("GitHub answered with error %d." % e.code)
+            raise OfficialError("The server allows no more requests for now. Try again in an hour.")
+        raise OfficialError("The server answered with error %d." % e.code)
     except (urllib.error.URLError, OSError) as e:
-        raise OfficialError("Could not reach GitHub (%s). Check the internet connection." % e)
+        raise OfficialError("Could not reach the server (%s). Check the internet connection." % e)
 
 
 def _fetch(url):
@@ -71,14 +88,34 @@ def _fetch(url):
         with _open(url) as r:
             data = r.read(MAX_ANSWER + 1)
     except OSError as e:
-        raise OfficialError("The connection to GitHub ended early (%s). Try again." % e)
+        raise OfficialError("The connection ended early (%s). Try again." % e)
     if len(data) > MAX_ANSWER:
-        raise OfficialError("The answer of GitHub is larger than expected.")
+        raise OfficialError("The answer of the server is larger than expected.")
     return data
 
 
-def latest(entry, fetch=_fetch):
-    """The newest release: id, name, version, date, size, page, apk (address) and sha256 (empty when the page gives none)."""
+def _latest_free(entry, abi, fetch):
+    """The version that F-Droid suggests. An app with one file for each processor names them in code_ends."""
+    table = entry["fdroid"]
+    try:
+        got = json.loads(fetch(table["api"] % entry["id"]))
+        codes, code = {int(p["versionCode"]): str(p["versionName"]) for p in got["packages"]}, int(got["suggestedVersionCode"])
+        name = codes[code]
+    except (ValueError, KeyError, TypeError) as e:
+        raise OfficialError("F-Droid gave an unexpected answer about %s (%s)." % (entry["name"], type(e).__name__))
+    if entry.get("code_ends"):
+        end = entry["code_ends"].get(abi)
+        fits = [c for c, n in codes.items() if end and n == name and str(c).endswith(end)]
+        if not fits:
+            raise OfficialError("F-Droid has no version of %s for the processor of this device (%s)." % (entry["name"], abi or "unknown"))
+        code = max(fits)
+    return {"id": entry["id"], "name": entry["name"], "version": name, "date": "", "size": 0, "page": table["page"] % entry["id"], "apk": table["file"] % (entry["id"], code), "sha256": ""}
+
+
+def latest(entry, fetch=_fetch, abi=""):
+    """The newest release: id, name, version, date, size (0 when unknown), page, apk (address) and sha256 (empty when the page gives none)."""
+    if entry.get("fdroid"):
+        return _latest_free(entry, abi, fetch)
     try:
         got = json.loads(fetch(entry["api"]))
         assets = [a for a in got["assets"] if re.fullmatch(entry["asset"], a["name"])]
@@ -101,28 +138,35 @@ def latest(entry, fetch=_fetch):
     return release
 
 
-def download(release, folder, opener=_open):
-    """Loads the APK into the folder and returns its path. A file with a wrong size, checksum or form is deleted."""
+def download(release, folder, opener=_open, progress=None):
+    """Loads the APK into the folder and returns its path. A file with a wrong size, checksum or form is deleted.
+    progress(loaded, whole) is called at most ten times per second."""
     name = re.sub(r"[^A-Za-z0-9._-]", "_", "%s-%s" % (release["id"], release["version"])) + ".apk"
     path = os.path.join(folder, name)
     os.makedirs(folder, exist_ok=True)
-    part, size, digest = path + ".part", 0, hashlib.sha256()
+    part, size, digest, told = path + ".part", 0, hashlib.sha256(), 0.0
     try:
         try:
             with opener(release["apk"]) as r, open(part, "wb") as f:
+                whole = release["size"] or int((getattr(r, "headers", None) or {}).get("Content-Length") or 0)
+                if not 0 < whole <= MAX_APK:
+                    raise OfficialError("The server names no size, or a size that no app has. Nothing was loaded.")
                 while True:
                     block = r.read(256 * 1024)
                     if not block:
                         break
                     size += len(block)
-                    if size > min(release["size"], MAX_APK):
+                    if size > whole:
                         raise OfficialError("The download is larger than the release page says. It was deleted.")
                     digest.update(block)
                     f.write(block)
+                    if progress and time.monotonic() - told > 0.1:
+                        told = time.monotonic()
+                        progress(size, whole)
         except OSError as e:
             raise OfficialError("The download ended early (%s). Try again." % e)
-        if size != release["size"]:
-            raise OfficialError("The download has %d of %d bytes. It was deleted. Try again." % (size, release["size"]))
+        if size != whole:
+            raise OfficialError("The download has %d of %d bytes. It was deleted. Try again." % (size, whole))
         if release["sha256"] and digest.hexdigest() != release["sha256"]:
             raise OfficialError("The download does not match the checksum of the release page. It was deleted.")
         if not zipfile.is_zipfile(part):

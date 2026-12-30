@@ -59,12 +59,33 @@ def answer(entry, **change):
 
 def test_shipped_list():
     data = official.load()
-    assert [e["id"] for e in data["apps"]] == ["solcube", "otweak", "originos-toolkit"]
+    assert [e["id"] for e in data["apps"]] == ["solcube", "otweak", "originos-toolkit", "shizuku", "shizuku-fork"]
     for e in data["apps"]:
         assert e["api"] == e["project"].replace("https://github.com/", "https://api.github.com/repos/") + "/releases/latest"
         assert e["does"].endswith(".") and e["does"].count(".") == 1
         assert e["brands"] and e["certificate_note"]
-        assert e["certificate"] is None or (len(e["certificate"]) == 64 and int(e["certificate"], 16))
+        assert len(e["certificate"]) == 64 and int(e["certificate"], 16)
+
+
+def test_free_apps():
+    apps = official.free()
+    assert len(apps) == len({e["id"] for e in apps}) >= 30
+    for e in apps:
+        assert e["package"] == e["id"] and len(e["certificate"]) == 64 and e["does"].endswith(".") and e["project"].startswith("https://f-droid.org/packages/")
+        assert set(e.get("code_ends", {"arm64-v8a": ""})) >= {"arm64-v8a"}
+
+
+def test_the_file_for_the_processor():
+    vlc = official.find("org.videolan.vlc")
+    said = json.dumps({"packageName": "org.videolan.vlc", "suggestedVersionCode": 13070208, "packages": [{"versionName": "3.7.2", "versionCode": c} for c in (13070208, 13070207, 13070206, 13070205)] + [{"versionName": "3.8.0", "versionCode": 13080006}]}).encode()
+    r = official.latest(vlc, lambda url: said, "arm64-v8a")
+    assert r["apk"] == "https://f-droid.org/repo/org.videolan.vlc_13070206.apk" and r["version"] == "3.7.2" and r["size"] == 0
+    with pytest.raises(OfficialError, match="processor"):
+        official.latest(vlc, lambda url: said, "riscv64")
+    gallery = official.latest(official.find("org.fossify.gallery"), lambda url: json.dumps({"suggestedVersionCode": 50, "packages": [{"versionName": "1.14.3", "versionCode": 50}]}).encode())
+    assert gallery["apk"].endswith("/org.fossify.gallery_50.apk")
+    with pytest.raises(OfficialError, match="unexpected answer"):
+        official.latest(vlc, lambda url: b"[]")
 
 
 def test_latest_takes_the_release_file_only():
@@ -92,14 +113,14 @@ def test_latest_without_a_checksum():
         official.latest(TOOLKIT, lambda url: b"<html>")
 
 
-def test_only_github_is_opened():
-    for good in ("https://github.com/a/b", "https://api.github.com/x", "https://release-assets.githubusercontent.com/x"):
+def test_only_known_servers_are_opened():
+    for good in ("https://f-droid.org/repo/a.apk", "https://github.com/a/b", "https://api.github.com/x", "https://release-assets.githubusercontent.com/x"):
         assert official._allowed(good)
-    for bad in ("http://github.com/a", "https://github.com.example.com/a", "https://evilgithubusercontent.com/a", "file:///etc/passwd"):
+    for bad in ("http://github.com/a", "https://github.com.example.com/a", "https://evilgithubusercontent.com/a", "file:///etc/passwd", "https://f-droid.org.example.com/a"):
         assert not official._allowed(bad)
         with pytest.raises(OfficialError):
             official._open(bad)
-    with pytest.raises(OfficialError, match="outside GitHub"):
+    with pytest.raises(OfficialError, match="does not know"):
         official._Redirects().redirect_request(None, None, 302, "", {}, "https://example.com/a.apk")
 
 

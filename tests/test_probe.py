@@ -1,9 +1,14 @@
 """The device test against the simulated tablet, with and without the restart, and what its file may hold."""
 import json
+import os
 import zipfile
 
-from molt import core, probe
+from molt import core, engine, knowledge, probe
 from molt.gui import demo
+
+
+def start(env):
+    return engine.Engine(lambda *_a: None, root=env.root, watch=False)
 
 
 def go(tmp_path, monkeypatch, change=None, **more):
@@ -12,19 +17,37 @@ def go(tmp_path, monkeypatch, change=None, **more):
     if change:
         env.patch(change)
     monkeypatch.setattr(core.LOG, "path", None)
-    path, data = probe.run(core.Workspace(env.root), say=lambda *_a: None, ask=lambda q: True, folder=str(tmp_path), **more)
+    monkeypatch.setattr(core, "OUT", lambda *_a: None)
+    e = start(env)
+    p = probe.test(e, say=lambda *_a: None, step=lambda *_a: None, **more)
+    path = str(tmp_path / probe.file_name(p.data))
+    probe.save(e.ws, p.did, p.id, path)
     with zipfile.ZipFile(path) as z:
         files = {n: z.read(n).decode("utf-8") for n in z.namelist()}
-    return env, data, files
+    return env, p.data, files
 
 
 def test_everything_is_tried_and_undone(tmp_path, monkeypatch):
     env, data, files = go(tmp_path, monkeypatch)
-    assert [s["name"] for s in data["steps"] if not s["ok"]] == []
+    assert [s for s in data["steps"] if not s["ok"]] == []
     assert [a["action"] for a in data["actions"]] == list(probe.STEPS) and all(a["same_as_before"] and not a["undo_failed"] for a in data["actions"])
-    assert len(data["restart"]["apps"]) == 4 and not data["restart"]["undo_failed"]
+    assert len(data["restart"]["apps"]) == 4 and not data["restart"]["undo_failed"] and not data["restart"]["open"]
     assert all(p["installed"] and p.get("enabled", 0) in (0, 1) and not p.get("suspended") for n, p in env.dev()["packages"].items() if n in probe.HARMLESS)
     assert "molt_test" not in json.dumps(env.dev()["settings"])
+    assert set(data["ways"]) == {"helper", "switch"} and data["gaps"][0]["why"] == "restart"
+    assert json.loads(files["export.json"])["kind"] == "device test"
+
+
+def test_which_apps_the_rom_protects(tmp_path, monkeypatch):
+    """Only apps without an icon are turned off, and each one is on again right away."""
+    def labels(self, icons=96):
+        core.write_json(os.path.join(self.ws.device_dir(self.did), "labels.json"), {p: {"label": p, "launcher": p == "com.heytap.browser"} for p in names})
+    names = list(demo.state()["packages"])
+    monkeypatch.setattr(engine.Engine, "names", labels)
+    env, data, _files = go(tmp_path, monkeypatch, restart=False, change=lambda s: s["packages"]["com.heytap.pictorial"].update(refuse_disable="noroot"))
+    got = data["refusals"]
+    assert "com.heytap.browser" not in got and got["com.heytap.pictorial"]["status"] == "refused" and sum(x["status"] == "done" for x in got.values()) > 5
+    assert not any(x["undo_failed"] for x in got.values()) and all(env.dev()["packages"][p].get("enabled", 0) in (0, 1) for p in got)
 
 
 def test_nothing_personal_in_the_file(tmp_path, monkeypatch):
@@ -32,34 +55,55 @@ def test_nothing_personal_in_the_file(tmp_path, monkeypatch):
     whole = "\n".join(files.values())
     for secret in ("SECRET12345", "MOCKSERIAL", "Vince's tablet", "abcdef0123456789", "hello world", "secret slogan"):
         assert secret not in whole
-    settings = json.loads(files["settings.json"])
-    assert settings["secure"]["clock_seconds"] == "1" and settings["secure"]["long"] == "[20 characters]"
-    assert data["lock_clock"]["time_view"]["style_id"] == "s8" and "characters" in data["lock_clock"]["info_widget"]["slogan"]
-    assert files["packages.csv"].count("\n") > 200 and data["restart"] is None
+    base = next(n for n in files if n.endswith("settings.csv"))[:-12]
+    assert "secure,clock_seconds,1," in files[base + "settings.csv"] and "secure,long,[20 characters]," in files[base + "settings.csv"]
+    clock = json.loads(files[base + "facts.json"])["lock_clock"]
+    assert clock["time_view"]["style_id"] == "s8" and "characters" in clock["info_widget"]["slogan"]
+    assert files[base + "apps_all.csv"].count("\n") > 200 and data["restart"] is None
 
 
 def test_a_managed_device_is_only_read(tmp_path, monkeypatch):
-    _env, data, _files = go(tmp_path, monkeypatch, change=lambda s: s.update(owners=[{"kind": "device", "package": "com.example.mdm", "user": 0}]))
+    _env, data, files = go(tmp_path, monkeypatch, change=lambda s: s.update(owners=[{"kind": "device", "package": "com.example.mdm", "user": 0}]))
     assert data["managed"] and data["actions"] == [] and data["restart"] is None
+    assert next(t for n, t in files.items() if n.endswith("apps_all.csv")).count("\n") > 200
 
 
 def test_a_cut_off_test_is_undone_by_the_next(tmp_path, monkeypatch):
     env = demo.workspace()
-    ws, ask = core.Workspace(env.root), lambda q: True
+    e, quiet = start(env), {"say": lambda *_a: None, "step": lambda *_a: None}
     monkeypatch.setattr(core.LOG, "path", None)
+    monkeypatch.setattr(core, "OUT", lambda *_a: None)
 
     def pulled(self, a):
         raise KeyboardInterrupt
     with monkeypatch.context() as m:
         m.setattr(probe.Probe, "undo", lambda self, a: [] if not a.rollback else pulled(self, a))
         try:
-            probe.run(ws, say=lambda *_a: None, ask=ask, folder=str(tmp_path), restart=False)
+            probe.test(e, restart=False, **quiet)
             raise AssertionError("the test was not cut off")
         except KeyboardInterrupt:
             pass
-    _path, data = probe.run(ws, say=lambda *_a: None, ask=ask, folder=str(tmp_path), restart=False)
-    assert data["leftovers"]["changes"] == 1 and data["leftovers"]["undo_failed"] == [] and len(data["leftovers"]["found"]) == 1
-    assert all(a["same_as_before"] for a in data["actions"])
+    p = probe.test(e, restart=False, **quiet)
+    assert p.data["leftovers"]["changes"] == 1 and p.data["leftovers"]["undo_failed"] == [] and len(p.data["leftovers"]["found"]) == 1
+    assert all(a["same_as_before"] for a in p.data["actions"])
+    assert len(knowledge.tests(e.ws, p.did)) >= 1
+
+
+def test_the_android_app_goes_on_after_the_restart(monkeypatch):
+    """On the phone the restart ends the app, so the test has two halves with a file between them."""
+    env = demo.workspace()
+    e, quiet = start(env), {"say": lambda *_a: None, "step": lambda *_a: None}
+    monkeypatch.setattr(core.LOG, "path", None)
+    monkeypatch.setattr(core, "OUT", lambda *_a: None)
+    p = probe.Probe(e, quiet["say"], quiet["step"])
+    p.connect()
+    p.reading()
+    p.packages()
+    p.restart_begin()
+    saved = knowledge.tests(e.ws, p.did)[p.id]
+    assert saved["restart"]["open"] and not saved.get("finished")
+    q = probe.finish_test(start(env), p.id, **quiet)
+    assert not q.data["restart"]["open"] and q.data["finished"] and all("survived" in x for x in q.data["restart"]["apps"]) and not q.data["restart"]["undo_failed"]
 
 
 def test_no_app_with_data_is_uninstalled(tmp_path, monkeypatch):

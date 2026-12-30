@@ -7,10 +7,10 @@ if sys.argv[1:2] == ["--mock-adb"]:
 if sys.argv[1:2] == ["--simulated"]:  # the build server tries the program with a simulated tablet
     import tempfile
 
-    from molt import core, probe, selftest
+    from molt import engine, probe, selftest
     from molt.gui import demo
     selftest.MOCK[:] = [sys.executable, "--mock-adb"]
-    path, data = probe.run(core.Workspace(demo.workspace().root), ask=lambda q: print(q) or True, folder=tempfile.mkdtemp())
+    path, data = probe.run(engine.Engine(lambda *_a: None, root=demo.workspace().root, watch=False), ask=lambda q: print(q) or True, folder=tempfile.mkdtemp())
     print(path)
     sys.exit(0 if path and all(s["ok"] for s in data["steps"]) else 1)
 

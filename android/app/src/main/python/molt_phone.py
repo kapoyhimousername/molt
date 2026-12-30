@@ -5,7 +5,7 @@ import os
 import re
 import shlex
 
-from molt import core, engine
+from molt import core, engine, knowledge
 
 NAME = "this-device-itself"  # stands for the only device. It is no serial number.
 
@@ -105,14 +105,32 @@ class Phone:
         return self.shell("mv %s %s" % (part, shlex.quote(target)), 60)
 
     def install(self, apk):
+        """Over ADB without a question. When the ROM refuses that, Android's own installer asks the user."""
         shared = self.host.share(apk)  # a folder that the shell can read
         try:
-            return self.shell("cat %s | pm install -r --user 0 -S %d" % (shlex.quote(shared), os.path.getsize(shared)), 600)
+            got = self.shell("cat %s | pm install -r --user 0 -S %d" % (shlex.quote(shared), os.path.getsize(shared)), 600)
         finally:
             os.remove(shared)
+        if re.search(rb"USER_RESTRICTED|INSTALL_FAILED_ABORTED|SecurityException|VERIFICATION_FAILURE", got[1] + got[2]):
+            return Android(self.host).run(["install", apk], 600)
+        return got
 
     def open(self, command):
         return Running(self.host.open(command))
+
+
+class Android:
+    """The way without ADB: Android's own installer, which asks the user once. It has the two functions that official.install needs."""
+
+    def __init__(self, host):
+        self.host = host
+
+    def run(self, args, timeout=600):
+        said = self.host.install(args[-1], int(timeout * 1000))
+        return (0 if said == "Success" else 1), said, ""
+
+    def shell(self, command, timeout=60):
+        return "package:installed" if self.host.versionOf(command.split()[-1]) else ""
 
 
 class PhoneEngine(engine.Engine):
@@ -147,6 +165,10 @@ class PhoneEngine(engine.Engine):
             state = core.read_json(os.path.join(folder, "run.json")) if folder else {}
             if state.get("status") in ("finishing", "applied") and state.get("boot_before"):
                 return {"run": os.path.basename(folder), "restarted": state["boot_before"] != boot_id()}
+            for name, test in reversed(knowledge.tests(self.ws, did).items()):
+                r = test.get("restart") or {}
+                if r.get("open") and not test.get("finished"):
+                    return {"test": name, "restarted": r.get("boot_before") != boot_id()}
         return None
 
     def do_device(self):
@@ -161,6 +183,18 @@ class PhoneEngine(engine.Engine):
         core.EVENT("phase", name="names")
         core.write_json(os.path.join(self.ws.device_dir(did), "labels.json"), json.loads(self.host.labels()))
         return self.do_apps()
+
+    # Apps by other developers work without Wireless debugging too, so these three do not ask ADB.
+    def about(self):
+        got = json.loads(self.host.about())
+        return dict(got, brand=engine.planner.brand_of({"brand": got["brand"]}))
+
+    def installed(self, packages):
+        found = {p: self.host.versionOf(p) for p in packages}
+        return {p: v for p, v in found.items() if v}
+
+    def installer(self):
+        return self.context()[1] if self.host.connected() else Android(self.host)
 
     def do_doctor(self):
         got = super().do_doctor()
@@ -227,6 +261,21 @@ def start(host, folder):
     e.host = host
     started["engine"] = e
     e.start()
+
+
+# ---------------------------------------------------------------- what SyncProvider.kt offers to a PC (see sync.py)
+def sync_state(asker):
+    ws = started["engine"].ws
+    return json.dumps({"origin": knowledge.origin(ws), "mark": knowledge.fingerprint(ws, asker), "version": core.TOOL_VERSION})
+
+
+def sync_export(asker, path):
+    knowledge.export(started["engine"].ws, path, leave_out=(asker,))
+
+
+def sync_import(path):
+    got = knowledge.import_zip(started["engine"].ws, path)
+    started["engine"].emit("imported", got)
 
 
 def call(name, number, text):

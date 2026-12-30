@@ -1,35 +1,30 @@
-"""The device test. It reads what Molt needs to know about a ROM, tries every kind of change on a few harmless apps, undoes each one,
-and packs everything into one ZIP file on the Desktop.
+"""The device test. It reads what Molt needs to know about a ROM, tries every kind of change on a few harmless apps and undoes each one.
 
-Serial number, addresses, accounts, network names and other personal values never reach the file. See SAFE in knowledge.py and Log.mask.
+It is a tool in all apps (Help, Tools, Test this device) and a program of its own for a double-click, Molt-device-test.exe. The result lies in
+devices/<id>/tests/<time>.json, so it is part of every export. save() writes the same form for this one device and this one test
+(knowledge.export), so an import reads both.
+
+Serial number, addresses, accounts, network names and other personal values never reach a file. See SAFE in knowledge.py and Log.mask.
 """
 from __future__ import annotations
 
-import csv
 import datetime
-import io
 import json
 import os
 import re
 import sys
 import time
-import zipfile
 
 from . import adbtools, core, keyboards, knowledge, link, onphone, owners, planner, tweaks
 
 STEPS = ("mute", "bg_restrict", "suspend", "disable", "uninstall")
 # Apps that every ROM can miss for a few minutes. The first that are installed and running are used.
-HARMLESS = ("com.heytap.pictorial", "com.vivo.magazine", "com.heytap.browser", "com.vivo.browser", "com.miui.android.fashiongallery", "com.heytap.reader", "com.vivo.space", "com.vivo.website", "com.vivo.game",
-            "com.nearme.gamecenter", "com.heytap.yoli", "com.vivo.video.longvideo", "com.heytap.book", "com.vivo.ebook", "com.android.browser", "com.mi.globalbrowser", "com.samsung.android.app.tips", "com.android.egg")
+HARMLESS = ("com.heytap.pictorial", "com.vivo.magazine", "com.heytap.browser", "com.vivo.browser", "com.miui.android.fashiongallery", "com.mfashiongallery.emag", "com.heytap.reader", "com.vivo.space", "com.vivo.website", "com.vivo.game",
+            "com.nearme.gamecenter", "com.xiaomi.gamecenter", "com.heytap.yoli", "com.vivo.video.longvideo", "com.miui.video", "com.heytap.book", "com.vivo.ebook", "com.android.browser", "com.mi.globalbrowser", "com.samsung.android.app.tips", "com.android.egg")
 # An uninstall deletes the data of the app. These hold nothing that belongs to the user.
-NO_DATA = ("com.heytap.pictorial", "com.vivo.magazine", "com.miui.android.fashiongallery", "com.samsung.android.app.tips", "com.android.egg")
-COMMANDS = {"displays": "dumpsys display | grep -iE 'mode|refresh|fps' | head -60", "overlays": "cmd overlay list --user 0", "features": "pm list features", "libraries": "pm list libraries", "users": "pm list users",
-            "started": "am get-started-user-state 0", "whoami": "id", "selinux": "getenforce", "services": "service list | cut -c1-120", "appops_shell": "cmd appops get --user 0 com.android.shell",
-            "shell_permissions": "dumpsys package com.android.shell | grep -E 'granted=|userId='", "standby": "am get-standby-bucket", "thermal": "dumpsys thermalservice | head -30", "battery": "dumpsys battery",
-            "touch": "getevent -p | grep -E 'add device|name:|003[56]  *:|0074|INPUT_PROP'", "assistant": "cmd role get-role-holders --user 0 android.app.role.ASSISTANT; dumpsys voiceinteraction | head -30",
-            "foreground": "dumpsys activity activities | grep -E 'topResumedActivity|mFocusedApp' | head -4", "cgroups": "cat /proc/self/cgroup; ls -ld /sys/fs/cgroup/cgroup.procs /dev/cg2_bpf/cgroup.procs 2>&1",
-            "storage": "df -k /data /system /product /system_ext 2>/dev/null", "memory": "cat /proc/meminfo | head -6", "ime": "ime list -s", "roles": "dumpsys role | head -120", "wifi_debugging": "settings get global adb_wifi_enabled",
-            "properties": "getprop | grep -vE 'serial|imei|mac|sim|gsm|phone|account|\\.id\\]|persist\\.radio|net\\.|dhcp|wlan|bluetooth|uuid|oaid|device_name|ril'"}
+NO_DATA = ("com.heytap.pictorial", "com.vivo.magazine", "com.miui.android.fashiongallery", "com.mfashiongallery.emag", "com.samsung.android.app.tips", "com.android.egg")
+# The four changes that are looked at after the restart.
+LASTING = ("disable", "suspend", "bg_restrict", "mute")
 
 
 def same(a, b):
@@ -40,94 +35,67 @@ def same(a, b):
 
 
 class Probe:
-    """The device test. Each part writes its results into one dictionary, and save() packs them. Every change is undone at once, and an interrupted test is
-    undone at the start of the next one."""
-    def __init__(self, ws, say=print, ask=None):
-        self.ws, self.say, self.ask = ws, say, ask or (lambda q: False)
-        self.data = {"schema": "molt-device-test/1", "version": core.TOOL_VERSION, "stamp": knowledge.stamp(), "started": core.now_iso(), "pc": sys.platform, "steps": [], "actions": [], "tweaks": {}, "restart": None}
-        self.files = {}
+    """The device test. Each part writes its results into one dictionary, and keep() saves it after every step, so that a test that is cut off
+    leaves its results too. Every change is undone at once, and an interrupted test is undone at the start of the next one."""
+    def __init__(self, engine, say=print, step=None):
+        self.e, self.ws, self.say = engine, engine.ws, say
+        self.told = step or (lambda name, state, note="": say("  %s %s%s" % ({"run": "...", "ok": "ok  ", "fail": "FAIL"}[state], name, ": " + note if note else "")))
+        self.did = self.id = None
+        self.listed = []
+        self.data = {"schema": "molt-device-test/2", "stamp": knowledge.stamp(), "at": core.now_iso(), "pc": sys.platform, "steps": [], "actions": [], "tweaks": {}, "restart": None}
 
     def step(self, name, work):
         """A step that fails leaves a line and the test goes on."""
-        self.say("  %s ..." % name)
+        self.told(name, "run")
         t0 = time.monotonic()
         try:
             got, ok = work(), True
-        except (core.ToolError, onphone.HelperError, OSError, ValueError, KeyError, tweaks.TweakError) as e:
+        except (core.ToolError, onphone.HelperError, OSError, ValueError, KeyError, tweaks.TweakError, planner.PlannerError) as e:
             got, ok = "%s: %s" % (type(e).__name__, e), False
-        self.data["steps"].append({"name": name, "ok": ok, "seconds": round(time.monotonic() - t0, 1), "note": "" if ok else core.LOG.mask(str(got))[:500]})
-        self.say("  %s %s" % ("ok  " if ok else "FAIL", name if ok else "%s: %s" % (name, str(got).split("\n")[0][:160])))
+        note = "" if ok else core.LOG.mask(str(got))[:500]
+        self.data["steps"].append({"name": name, "ok": ok, "seconds": round(time.monotonic() - t0, 1), "note": note})
+        self.keep()
+        self.told(name, "ok" if ok else "fail", note.split("\n")[0][:160])
         return got if ok else None
+
+    def keep(self):
+        if self.did:
+            self.data["gaps"] = getattr(self, "before_gaps", []) + self.adb.gaps
+            core.write_json(os.path.join(knowledge.tests_dir(self.ws, self.did), self.id + ".json"), json.loads(core.LOG.mask(json.dumps(self.data, ensure_ascii=False, default=str))))
 
     # ---------------------------------------------------------------- reading
     def connect(self):
-        """Leads through the setup until one device answers."""
-        self.settings, self.adb, self.dev, self.did = core.new_context(self.ws)
-        self.folder = os.path.join(self.ws.device_dir(self.did), "device_test")
-        os.makedirs(self.folder, exist_ok=True)
+        """Finishes the setup of the device, so that the same functions as in the app can read it."""
+        self.settings, self.adb, self.dev, self.did = self.e.context()
+        self.id = self.id or datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
         self.brand = planner.brand_of({"brand": self.dev.brand, "skin": self.dev.skin})
         self.data["device"] = {"name": self.dev.label, "model": self.dev.model, "brand": self.brand, "rom": self.dev.skin, "sdk": self.dev.sdk, "build": self.dev.build, "form": self.dev.form, "wireless": self.adb.wireless}
         verdict = owners.judge(core.read_owners(self.adb), self.settings["devices"][self.did].get("own_device_owner"))
-        self.data["managed"] = verdict.blocked
+        self.data["managed"] = bool(verdict.blocked)
+        if not self.data["managed"]:
+            self.e.run("doctor")
+            self.settings = self.ws.settings()
         return self.dev.label
 
-    def commands(self):
-        out = {}
-        for name, command in COMMANDS.items():
-            code, text = self.adb.shell_rc(command, timeout=60)
-            out[name] = {"code": code, "text": core.LOG.mask(text)[:20000]}
-        self.files["commands.json"] = json.dumps(out, indent=1, ensure_ascii=False)
+    def reading(self):
+        """The same reading as "Check for bloat". Without it, on a device that an app manages, only the facts and a plain list of the apps."""
+        if self.data["managed"]:
+            knowledge.collect(self.ws, self.adb, self.dev, self.did)
+        else:
+            listed = self.e.do_check()
+            self.listed = listed["apps"]
+            self.data["listed"] = {"apps": len(listed["apps"]), "locked": len(listed["locked"])}
 
     def packages(self):
-        """All installed apps with version, state and size of the data. The apps for the tests come from this list."""
-        dump = self.adb.shell("dumpsys package packages", timeout=300)
-        facts = core.parse_package_dump(dump)
-        paths = dict(core.parse_pm_list(self.adb.shell("pm list packages -f -u --user 0"), with_paths=True))
-        labels = onphone.read_apps(self.adb, "en-US", 0)
-        self.data["helper"] = {k: labels[k] for k in ("reason", "total", "complete")}
-        names = {a["package"]: a for a in labels["apps"]}
-        catalog, rules = core.load_catalog(self.ws), core.load_rules(self.ws)
-        guard = core.Protector(rules, core.collect_roles(self.adb, self.dev.sdk), {}, catalog)
-        rows = io.StringIO()
-        w = csv.writer(rows, lineterminator="\n")
-        w.writerow(["package", "label", "local", "path", "uid", "version", "installed", "enabled", "suspended", "flags", "known", "locked"])
-        for p in sorted(facts):
-            f, a = facts[p], names.get(p) or {}
-            w.writerow([p, a.get("label", ""), a.get("local", ""), paths.get(p, f.get("code_path", "")), f.get("uid"), f.get("version"), f.get("user0_installed"), f.get("user0_enabled"), f.get("user0_suspended"), f.get("flags", ""),
-                        "yes" if catalog.find(p) or p.lower() in catalog.core else "", guard.reason(p) or ""])
-        self.files["packages.csv"] = rows.getvalue()
-        self.facts, self.guard = facts, guard
-        self.data["packages"] = len(facts)
-
-    def all_settings(self):
-        rows, hidden = knowledge.settings_of(self.adb)
-        self.data["settings"] = {ns: len(r) for ns, r in rows.items()}
-        self.data["settings"]["hidden"] = hidden
-        self.files["settings.json"] = json.dumps(rows, indent=1, ensure_ascii=False, sort_keys=True)
-
-    def lock_clock(self):
-        """The record of the lock screen on OriginOS, without the text that the user wrote on it."""
-        text = self.adb.shell("settings get secure lock_screen_theme_id_os")
-        try:
-            whole = json.loads(text)
-        except ValueError:
-            self.data["lock_clock"] = "none"
-            return
-
-        def clean(x, key=""):
-            if isinstance(x, dict):
-                return {k: clean(v, k) for k, v in x.items()}
-            if isinstance(x, list):
-                return [clean(v, key) for v in x]
-            return x if not isinstance(x, str) or re.search(r"id|type|color|path|version|align|tool", key) else "[%d characters]" % len(x)
-        self.data["lock_clock"] = clean(whole)
-
-    def keyboards(self):
-        state = keyboards.read(self.adb.shell, core.keyboard_table())
-        self.data["keyboards"] = dict(state, next=keyboards.next_step(state))
-
-    def limits(self):
-        self.data["limits"] = core.probe_appops(self.adb)
+        """State of every app. The apps for the tests come from this list."""
+        self.facts = core.parse_package_dump(self.adb.shell("dumpsys package packages", timeout=300))
+        catalog = core.load_catalog(self.ws)
+        self.guard = core.Protector(core.load_rules(self.ws), core.collect_roles(self.adb, self.dev.sdk), {}, catalog)
+        self.data["packages"] = len(self.facts)
+        if self.data["managed"]:
+            paths = dict(core.parse_pm_list(self.adb.shell("pm list packages -f -u --user 0"), with_paths=True))
+            self.data["apps"] = [{"package": p, "path": re.sub(r"~~[^/]+/|-[A-Za-z0-9_=-]{20,}", "", paths.get(p, f.get("code_path", ""))), "uid": f.get("uid"), "version": f.get("version"), "installed": f.get("user0_installed"), "enabled": f.get("user0_enabled"),
+                                  "suspended": f.get("user0_suspended"), "flags": f.get("flags", ""), "in_catalog": "yes" if catalog.find(p) or p.lower() in catalog.core else "", "rule": self.guard.reason(p) or ""} for p, f in sorted(self.facts.items())]
 
     # ---------------------------------------------------------------- changes with undo
     def settings_ways(self):
@@ -167,7 +135,7 @@ class Probe:
         return {"installed": f.get("user0_installed"), "enabled": f.get("user0_enabled"), "suspended": f.get("user0_suspended"), "notifications": f.get("post_notifications_granted"), "ops": ops, "bucket": core.parse_bucket(self.adb.shell("am get-standby-bucket --user 0 " + p))}
 
     def applier(self):
-        run = os.path.join(self.folder, "run")
+        run = os.path.join(self.ws.device_dir(self.did), "device_test", "run")
         os.makedirs(run, exist_ok=True)
         return core.Applier(self.ws, self.settings, self.adb, self.dev, self.did, run, {}, dry_run=False)
 
@@ -221,60 +189,104 @@ class Probe:
             self.data["actions"].append(json.loads(core.LOG.mask(json.dumps(row, default=str))))
             self.say("       %-12s %-10s undo %s" % (action, status, "ok" if same(after, before) else "DIFFERENT, see the report"))
             before = after
-        if self.dev.sdk >= 37:
-            got = onphone.uninstall17(self.adb, p)
-            gone = not core.parse_package_dump(self.adb.shell("dumpsys package " + p)).get(p, {}).get("user0_installed")
-            back = self.adb.shell("cmd package install-existing --user 0 " + p)
-            self.data["uninstall17"] = {"package": p, "answer": got, "gone": gone, "back": back[:200], "installed_again": self.look(p)["installed"]}
-            self.say("       %-12s %s" % ("helper 17", "worked" if gone else "refused"))
+        self.more_ways(a, p)
 
-    def restart(self):
-        """Which changes survive a restart, and which keyboards run before the first unlock."""
-        apps = self.pick(4)
-        plan = list(zip(apps, ("disable", "suspend", "bg_restrict", "mute")))
+    def refusals(self):
+        """Turns each system app off and on again that Molt would suggest and that has no icon on the home screen. The answer shows which apps
+        this ROM protects. Apps with an icon are left out, because a launcher removes the icon of an app that is off."""
+        labels = core.read_json(os.path.join(self.ws.device_dir(self.did), "labels.json"), default={})
+        apps = [x["package"] for x in self.listed if x["level"] and x["state"] == "on" and not x["own"] and "disable" in x["options"] and (labels.get(x["package"]) or {}).get("launcher") is False
+                and not self.guard.reason(x["package"]) and self.facts.get(x["package"], {}).get("user0_enabled") in (0, 1, None)][:90]
+        a, got = self.applier(), {}
+        for n, p in enumerate(apps):
+            status, rec = self.change(a, p, "disable")
+            failed = self.undo(a)
+            got[p] = {"status": status, "notes": rec["notes"], "undo_failed": failed}
+            if n % 10 == 9:
+                self.say("       %d of %d apps" % (n + 1, len(apps)))
+        self.data["refusals"] = got
+        bad = [p for p, x in got.items() if x["status"] != "done"]
+        self.say("       %d apps can be turned off, %d are protected by the ROM" % (len(got) - len(bad), len(bad)))
+
+    def more_ways(self, a, p):
+        """The other ways to uninstall a system app: the helper that asks the package service directly, and the switch of the service that Android
+        uses for apps of a mobile operator. Forums report the second one for OriginOS 3 to 6, where "pm" is refused."""
+        for way, call in (("helper", onphone.uninstall17), ("switch", onphone.switch_off)):
+            a.add_rollback("T", p, ["cmd package install-existing --user 0 " + p], "device test, uninstalled " + p)
+            try:
+                got = call(self.adb, p)
+            except onphone.HelperError as e:
+                got = {"ok": False, "error": str(e)}
+            gone = not self.look(p)["installed"]
+            failed = self.undo(a)
+            again = self.look(p)["installed"]
+            self.data.setdefault("ways", {})[way] = {"package": p, "answer": got, "gone": gone, "undo_failed": failed, "installed_again": again}
+            self.say("       %-12s %s%s" % (way, "worked" if gone else "refused", "" if again else ", and the app did NOT come back"))
+
+    def restart_begin(self):
+        """Makes four changes and restarts the device. They are looked at in restart_end. In the Android app the restart ends the app, so both
+        halves are separate and the file holds what is open."""
         a, rows = self.applier(), []
-        for p, action in plan:
+        for p, action in zip(self.pick(4), LASTING):
             status, _rec = self.change(a, p, action)
             rows.append({"package": p, "action": action, "status": status, "before": self.look(p)})
-        old = core.read_boot_id(self.adb)
         lock = keyboards.lock_type(self.adb.shell("dumpsys lock_settings"))
-        self.say("       The device restarts now. Do NOT unlock it until the next message.")
-        wireless = self.adb.wireless
+        self.data["restart"] = {"lock": lock, "apps": rows, "boot_before": core.read_boot_id(self.adb), "open": True, "usb_before": self.usb()}
+        self.keep()
         self.adb.restart()
-        if wireless:
-            self.say("       Unlock it now and turn Wireless debugging on again.")
+
+    def usb(self):
+        return core.LOG.mask(self.adb.shell(knowledge.FACTS["usb"]))[:3000]
+
+    def restart_wait(self):
+        """Only on a PC: waits for the device and looks which keyboards run before the first unlock."""
+        r = self.data["restart"]
+        if self.adb.wireless:
+            self.say("       Unlock it when it is back, and turn Wireless debugging on again.")
         self.adb.sleep(10)
-        core.wait_for_boot(self.adb, old)
+        core.wait_for_boot(self.adb, r["boot_before"])
         self.adb.sleep(12)
-        user = self.adb.shell("am get-started-user-state 0").strip()
-        early = self.adb.shell("ime list -s").split()
+        r["user_before_unlock"], r["keyboards_before_unlock"] = self.adb.shell("am get-started-user-state 0").strip(), self.adb.shell("ime list -s").split()
+        self.keep()
+        core.EVENT("phase", name="unlock")
         self.say("       Unlock the device now.")
         core.wait_for_unlock(self.adb, 600)
         self.adb.sleep(20)
-        for r in rows:
-            r["after_restart"] = self.look(r["package"])
-            r["survived"] = same(r["after_restart"], r["before"])
-            self.say("       %-12s %s" % (r["action"], "survived the restart" if r["survived"] else "changed by the restart, see the report"))
-        self.data["restart"] = {"lock": lock, "user_before_unlock": user, "keyboards_before_unlock": early, "wifi_debugging_after": self.adb.shell("settings get global adb_wifi_enabled").strip(), "apps": rows, "undo_failed": self.undo(a)}
+
+    def restart_end(self):
+        """Which changes survived the restart. Then everything is undone."""
+        r = self.data["restart"]
+        for x in r["apps"]:
+            x["after_restart"] = self.look(x["package"])
+            x["survived"] = same(x["after_restart"], x["before"])
+            self.say("       %-12s %s" % (x["action"], "survived the restart" if x["survived"] else "changed by the restart, see the report"))
+        r.update(wifi_debugging_after=self.adb.shell("settings get global adb_wifi_enabled").strip(), usb_after=self.usb(), undo_failed=self.undo(self.applier()), open=False)
+
+    def resume(self, name):
+        """Goes on with a test whose restart ended the app."""
+        self.id = name
+        self.settings, self.adb, self.dev, self.did = self.e.context()
+        self.data = core.read_json(os.path.join(knowledge.tests_dir(self.ws, self.did), name + ".json"))
+        self.before_gaps = self.data.get("gaps", [])
 
     # ---------------------------------------------------------------- the file
-    def save(self, folder):
-        """Packs the results. A folder that cannot be written is replaced by the home folder."""
+    def finish(self):
+        try:
+            onphone.clean(self.adb)
+        except core.ToolError:
+            pass
         self.data["finished"] = core.now_iso()
-        text = json.dumps(self.data, indent=1, ensure_ascii=False, default=str)
-        self.files["result.json"] = text
-        self.files["READ ME.txt"] = ("Device test of Molt %s\n\nThis file holds the names of all installed apps, the settings of the ROM and the results of the test.\n"
-                                     "It holds no serial number, no account, no phone number and no network name.\nSend it to the developer of Molt, or attach it in the chat about Molt.\n" % core.TOOL_VERSION)
-        log = core.read_text(core.LOG.path, default="") if core.LOG.path else ""
-        self.files["adb.log"] = log[-3000000:]
-        for name, body in self.files.items():
-            self.files[name] = core.LOG.mask(body)
-        name = "Molt device test %s %s.zip" % (re.sub(r"[^A-Za-z0-9 _-]", "", self.dev.label), datetime.datetime.now().strftime("%Y-%m-%d %H%M"))
-        path = os.path.join(folder, name)
-        with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
-            for n, body in self.files.items():
-                z.writestr(n, body)
-        return path
+        self.keep()
+
+
+def file_name(data):
+    name = re.sub(r"[^A-Za-z0-9 _-]", "", (data.get("device") or {}).get("name", ""))
+    return "Molt device test %s %s.zip" % (name, str(data.get("at", ""))[:16].replace("T", " ").replace(":", ""))
+
+
+def save(ws, did, name, path):
+    """One device and one test, in the form of an export."""
+    return knowledge.export(ws, path, own=True, only=did, test=name)
 
 
 def desktop():
@@ -284,32 +296,39 @@ def desktop():
     return os.getcwd()
 
 
-def run(ws, say=print, ask=None, folder=None, changes=True, restart=True):
-    """The whole test. ask(question) returns True or False. Returns the path of the file and the data."""
-    p = Probe(ws, say, ask)
-    core.LOG.path = os.path.join(ws.root, "logs", "device_test.log")
-    if os.path.exists(core.LOG.path):
-        os.remove(core.LOG.path)
+def test(engine, say=print, step=None, ask=lambda question: True, changes=True, restart=True):
+    """The whole test. ask(question) returns True or False before a part that changes something. Returns the finished Probe.
+
+    In the Android app the restart ends the app. Then the answer has data["restart"]["open"], and finish_test() does the rest."""
+    p = Probe(engine, say, step)
     if not p.step("Connecting", p.connect):
-        return None, p.data
+        return p
     say("\nPart 1 reads the device. It changes nothing.")
-    for name, work in (("ROM and hardware", p.commands), ("All installed apps", p.packages), ("All settings", p.all_settings), ("Keyboards and lock screen", p.keyboards), ("Clock of the lock screen", p.lock_clock), ("Limits", p.limits)):
+    for name, work in (("ROM, settings and all apps", p.reading), ("State of each app", p.packages)):
         p.step(name, work)
-    if not p.data["managed"]:
-        p.step("Open changes of an earlier test", p.leftovers)
     if p.data["managed"]:
         say("\nAn app manages this device, so the test makes no changes. See the page \"An app manages this device\" in Molt.")
-    elif changes and p.ask("Part 2 tries each kind of change on %s and undoes it at once. It takes about 3 minutes. Start it?" % (", ".join(p.pick(1)) or "one app") if hasattr(p, "facts") else "Part 2 tries changes. Start it?"):
-        for name, work in (("Two ways to write a setting", p.settings_ways), ("Tweaks with the value they have", p.try_tweaks), ("Silence, limit, suspend, turn off, uninstall", p.try_actions)):
-            p.step(name, work)
-        if restart and p.ask("Part 3 restarts the device once and looks which changes stay. Everything is undone afterwards. It takes about 5 minutes. Start it?"):
-            p.step("Restart", p.restart)
-    try:
-        onphone.clean(p.adb)
-    except core.ToolError:
-        pass
-    path = p.save(folder or desktop())
-    return path, p.data
+    elif hasattr(p, "guard"):
+        p.step("Open changes of an earlier test", p.leftovers)
+        if changes and ask("Part 2 tries each kind of change on %s and undoes it at once. It also turns each system app without an icon that Molt would suggest off and on again. It takes about 5 minutes. Start it?" % (", ".join(p.pick(1)) or "one app")):
+            for name, work in (("Two ways to write a setting", p.settings_ways), ("Tweaks with the value they have", p.try_tweaks), ("Silence, limit, suspend, turn off, uninstall", p.try_actions), ("Which apps the ROM protects", p.refusals)):
+                p.step(name, work)
+            if restart and ask("Part 3 restarts the device once and looks which changes stay. Everything is undone afterwards. It takes about 5 minutes. Start it?"):
+                if core.TRANSPORT:
+                    p.step("Four changes before the restart", p.restart_begin)
+                    return p
+                p.step("Restart", lambda: (say("       The device restarts now. Do NOT unlock it until the next message."), p.restart_begin(), p.restart_wait(), p.restart_end()))
+    p.finish()
+    return p
+
+
+def finish_test(engine, name, say=print, step=None):
+    """The second half after the restart of the Android app."""
+    p = Probe(engine, say, step)
+    p.resume(name)
+    p.step("After the restart", p.restart_end)
+    p.finish()
+    return p
 
 
 def _ask(question):
@@ -319,10 +338,10 @@ def _ask(question):
             return a[:1] == "y"
 
 
-def _guide(ws):
+def _guide(e):
     """The setup steps of the window as text, until a device answers."""
     from . import engine
-    e = engine.Engine(lambda *_a: None, root=ws.root, watch=False)
+    ws = e.ws
     try:
         e.adb_version()
     except core.ToolError:
@@ -357,24 +376,40 @@ def _guide(ws):
         time.sleep(2)
 
 
+def run(e, ask, folder=None):
+    """The test in a console, and the ZIP file on the Desktop. Returns (path, data)."""
+    core.OUT = e.text.append
+    core.EVENT = lambda kind, **data: print("       Unplug the cable, wait 3 seconds, and plug it in again. Choose File transfer (\u4f20\u8f93\u6587\u4ef6) if the device asks.\n"
+                                            "       If the PC still does not see it, look whether USB debugging is still on in Developer options.") if kind == "phase" and data.get("name") == "replug" else None
+    core.LOG.path = os.path.join(e.ws.root, "logs", "adb.log")
+    if os.path.exists(core.LOG.path):
+        os.remove(core.LOG.path)
+    p = test(e, ask=ask)
+    if not p.did:
+        return None, p.data
+    path = os.path.join(folder or desktop(), file_name(p.data))
+    save(e.ws, p.did, p.id, path)
+    return path, p.data
+
+
 def main():
     """The test program for a double-click."""
+    from . import engine
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     print("Molt device test %s, by Vince Retutal\n" % core.TOOL_VERSION)
     print("It reads your device, tries each kind of change on a few harmless apps, undoes them, and saves one ZIP file on your Desktop.")
-    print("It asks before every part that changes something.")
+    print("It asks before every part that changes something. Close Molt while the test runs.")
     code = 1
     try:
-        ws = core.Workspace()
-        ws.ensure()
-        _guide(ws)
-        path, data = run(ws, ask=_ask)
+        e = engine.Engine(lambda *_a: None, watch=False)
+        _guide(e)
+        path, data = run(e, _ask)
         bad = [s["name"] for s in data["steps"] if not s["ok"]]
         if path:
-            print("\nThe test is done.%s\nThe result is here:\n  %s\n\nAttach this file in the chat about Molt." % (" These parts failed, and the file says why: %s." % ", ".join(bad) if bad else "", path))
+            print("\nThe test is done.%s\nThe result is here:\n  %s\n\nAttach this file in the chat about Molt. Molt can import it too (Help, Tools, Import)." % (" These parts failed, and the file says why: %s." % ", ".join(bad) if bad else "", path))
             code = 0
-    except (core.ToolError, link.LinkError, adbtools.AdbSetupError, tweaks.TweakError) as e:
+    except (core.ToolError, link.LinkError, adbtools.AdbSetupError, tweaks.TweakError, owners.OwnerError) as e:
         print("\n%s" % e)
     except KeyboardInterrupt:
         print("\nStopped. Run the test again. It undoes the changes that are still open before it does anything else.")

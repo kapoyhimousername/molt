@@ -224,3 +224,11 @@ def uninstall17(device, package):
 def restore17(device, package):
     """Brings one uninstalled system app back for user 0. "pm install-existing --user 0" does the same without the helper."""
     return _one(device, "restore17", package)
+
+
+def switch_off(device, package):
+    """Uninstalls one system app for user 0 with the switch that Android has for apps of a mobile operator (setSystemAppInstallState).
+
+    The service allows it to the ADB shell because of the permission SUSPEND_APPS, and it refuses core apps by itself. Some ROMs refuse "pm uninstall"
+    for their own apps and allow this. "pm install-existing --user 0" brings the app back. The same rules as for uninstall17 apply."""
+    return _one(device, "switchoff", package)

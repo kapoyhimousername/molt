@@ -15,6 +15,9 @@
     <!-- For the extras: the field with the frame rate over other apps, and the start after a restart of the device. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- For the page Get apps, when ADB is not connected: Android's own installer asks the user before each new app. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission" />
 
     <application android:name=".App" android:label="Molt" android:icon="@mipmap/molt" android:theme="@style/Molt" android:allowBackup="false" android:dataExtractionRules="@xml/no_backup"
@@ -39,6 +42,8 @@
         <service android:name=".CircleTile" android:exported="true" android:label="Circle to Search" android:icon="@drawable/icon_circle" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
         </service>
+        <!-- Only for a PC that is connected over ADB. Normal apps cannot get the permission DUMP. -->
+        <provider android:name=".SyncProvider" android:authorities="com.vinceretutal.molt.sync" android:exported="true" android:permission="android.permission.DUMP" />
         <receiver android:name=".BootReceiver" android:exported="true">
             <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter>
         </receiver>

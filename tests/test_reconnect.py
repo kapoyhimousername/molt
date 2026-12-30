@@ -36,7 +36,7 @@ def test_a_command_that_never_arrived_is_sent_again(adb, monkeypatch):
     monkeypatch.setattr(core.subprocess, "run", port)
     monkeypatch.setattr(core, "EVENT", lambda kind, **d: seen.append(d.get("name")))
     assert adb.shell("echo one").strip() == "one" and adb.shell("pm unsuspend x").strip() == "pm unsuspend x"
-    assert port.done == ["echo one", "echo back", "pm unsuspend x"] and seen == ["reconnect"]
+    assert port.done == ["echo one", "echo back", "pm unsuspend x"] and seen == ["reconnect", "back"] and adb.gaps[0]["why"] == "connection lost"
 
 
 def test_a_command_that_may_have_run_is_not_sent_again(adb, monkeypatch):
@@ -55,3 +55,16 @@ def test_a_device_that_was_never_there_does_not_wait(adb, monkeypatch):
     with pytest.raises(core.ToolError, match="disconnected"):
         adb.shell("echo one")
     assert port.done == [""]
+
+
+def test_the_user_gets_the_way_out_when_the_cable_stays_silent(adb, monkeypatch):
+    """ColorOS 17 turned USB debugging off after a restart until the cable was plugged in again (OnePlus Pad Pro, 2026-12-30)."""
+    port, seen, said = Port(25), [], []
+    clock = iter(range(0, 9000, 4))
+    monkeypatch.setattr(core.subprocess, "run", port)
+    monkeypatch.setattr(core.time, "time", lambda: next(clock))
+    monkeypatch.setattr(core, "EVENT", lambda kind, **d: seen.append(d.get("name")))
+    monkeypatch.setattr(core, "OUT", said.append)
+    adb.shell("echo one")
+    adb.shell("pm unsuspend x")
+    assert seen == ["reconnect", "replug", "back"] and adb.gaps[0]["steps"] == ["server", "replug"] and "File transfer" in " ".join(said)
