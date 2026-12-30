@@ -11,7 +11,7 @@ val numbers = Regex("\\d+").findAll(moltVersion).map { it.value.toInt() }.toList
 
 android {
     namespace = "com.vinceretutal.molt"
-    compileSdk { version = release(37) }
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
     defaultConfig {
         applicationId = "com.vinceretutal.molt"
         minSdk = 30               // Wireless debugging, which the app needs to work without a PC, came with Android 11
