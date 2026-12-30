@@ -178,7 +178,10 @@ class ExtrasService : Service() {
         getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel("extras", "Extras", NotificationManager.IMPORTANCE_MIN).apply { setShowBadge(false) })
         startForeground(9, Notification.Builder(this, "extras").setSmallIcon(R.drawable.icon_line).setContentTitle("Extras of Molt are on")
             .setContentIntent(PendingIntent.getActivity(this, 4, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)).setOngoing(true).build())
-        link = HelperLink(molt, { d -> main.post { heard(d) } }, { main.post { extras.state = "starting"; main.postDelayed({ connect() }, 3000) } })
+        link = HelperLink(molt, { d -> main.post { heard(d) } }, {
+            main.post { extras.state = "starting"; main.postDelayed({ connect() }, 3000) }
+            Unit
+        })
         val filter = IntentFilter(Intent.ACTION_BATTERY_CHANGED).apply { addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_USER_PRESENT); addAction(ALARM) }
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(events, filter, RECEIVER_NOT_EXPORTED) else @Suppress("UnspecifiedRegisterReceiverFlag") registerReceiver(events, filter)
         getSystemService(ConnectivityManager::class.java).registerNetworkCallback(NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build(), network)
@@ -199,8 +202,10 @@ class ExtrasService : Service() {
         super.onDestroy()
     }
 
-    private fun connect() = work.execute {
-        if (running !== this) return@execute
+    private fun connect() { work.execute(::reach) }
+
+    private fun reach() {
+        if (running !== this) return
         main.post { if (extras.state != "on") extras.state = "starting" }
         val got = link.open()
         main.post {
@@ -382,7 +387,7 @@ object Actions {
 
     /** The command that brings back what the device has now. */
     fun present(what: String, ask: (String) -> String?): String? {
-        fun number(key: String) = ask("settings get global $key")
+        fun number(key: String): String? = ask("settings get global $key")
         return when (what) {
             "sound" -> number("mode_ringer")?.let { mapOf("0" to "SILENT", "1" to "VIBRATE", "2" to "NORMAL")[it] }?.let { command(what, it) }
             "dnd" -> number("zen_mode")?.let { command(what, if (it == "0" || it == "null") "off" else "on") }
@@ -391,7 +396,8 @@ object Actions {
             "wifi" -> number("wifi_on")?.let { command(what, if (it == "0") "off" else "on") }
             "data" -> number("mobile_data")?.let { command(what, if (it == "0") "off" else "on") }
             "bluetooth" -> number("bluetooth_on")?.let { command(what, if (it == "0") "off" else "on") }
-            "rate" -> listOf("peak_refresh_rate", "min_refresh_rate").joinToString("; ") { k -> val v = ask("settings get system $k") ?: return null; if (Regex("[0-9.]+").matches(v)) "settings put system $k $v" else "settings delete system $k" }
+            "rate" -> listOf("peak_refresh_rate", "min_refresh_rate").map { it to ask("settings get system $it") }.takeIf { l -> l.all { it.second != null } }
+                ?.joinToString("; ") { (k, v) -> if (Regex("[0-9.]+").matches(v!!)) "settings put system $k $v" else "settings delete system $k" }
             "volume" -> ask("cmd audio get-stream-volume 3 | grep -oE '[0-9]+' | tail -1")?.toIntOrNull()?.let { "cmd audio set-volume 3 $it" }
             else -> null
         }
