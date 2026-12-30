@@ -2,6 +2,7 @@ package com.vinceretutal.molt.ui
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -26,9 +27,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.vinceretutal.molt.Item
 import com.vinceretutal.molt.Store
@@ -57,22 +59,26 @@ fun AppsPage(s: Store) {
     val q = s.query.trim().lowercase()
     val groups = listOf("A1", "A2", "A3", "A4", "R", "C", "V", "K", "Y", "E", "U", "done")
     val shown by remember(s.apps, q) { derivedStateOf { groups.map { g -> g to s.apps.filter { it.group == g && (q.isEmpty() || q in "${it.name} ${it.pkg} ${it.local}".lowercase()) } }.filter { it.second.isNotEmpty() } } }
-    Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize()) {
-            Column(Modifier.padding(horizontal = 16.dp).padding(top = 10.dp), Arrangement.spacedBy(10.dp)) {
-                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { T("Apps", 27f, 640); Field(s.query, "Name or package", Modifier.weight(1f), "find") { s.query = it }; Box(Modifier.size(42.dp).glass(14.dp, idle = .3f).clip(RoundedCornerShape(14.dp)).background(look.up).tap("Read the device again", enabled = !reading) { s.readApps() }, Alignment.Center) { Glyph("repair", 20.dp, look.tx2) } }
-                Seg(listOf("None", "Low", "Medium", "High"), s.level, Modifier.fillMaxWidth()) { s.pickLevel(it) }
-            }
-            if (!reading) LazyColumn(Modifier.weight(1f), rememberLazyListState(), PaddingValues(16.dp, 8.dp, 16.dp, 110.dp)) {
-                shown.forEach { (g, list) ->
+    val room = LocalRoom.current; val below = LocalBelow.current
+    val two = room.width >= 860.dp && room.height >= 480.dp         // the details stand beside the list
+    var picked by remember { mutableStateOf("") }
+    val glass = rememberBackdrop()
+    val density = LocalDensity.current
+    var head by remember { mutableIntStateOf(with(density) { 126.dp.roundToPx() }) }        // the height of the header, about right before it is measured
+    val list = rememberLazyListState()
+    LaunchedEffect(head) { if (list.firstVisibleItemIndex == 0) list.scrollToItem(0) }      // else the first rows stay below the header
+    Row(Modifier.fillMaxSize(), Arrangement.Center) {
+        Box(Modifier.weight(1.25f, false).widthIn(max = 760.dp).fillMaxHeight()) {
+            if (!reading) LazyColumn(Modifier.fillMaxSize().under(glass, look.bg), list, PaddingValues(16.dp, with(density) { head.toDp() }, 16.dp, 90.dp + below)) {
+                shown.forEach { (g, rows) ->
                     item("h$g") {
-                        val n = list.count { it.pkg in s.sel }
-                        Row(Modifier.padding(start = 12.dp, top = 16.dp, bottom = 8.dp), Arrangement.spacedBy(8.dp), Alignment.Bottom) { T(when (g) { "done" -> "Already changed"; "A4" -> "App stores"; "E" -> "Only if you know why"; else -> s.titles.optString(g, g) }, 14.5f, 600); T(if (g == "done") "${list.size}" else "$n of ${list.size}", 13f, tone = look.tx3) }
+                        val n = rows.count { it.pkg in s.sel }
+                        Row(Modifier.padding(start = 12.dp, top = 16.dp, bottom = 8.dp), Arrangement.spacedBy(8.dp), Alignment.Bottom) { T(when (g) { "done" -> "Already changed"; "A4" -> "App stores"; "E" -> "Only if you know why"; else -> s.titles.optString(g, g) }, 14.5f, 600); T(if (g == "done") "${rows.size}" else "$n of ${rows.size}", 13f, tone = look.tx3) }
                     }
                     if (g == "U" && q.isEmpty()) item("ask") { Ask(s) }
-                    items(list, { it.pkg }) { a ->
-                        val i = list.indexOf(a)
-                        AppRow(s, a, i == 0 && !(g == "U" && q.isEmpty()), i == list.size - 1, open[a.pkg] == true) { open[a.pkg] = open[a.pkg] != true }
+                    items(rows, { it.pkg }) { a ->
+                        val i = rows.indexOf(a)
+                        AppRow(s, a, i == 0 && !(g == "U" && q.isEmpty()), i == rows.size - 1, !two && open[a.pkg] == true, two && picked == a.pkg) { if (two) picked = if (picked == a.pkg) "" else a.pkg else open[a.pkg] = open[a.pkg] != true }
                     }
                 }
                 val shut = s.locked.filter { q.isEmpty() || q in (it.getString("name") + it.getString("package")).lowercase() }
@@ -80,14 +86,33 @@ fun AppsPage(s: Store) {
                     item("locked") { Row(Modifier.padding(top = 18.dp).fillMaxWidth().glass(18.dp).clip(RoundedCornerShape(18.dp)).background(look.pane).press { lockedOpen = !lockedOpen }.padding(16.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Glyph("lock", 20.dp, look.tx2); T("${shut.size} protected apps. The ${s.kind} needs them to start, call, pay, unlock or update.", 13.5f, tone = look.tx2, modifier = Modifier.weight(1f)); Glyph("down", 18.dp, look.tx2) } }
                     if (lockedOpen || q.isNotEmpty()) items(shut, { "l" + it.getString("package") }) { a -> Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { AppIcon(a.getString("package"), 36.dp); Column { T(a.getString("name"), 14.5f, 600, lines = 1); T(a.getString("why"), 13f, tone = look.tx2) } } }
                 }
-            } else Column(Modifier.weight(1f).fillMaxWidth().padding(40.dp), Arrangement.spacedBy(16.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+            } else Column(Modifier.fillMaxSize().padding(40.dp), Arrangement.spacedBy(16.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
                 T(mapOf("apps" to "Reading the list of apps", "details" to "Reading each app", "roles" to "Reading the default apps", "measure" to "Reading battery and storage", "present" to "Reading what is off already", "names" to "Reading the names")[s.phase] ?: "Reading the ${s.kind}", 17f, 600)
                 Track(null, Modifier.fillMaxWidth())
             }
+            // The list scrolls under this header. At the top of the list there is nothing below it, so the glass is not drawn.
+            val over by remember { derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 8 } }
+            CompositionLocalProvider(LocalBackdrop provides glass) {
+                Column(Modifier.padding(horizontal = 8.dp).then(if (over && !reading) Modifier.pane(22.dp, .78f, look.bg, 12.dp, 0.dp) else Modifier).padding(8.dp).onSizeChanged { head = it.height + with(density) { 16.dp.roundToPx() } }, Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                        T("Apps", 27f, 640, modifier = Modifier.padding(end = 4.dp)); Field(s.query, "Name or package", Modifier.weight(1f), "find") { s.query = it }
+                        Box(Modifier.size(42.dp).glass(14.dp, idle = .3f).clip(RoundedCornerShape(14.dp)).background(look.up).tap("Read the device again", enabled = !reading) { s.readApps() }, Alignment.Center) { Glyph("repair", 20.dp, look.tx2) }
+                        HelpKey()
+                    }
+                    Seg(listOf("None", "Low", "Medium", "High"), s.level, Modifier.widthIn(max = 520.dp).fillMaxWidth()) { s.pickLevel(it) }
+                }
+                androidx.compose.animation.AnimatedVisibility(!reading && s.sel.isNotEmpty(), Modifier.align(Alignment.BottomCenter).padding(bottom = below + 4.dp), fadeIn() + scaleIn(spring(.6f, 400f), .8f), fadeOut(tween(120)) + scaleOut(tween(160), .9f)) {
+                    Row(Modifier.pane(31.dp, .56f, look.up, 9.dp, 16.dp).padding(start = 22.dp, end = 5.dp, top = 5.dp, bottom = 5.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                        Roll(s.sel.size); T(if (s.sel.size == 1) "change" else "changes", 15f, 600); Spacer(Modifier.width(10.dp)); Btn("Review", main = true) { s.makeReview() }
+                    }
+                }
+            }
         }
-        AnimatedVisibility(!reading && s.sel.isNotEmpty(), Modifier.align(Alignment.BottomCenter).padding(16.dp), fadeIn() + scaleIn(spring(.6f, 400f), .8f), fadeOut(tween(120)) + scaleOut(tween(160), .9f)) {
-            Row(Modifier.shadow(20.dp, RoundedCornerShape(30.dp)).glass(30.dp, idle = .5f, give = 1f).clip(RoundedCornerShape(30.dp)).background(look.up).padding(start = 22.dp, end = 5.dp, top = 5.dp, bottom = 5.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                Roll(s.sel.size); T(if (s.sel.size == 1) "change" else "changes", 15f, 600); Spacer(Modifier.width(10.dp)); Btn("Review", main = true) { s.makeReview() }
+        if (two) Column(Modifier.weight(1f, false).widthIn(max = 460.dp).fillMaxWidth().fillMaxHeight().padding(top = 10.dp, end = 16.dp).verticalScroll(rememberScrollState()).padding(bottom = 12.dp + below)) {
+            val a = s.apps.firstOrNull { it.pkg == picked }
+            Panel(pad = 20.dp) {
+                if (a == null) { T("Details", 18f, 600); Spacer(Modifier.height(6.dp)); P(listOf("Press an app in the list.", "This side then shows what it does, what stops without it, and other actions.")) }
+                else { Row(Modifier.padding(bottom = 14.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { AppIcon(a.pkg, 56.dp); T(a.name, 20f, 640) }; Details(s, a) }
             }
         }
     }
@@ -97,13 +122,13 @@ fun AppsPage(s: Store) {
 fun Roll(n: Int) = Row { n.toString().padStart(2, ' ').forEachIndexed { i, c -> key(i) { androidx.compose.animation.AnimatedContent(c, transitionSpec = { androidx.compose.animation.ContentTransform(androidx.compose.animation.slideInVertically(spring(.6f, 420f)) { it } + fadeIn(), androidx.compose.animation.slideOutVertically(spring(.9f, 420f)) { -it } + fadeOut()) }, label = "digit") { T(it.toString().trim(), 26f, 640) } } } }
 
 @Composable
-private fun AppRow(s: Store, a: Item, first: Boolean, last: Boolean, open: Boolean, toggle: () -> Unit) {
+private fun AppRow(s: Store, a: Item, first: Boolean, last: Boolean, open: Boolean, chosen: Boolean, toggle: () -> Unit) {
     val look = look
     val action = s.sel[a.pkg]
     val on = action != null
     val done = a.group == "done"
     val c = look.tone(tone(action ?: a.action))
-    val back by animateColorAsState(if (on) mix(c, look.pane, .12f) else look.pane, tween(300), label = "row")
+    val back by animateColorAsState(if (chosen) look.up else if (on) mix(c, look.pane, .12f) else look.pane, tween(300), label = "row")
     val r = 20.dp
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(if (first) r else 0.dp, if (first) r else 0.dp, if (last) r else 0.dp, if (last) r else 0.dp)).background(back)) {
         if (!first) Line()
@@ -116,18 +141,21 @@ private fun AppRow(s: Store, a: Item, first: Boolean, last: Boolean, open: Boole
             if (done) { if (a.by.isNotEmpty()) Btn("Undo", tiny = true, quiet = true, tone = look.green, busy = s.busy["undo"] == true) { s.undo(listOf(a.pkg)) } }
             else if (a.options.isNotEmpty()) Sw(on, "${VERBS[a.action]} ${a.name}", c, a.needs.isEmpty()) { s.choose(a.pkg, if (on) null else a.action) }
         }
-        Fold(open) {
-            Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), Arrangement.spacedBy(11.dp)) {
-                if (a.careful.isNotEmpty()) P(listOf(a.careful), tone = look.orange, strong = look.orange, size = 13.5f)
-                if (a.needs.isNotEmpty()) P(listOf(a.needs), size = 13.5f)
-                if (a.group == "K") Btn("Replace the keyboard", tiny = true) { s.sheet = "keyboard"; s.loadBoards() }
-                val act = action ?: a.action
-                if (a.options.size > 1 && a.needs.isEmpty()) Seg(a.options.map { VERBS[it]!! }, a.options.indexOf(act), Modifier.fillMaxWidth()) { s.choose(a.pkg, a.options[it]) }
-                Facts(listOf(Triple("What it does", a.does, null), Triple("You lose", a.lose, null), Triple("What changes", if (a.options.isNotEmpty()) how(act, s.kind) else "", null), Triple("On this ROM", a.refuse, null), Triple("Note", a.note, null), Triple("Evidence", a.evidence.replaceFirstChar { it.uppercase() }, null), Triple("Package", a.pkg, null)))
-                if (a.free.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { T("Free replacement: ${a.free}", 13.5f, tone = look.tx2, modifier = Modifier.weight(1f)); Btn("Open its page", tiny = true) { s.call("replacement", JSONObject().put("package", a.pkg)) } }
-            }
-        }
+        Fold(open) { Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) { Details(s, a) } }
     }
+}
+
+/** What an app does, what stops without it, and the other actions. Below the row, or beside the list in a wide window. */
+@Composable
+private fun Details(s: Store, a: Item) = Column(verticalArrangement = Arrangement.spacedBy(11.dp)) {
+    val action = s.sel[a.pkg]
+    if (a.careful.isNotEmpty()) P(listOf(a.careful), tone = look.orange, strong = look.orange, size = 13.5f)
+    if (a.needs.isNotEmpty()) P(listOf(a.needs), size = 13.5f)
+    if (a.group == "K") Btn("Replace the keyboard", tiny = true) { s.sheet = "keyboard"; s.loadBoards() }
+    val act = action ?: a.action
+    if (a.options.size > 1 && a.needs.isEmpty()) Seg(a.options.map { VERBS[it]!! }, a.options.indexOf(act), Modifier.fillMaxWidth()) { s.choose(a.pkg, a.options[it]) }
+    Facts(listOf(Triple("What it does", a.does, null), Triple("You lose", a.lose, null), Triple("What changes", if (a.options.isNotEmpty()) how(act, s.kind) else "", null), Triple("On this ROM", a.refuse, null), Triple("Note", a.note, null), Triple("Evidence", a.evidence.replaceFirstChar { it.uppercase() }, null), Triple("Package", a.pkg, null)))
+    if (a.free.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { T("Free replacement: ${a.free}", 13.5f, tone = look.tx2, modifier = Modifier.weight(1f)); Btn("Open its page", tiny = true) { s.call("replacement", JSONObject().put("package", a.pkg)) } }
 }
 
 @Composable
@@ -147,7 +175,7 @@ fun ReviewPage(s: Store) {
     val by = remember(s.apps) { s.apps.associateBy { it.pkg } }
     if (s.run == "done") { Done(s); return }
     Column(Modifier.fillMaxSize()) {
-        Page(if (s.run == "wait") "Waiting for Wi-Fi" else if (rv == null) "Preparing" else if (s.run == "restart") "Restart once" else if (s.run == "going" && s.total == 1 && s.phase != "changes") "Checking" else if (rv.getInt("total") == 1) "1 change" else "${rv.getInt("total")} changes", Modifier.weight(1f)) {
+        Page(if (s.run == "wait") "Waiting for Wi-Fi" else if (rv == null) "Preparing" else if (s.run == "restart") "Restart once" else if (s.run == "going" && s.total == 1 && s.phase != "changes") "Checking" else if (rv.getInt("total") == 1) "1 change" else "${rv.getInt("total")} changes", Modifier.weight(1f), below = false) {
             if (rv == null) Track(null, Modifier.fillMaxWidth())
             if (s.run == "wait") P(listOf("The ${s.kind} restarted, and the changes are made.", "Molt checks them as soon as Wireless debugging is on.", "Connect to the Wi-Fi network of the setup. If Android asks, tick *Always allow on this network* and tap *Allow*."))
             if (s.run == "restart") {
@@ -170,7 +198,7 @@ fun ReviewPage(s: Store) {
                 }
             }
         }
-        Column(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 720.dp).fillMaxWidth().padding(horizontal = 16.dp).padding(top = 10.dp, bottom = 6.dp + LocalBelow.current), Arrangement.spacedBy(12.dp)) {
             when (s.run) {
                 "going" -> { Row { T(if (s.phase == "check" || s.phase == "measure" || s.at >= s.total) "Checking the result" else "Change ${s.at + 1} of ${s.total}", 15f, 600, modifier = Modifier.weight(1f)) }; Track(if (s.phase == "check") null else s.at / (s.total + 1f), Modifier.fillMaxWidth()) }
                 "wait" -> { Btn("Connect", Modifier.fillMaxWidth(), main = true) { s.watch(true) }; Btn("Open Setup", Modifier.fillMaxWidth(), quiet = true, tone = look.tx2) { s.go("setup") } }
@@ -230,10 +258,11 @@ fun RepairPage(s: Store) {
 }
 
 @Composable
-fun TweaksPage(s: Store, wide: Boolean) {
+fun TweaksPage(s: Store) {
+    val wide = LocalRoom.current.width >= 760.dp
     var q by remember { mutableStateOf("") }
-    Page("", scroll = true) {
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { T("Tweaks", 27f, 640); Field(q, "Search", Modifier.weight(1f), "find") { q = it } }
+    Page("", most = 1080.dp) {
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { T("Tweaks", 27f, 640); Field(q, "Search", Modifier.weight(1f), "find") { q = it }; HelpKey() }
         if (q.isBlank()) Row(Modifier.fillMaxWidth().glass(20.dp, idle = .4f).clip(RoundedCornerShape(20.dp)).background(look.pane).press("Extras") { s.page = "extras" }.padding(16.dp, 13.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Glyph("tweaks", 24.dp, look.orange); Column(Modifier.weight(1f)) { T("Extras", 16f, 600); T("Circle to Search, gestures, rules, refresh rate per app, frame rate", 13f, tone = look.tx2) }; Glyph("back", 18.dp, look.tx2, modifier = Modifier.rotate(180f)) }
         if (s.tweaks.isEmpty()) Track(null, Modifier.fillMaxWidth())
         val groups = listOf("Display", "Games", "Look", "Controls", "Battery", "Privacy", "System").map { g -> g to s.tweaks.filter { it.getString("group") == g && it.opt("fits") == true && (q.isBlank() || q.lowercase() in (it.getString("name") + it.getString("text")).lowercase()) } }.filter { it.second.isNotEmpty() }
@@ -330,13 +359,16 @@ fun Sheets(s: Store) = AnimatedVisibility(s.sheet.isNotEmpty(), Modifier.fillMax
     if (s.sheet.isNotEmpty()) kept = s.sheet
     val context = LocalContext.current
     Box(Modifier.fillMaxSize().systemBarsPadding().padding(18.dp), Alignment.Center) {
-        Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().shadow(30.dp, RoundedCornerShape(28.dp)).glass(28.dp, idle = .8f, give = 1f, spot = .08f).clip(RoundedCornerShape(28.dp)).background(look.pane).verticalScroll(rememberScrollState()).padding(22.dp), Arrangement.spacedBy(13.dp)) {
+        Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().pane(28.dp, .90f, frost = 8.dp, lift = 26.dp).glass(28.dp, idle = .8f, give = 1f, spot = .08f).clip(RoundedCornerShape(28.dp)).verticalScroll(rememberScrollState()).padding(22.dp), Arrangement.spacedBy(13.dp)) {
             when (kept) {
                 "about" -> {
                     T("Molt ${s.version.substringBefore(".dev").removeSuffix(".0")}", 25f, 640); T("by Vince Retutal", 15f, tone = look.tx2)
+                    Row(verticalAlignment = Alignment.CenterVertically) { T("Colors", 15f, 600, modifier = Modifier.weight(1f)); Seg(listOf("System", "Light", "Dark"), listOf("auto", "light", "dark").indexOf(s.colors), Modifier.width(230.dp)) { s.useColors(listOf("auto", "light", "dark")[it]) } }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { T("Glass", 15f, 600); T(if (Build.VERSION.SDK_INT < 31) "Needs Android 12" else "Solid uses less power", 13f, tone = look.tx2) }; Seg(listOf("Glass", "Solid"), if (s.glass && Build.VERSION.SDK_INT >= 31) 0 else 1, Modifier.width(154.dp)) { s.useGlass(it == 0) } }
                     var h17 by remember { mutableStateOf(false) }
                     LaunchedEffect(Unit) { s.call("option", JSONObject().put("key", "android17_uninstall")) { h17 = it == true } }
-                    Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { T("Uninstall helper for Android 17", 15f, 600); T("Asks the package service directly. Tested on Google's Android only.", 13f, tone = look.tx2) }; Sw(h17, "Uninstall helper for Android 17", look.orange) { s.call("option", JSONObject().put("key", "android17_uninstall").put("value", !h17)) { h17 = it == true } } }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { T("Uninstall helper for Android 17", 15f, 600); T("Asks the package service directly. Tested on a OnePlus Pad Pro with ColorOS 17.", 13f, tone = look.tx2) }; Sw(h17, "Uninstall helper for Android 17", look.orange) { s.call("option", JSONObject().put("key", "android17_uninstall").put("value", !h17)) { h17 = it == true } } }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Btn("Manual", tiny = true) { s.help() }; Btn("Tools", tiny = true) { s.tools() }; Btn("Log", tiny = true) { s.sheet = ""; s.page = "log" } }
                     Btn("Source code on GitHub", tiny = true) { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/kapoyhimousername/molt"))) }
                     T("GPL-3.0-or-later", 11.5f, tone = look.tx3)
                 }

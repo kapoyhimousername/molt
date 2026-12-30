@@ -1,0 +1,20 @@
+phone-device 412x906 device
+phone-apps 412x906 apps scroll500 toast
+phone-apps-light 412x906 apps light scroll500
+phone-help 412x906 help
+phone-tools 412x906 tools
+phone-about-light 412x906 about light
+phone-tweaks 412x906 tweaks
+phone-setup-light 412x906 nosetup light
+phone-low-apps 906x412 apps scroll200
+phone-low-device 906x412 device
+cover-screen 380x420 apps
+half-window 560x812 tweaks
+foldable-apps 760x690 apps tap300,300
+foldable-device 760x690 device
+tablet-device 1148x812 device
+tablet-apps 1148x812 apps tap300,300
+tablet-tweaks-light 1148x812 tweaks light
+tablet-stands-device 812x1148 device
+tablet-stands-apps 812x1148 apps scroll500
+desktop-setup 1600x900 setup

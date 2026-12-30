@@ -71,6 +71,17 @@ class Store(private val app: App) {
     var boards by mutableStateOf<JSONObject?>(null)
     var trust by mutableStateOf<JSONObject?>(null)
     val log = mutableStateListOf<String>()
+    val logcat = mutableStateListOf<String>()       // the log of Android, while the page Log shows it
+    var manual by mutableStateOf<List<JSONObject>>(emptyList())
+    private var chapters = JSONObject()             // page -> chapter
+    var helpAt by mutableStateOf("")
+
+    // What the user chose in About. It stays on the device.
+    private val kept = app.getSharedPreferences("look", android.content.Context.MODE_PRIVATE)
+    var colors by mutableStateOf(kept.getString("colors", "auto")!!)
+    var glass by mutableStateOf(kept.getBoolean("glass", true))
+    fun useColors(v: String) { colors = v; kept.edit().putString("colors", v).apply() }
+    fun useGlass(v: Boolean) { glass = v; kept.edit().putBoolean("glass", v).apply() }
 
     val ready get() = connected && device?.optBoolean("ready") == true
     val kind get() = if (device?.text("form") == "tablet") "tablet" else "phone"
@@ -91,7 +102,7 @@ class Store(private val app: App) {
                 busy.remove(w.name)
                 if (d.getBoolean("ok")) w.done(d.opt("data")) else w.wrong(d.optString("data"))
             }
-            "log" -> { d.getString("line").split("\n").forEach { log.add(it) }; if (log.size > 3000) log.removeRange(0, 500) }
+            "log" -> { val to = if (d.optString("source") == "logcat") logcat else log; to.addAll(d.getString("line").split("\n")); if (to.size > 3000) to.removeRange(0, to.size - 2500) }
             "boot" -> boot[d.getString("name")] = d.getString("state") to d.getString("text")
             "phase" -> { phase = d.getString("name"); if (run == "going" && phase in listOf("restart", "check")) at = total }
             "plan" -> if (run == "going") { total = d.getInt("total"); at = 0; statusOf.clear() }
@@ -107,6 +118,7 @@ class Store(private val app: App) {
         connected = d.getJSONObject("connection").getString("state") != "none"
         d.optJSONObject("unfinished")?.let { u -> unfinished = u.getString("run"); restarted = u.getBoolean("restarted") }
         d.optJSONObject("device")?.let { x -> useDevice(x) } ?: loadGuide()
+        call("help") { val h = it as JSONObject; manual = h.getJSONArray("chapters").objects(); chapters = h.getJSONObject("pages") }
         opening = false
         if (!resume() && !ready) page = "setup"
     }
@@ -196,6 +208,36 @@ class Store(private val app: App) {
             "repair" -> { drift = null; call("repair_check") { drift = it as JSONObject } }
             "tweaks" -> { if (sets.isEmpty()) call("tweak_sets") { sets = (it as JSONArray).objects() }; if (tweaks.isEmpty()) call("tweaks") { tweaks = (it as JSONArray).objects() }; if (official.isEmpty()) call("official") { official = (it as JSONArray).objects() } }
         }
+    }
+
+    // ---------------------------------------------------------------- help, files
+    /** Opens the manual at the chapter for the page that is on the screen. */
+    fun help() { helpAt = chapters.optString(page); sheet = ""; if (page != "help" && page != "tools") before = page; page = "help" }
+    fun tools() { sheet = ""; if (page != "help" && page != "tools") before = page; page = "tools" }
+    var before = "device"
+
+    /** The engine writes into a private file, and that file goes to the place that the user picked. */
+    private fun save(command: String, data: JSONObject, to: android.net.Uri, said: (Any?) -> String) {
+        val file = java.io.File(app.cacheDir, "out-$command")
+        call(command, data.put("path", file.path)) { d ->
+            Thread {
+                val fault = runCatching { app.contentResolver.openOutputStream(to, "wt")!!.use { out -> file.inputStream().use { it.copyTo(out) } } }.exceptionOrNull()
+                file.delete()
+                app.mainExecutor.execute { if (fault == null) say(said(d)) else say("The file could not be written: ${fault.message}", true) }
+            }.start()
+        }
+    }
+    fun share(to: android.net.Uri, own: Boolean) = save("share", JSONObject().put("own", own), to) { val n = (it as JSONObject).optInt("new_apps"); if (n == 1) "Saved with 1 unknown app" else "Saved with $n unknown apps" }
+    fun saveState(to: android.net.Uri) = save("export", JSONObject(), to) { "Saved" }
+    fun useState(from: android.net.Uri) {
+        val file = java.io.File(app.cacheDir, "in-state")
+        runCatching { app.contentResolver.openInputStream(from)!!.use { i -> file.outputStream().use { i.copyTo(it) } } }.onFailure { say("The file could not be read: ${it.message}", true); return }
+        val go = { call("import", JSONObject().put("path", file.path)) {
+            val d = it as JSONObject; val take = d.getJSONObject("choices"); file.delete()
+            sel.clear(); take.keys().forEach { p -> sel[p] = take.getString(p) }; level = -1; page = "apps"
+            say("${take.length()} changes selected. ${d.getJSONArray("skipped").length()} apps are not on this device or protected.")
+        } }
+        if (apps.isNotEmpty()) go() else { page = "apps"; call("check") { takeApps(it as JSONObject); go() } }
     }
 
     // ---------------------------------------------------------------- apps
