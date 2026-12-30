@@ -14,6 +14,8 @@ import os
 import re
 import shlex
 
+from . import __version__
+
 SCHEMA = "molt-tweaks/1"
 FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "tweaks.json")
 GROUPS = ("Display", "Games", "Look", "Controls", "Battery", "Privacy", "System")
@@ -513,7 +515,7 @@ def apply(device, entry, target, journal_path):
             return answer("already")
         try:
             records = _load_journal(journal_path)
-            record = {"n": 1 + max([r.get("n", 0) for r in records] or [0]), "id": entry["id"], "name": entry["name"], "at": _now(), "target": target, "undone": False, "steps": steps}
+            record = {"n": 1 + max([r.get("n", 0) for r in records] or [0]), "id": entry["id"], "name": entry["name"], "at": _now(), "target": target, "undone": False, "steps": steps, "tool": __version__}
             _save_journal(journal_path, records + [record])
         except OSError as e:
             return answer("refused", "The undo file could not be written, so nothing was changed (%s)." % e)

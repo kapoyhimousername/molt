@@ -1,7 +1,7 @@
 """The device test. It reads what Molt needs to know about a ROM, tries every kind of change on a few harmless apps, undoes each one,
 and packs everything into one ZIP file on the Desktop.
 
-Serial number, addresses, accounts, network names and other personal values never reach the file. See "SAFE" and Log.mask.
+Serial number, addresses, accounts, network names and other personal values never reach the file. See SAFE in knowledge.py and Log.mask.
 """
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ import sys
 import time
 import zipfile
 
-from . import adbtools, core, keyboards, link, onphone, owners, planner, tweaks
+from . import adbtools, core, keyboards, knowledge, link, onphone, owners, planner, tweaks
 
 STEPS = ("mute", "bg_restrict", "suspend", "disable", "uninstall")
 # Apps that every ROM can miss for a few minutes. The first that are installed and running are used.
@@ -23,9 +23,6 @@ HARMLESS = ("com.heytap.pictorial", "com.vivo.magazine", "com.heytap.browser", "
             "com.nearme.gamecenter", "com.heytap.yoli", "com.vivo.video.longvideo", "com.heytap.book", "com.vivo.ebook", "com.android.browser", "com.mi.globalbrowser", "com.samsung.android.app.tips", "com.android.egg")
 # An uninstall deletes the data of the app. These hold nothing that belongs to the user.
 NO_DATA = ("com.heytap.pictorial", "com.vivo.magazine", "com.miui.android.fashiongallery", "com.samsung.android.app.tips", "com.android.egg")
-# A setting is written out only when its value has one of these forms. Everything else can be a name, an address or an account.
-SAFE = re.compile(r"null|true|false|-?\d{1,6}(\.\d{1,4})?|[a-z_]{1,14}")
-SECRET = re.compile(r"android_id|serial|mac|imei|phone|number|name|account|user_id|token|key$|address|ssid|location|latitude|longitude|ip_|uuid|guid|oaid|vaid|email|secret|pass", re.I)
 COMMANDS = {"displays": "dumpsys display | grep -iE 'mode|refresh|fps' | head -60", "overlays": "cmd overlay list --user 0", "features": "pm list features", "libraries": "pm list libraries", "users": "pm list users",
             "started": "am get-started-user-state 0", "whoami": "id", "selinux": "getenforce", "services": "service list | cut -c1-120", "appops_shell": "cmd appops get --user 0 com.android.shell",
             "shell_permissions": "dumpsys package com.android.shell | grep -E 'granted=|userId='", "standby": "am get-standby-bucket", "thermal": "dumpsys thermalservice | head -30", "battery": "dumpsys battery",
@@ -45,7 +42,7 @@ def same(a, b):
 class Probe:
     def __init__(self, ws, say=print, ask=None):
         self.ws, self.say, self.ask = ws, say, ask or (lambda q: False)
-        self.data = {"schema": "molt-device-test/1", "version": core.TOOL_VERSION, "started": core.now_iso(), "pc": sys.platform, "steps": [], "actions": [], "tweaks": {}, "restart": None}
+        self.data = {"schema": "molt-device-test/1", "version": core.TOOL_VERSION, "stamp": knowledge.stamp(), "started": core.now_iso(), "pc": sys.platform, "steps": [], "actions": [], "tweaks": {}, "restart": None}
         self.files = {}
 
     def step(self, name, work):
@@ -99,15 +96,7 @@ class Probe:
         self.data["packages"] = len(facts)
 
     def all_settings(self):
-        rows, hidden = {}, 0
-        for ns in tweaks.NAMESPACES:
-            rows[ns] = {}
-            for line in self.adb.shell("settings list " + ns).split("\n"):
-                key, sign, value = line.partition("=")
-                if sign:
-                    good = SAFE.fullmatch(value) and not SECRET.search(key)
-                    hidden += not good
-                    rows[ns][key] = value if good else "[%d characters]" % len(value)
+        rows, hidden = knowledge.settings_of(self.adb)
         self.data["settings"] = {ns: len(r) for ns, r in rows.items()}
         self.data["settings"]["hidden"] = hidden
         self.files["settings.json"] = json.dumps(rows, indent=1, ensure_ascii=False, sort_keys=True)
@@ -182,7 +171,8 @@ class Probe:
         """Undoes what a test that was cut off left behind. The undo lines are on disk before each change."""
         a = self.applier()
         count = len(a.rollback)
-        self.data["leftovers"] = {"changes": count, "undo_failed": self.undo(a)}
+        found = {e["package"]: self.look(e["package"]) for e in a.rollback}  # shows which changes lasted, also over a restart
+        self.data["leftovers"] = {"changes": count, "found": found, "undo_failed": self.undo(a)}
         if count:
             self.say("       An earlier test was cut off. Its %d open changes are undone." % count)
 

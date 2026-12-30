@@ -21,7 +21,7 @@ import threading
 import time
 import traceback
 
-from . import adbtools, core, keyboards, link, official, onphone, owners, planner, present, tweaks
+from . import adbtools, core, keyboards, knowledge, link, official, onphone, owners, planner, present, tweaks
 
 SETUP_FILE = os.path.join(core.DATA_DIR, "setup.json")
 STATES = {"device": "", "unauthorized": "unauthorized", "authorizing": "unauthorized"}
@@ -598,6 +598,11 @@ class Engine:
         return bool(settings.get(key))
 
     # ---------------------------------------------------------------- state file, log, folders
+    def do_share(self, path="", own=True):
+        """Data of all devices, apps, refusals and answers in one ZIP file for an LLM or a developer (see knowledge.py)."""
+        path = path or os.path.join(self.ws.root, "Molt export.zip")
+        return dict(knowledge.export(self.ws, path, own), path=path)
+
     def do_export(self, path):
         """The approved state of this device, to set up another one in the same way."""
         if not self.did:

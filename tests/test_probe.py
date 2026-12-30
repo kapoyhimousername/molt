@@ -58,7 +58,7 @@ def test_a_cut_off_test_is_undone_by_the_next(tmp_path, monkeypatch):
         except KeyboardInterrupt:
             pass
     _path, data = probe.run(ws, say=lambda *_a: None, ask=ask, folder=str(tmp_path), restart=False)
-    assert data["leftovers"] == {"changes": 1, "undo_failed": []}
+    assert data["leftovers"]["changes"] == 1 and data["leftovers"]["undo_failed"] == [] and len(data["leftovers"]["found"]) == 1
     assert all(a["same_as_before"] for a in data["actions"])
 
 

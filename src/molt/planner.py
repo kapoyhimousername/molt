@@ -146,6 +146,9 @@ def expected_refusal(sdk, brand, action, pkg, system, helper=False):
         return "Android 17 refuses to uninstall system apps through pm"
     if action in ("disable", "suspend") and system and brand == "vivo" and sdk >= 37 and re.match(r"com\.(vivo|bbk|iqoo)\.", pkg):
         return "OriginOS 7 is reported to refuse this for its own apps"
+    if action == "disable" and system and brand == "oplus" and sdk >= 37 and re.match(r"com\.(heytap|nearme)\.", pkg):
+        # Device test on the OnePlus Pad Pro, ColorOS 17.0.0.101, 2026-12-30: com.heytap.browser answered "new state: default".
+        return "ColorOS 17 refused this for its browser"
     if action in ("mute", "bg_restrict", "restrict_overlay") and brand == "oplus" and sdk >= 36:
         return "ColorOS may refuse app-op changes while permission monitoring is on"
     return ""
@@ -160,7 +163,8 @@ def options(row, group, sdk, restrict_only=False, disable_only=False, helper=Fal
     """The actions that the user can choose for an app, mildest first. helper: the user allowed the way for Android 17."""
     if restrict_only:
         return ["mute", "bg_restrict"]
-    found = ["mute", "bg_restrict", "disable"]
+    # "suspend" is the one action that ColorOS 17 accepted for its browser while it refused limits and "disable".
+    found = ["mute", "bg_restrict", "suspend", "disable"]
     downloaded = row.get("downloaded_type") == "yes"
     if group != "E" and not disable_only and (downloaded or sdk < 37 or helper):
         found.append("uninstall")

@@ -32,7 +32,7 @@ import time
 import urllib.error
 import urllib.request
 
-from . import __version__, adbtools, keyboards, link, onphone, owners, planner, present
+from . import __version__, adbtools, keyboards, knowledge, link, onphone, owners, planner, present
 
 TOOL_VERSION = __version__
 PACKAGE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -55,6 +55,8 @@ ALLOWED_ACTIONS = ("uninstall", "disable", "suspend", "mute", "restrict_overlay"
 ALLOWED_SETTINGS = {("global", "wifi_scan_always_enabled"): "0", ("global", "ble_scan_always_enabled"): "0",
                     ("secure", "switch_quick_app_service"): "0"}
 REFUSAL_POLICIES = ("restrict", "disable", "suspend", "leave", "ask")
+# What adb says when a command did not reach any device.
+GONE = re.compile(r"device '.*' not found|no devices/emulators found|device offline")
 BUCKET_NAMES = {10: "active", 20: "working_set", 30: "frequent", 40: "rare", 45: "restricted"}
 
 if hasattr(sys.stdout, "reconfigure"):
@@ -350,6 +352,7 @@ class Adb(object):
         self.serial = None
         self.key = None
         self.fast = bool(settings.get("fast_mode"))
+        self.seen = False  # True after the first command that a device answered
         self.calls = 0
         self.log = log or LOG
 
@@ -383,7 +386,32 @@ class Adb(object):
         if args[:1] == ["devices"]:
             self.log.hide(*[n for n, _state in link.parse_devices(out) if not link.is_wireless(n)])
         self.log.answer(args, code, out, err)
+        # The device is gone, so this command never reached it and can be sent again. Do not remove this: ColorOS 17 on the OnePlus Pad Pro
+        # ends the USB connection some seconds after the first unlock that follows a restart, and builds a new one.
+        # "error: closed" is not in this list on purpose, because that command may have run already.
+        if code and self.seen and not TRANSPORT and not self.fast and args[0] in ("shell", "push", "install") and GONE.search(err) and self.wait_back():
+            return self.run(args, timeout, use_serial)
+        self.seen = self.seen or (code == 0 and args[0] == "shell")
         return code, out, err
+
+    def wait_back(self, timeout=150):
+        """Waits until the same device answers again, on the cable or over Wi-Fi. False when the time is over."""
+        say("  The device disconnected. Molt waits for it. Keep the cable connected and the screen unlocked, and choose File transfer if the device asks.")
+        EVENT("phase", name="reconnect")
+        seen, self.seen, end = self.seen, False, time.time() + timeout  # seen is off, so the check itself does not wait again
+        try:
+            while time.time() < end:
+                if self.back_online() if self.wireless else self.run(["get-state"], timeout=20)[1].strip() == "device":
+                    time.sleep(3)  # a new connection can end once more right away
+                    if self.run(["shell", "echo back"], timeout=20)[1].strip() == "back":
+                        say("  Connected again.")
+                        return True
+                time.sleep(2)
+        except ToolError:
+            pass
+        finally:
+            self.seen = seen
+        return False
 
     def open(self, command):
         """A shell command that keeps running, such as logcat. The caller reads stdout line by line and ends it with kill."""
@@ -1265,6 +1293,7 @@ def cmd_snapshot(ws, args):
     snap = os.path.join(run_dir, "snapshot")
     heading("Step S: Read-only snapshot of %s (%s, Android SDK %s, %s)" % (dev.label, dev.model, dev.sdk, dev.skin))
     say("Run folder: " + run_dir)
+    knowledge.collect(ws, adb, dev, did)
     write_text(os.path.join(snap, "device_props.txt"), "\n".join("%s=%s" % kv for kv in dev.props.items()) + "\n")
     policy = adb.shell("dumpsys device_policy")
     for note in check_not_managed(adb, settings, did, policy):
@@ -1344,7 +1373,7 @@ def cmd_snapshot(ws, args):
             w.writerow(r)
     snapshot_sha = sha256_file(os.path.join(snap, "packages_before_all.txt"))
     summary = {
-        "tool_version": TOOL_VERSION, "run_id": run_id, "device_id": did, "label": dev.label,
+        "tool_version": TOOL_VERSION, "stamp": knowledge.stamp(), "run_id": run_id, "device_id": did, "label": dev.label,
         "model": dev.model, "brand": dev.brand, "sdk": dev.sdk, "android": dev.props.get("ro.build.version.release"),
         "skin": dev.skin, "form": dev.form, "connection": "wifi" if adb.wireless else "usb", "build": dev.build, "build_identity": dev.build_identity, "security_patch": dev.props.get("ro.build.version.security_patch"),
         "network_profile": profile, "mode": mode, "users_count": len(user_ids), "user_ids": user_ids,
@@ -1374,7 +1403,7 @@ def cmd_snapshot(ws, args):
     write_json(os.path.join(run_dir, "run.json"), {"run_id": run_id, "device_id": did, "status": "snapshot",
                                                    "mode": mode, "network_profile": profile,
                                                    "snapshot_sha256": snapshot_sha, "created_at": now_iso(),
-                                                   "tool_version": TOOL_VERSION})
+                                                   "tool_version": TOOL_VERSION, "stamp": knowledge.stamp()})
     bundle = build_bundle(ws, did, run_dir, summary, drift)
     say("")
     say("Snapshot finished. Nothing on the device was changed.")
@@ -1829,6 +1858,16 @@ def set_clipboard_text(text):
     return False
 
 
+def cmd_share(ws, args):
+    """The export for a developer or an LLM: devices, apps, settings, refusals, answers, and what differs from the shipped data."""
+    path = os.path.abspath(args.out or "Molt export %s.zip" % today())
+    s = knowledge.export(ws, path, own=not args.without_own_apps)
+    say("Exported: %s" % path)
+    say("  %d device(s), %d apps that Molt does not know, %d answers of an LLM, %d new and %d changed library entries." % (s["devices"], s["new_apps"], s["answers"], s["library_new"], s["library_changed"]))
+    say("Give this file to an LLM with web search or to a developer. START_HERE.md inside explains the task.")
+    return 0
+
+
 def cmd_unknown(ws, args):
     """List the unknown apps, write a research prompt for them, or read the answer to it."""
     run_dir = find_run(ws, args.run, status=("snapshot", "planned"))
@@ -1843,7 +1882,10 @@ def cmd_unknown(ws, args):
         if wrong:
             raise ToolError("The answer was not added: " + " | ".join(wrong[:5]))
         if entries or notes:
-            write_json(dest, merged)
+            write_json(dest, dict(merged, stamp=knowledge.stamp()))
+        # The question and the whole answer stay on the PC for the export, also when nothing could be used.
+        knowledge.keep_answer(ws, run.get("device_id", ""), planner.research_prompt(found, summary) or "", text,
+                              {"offered": [e["match"] for e in entries], "described": [n["package"] for n in notes if not n["keep"]], "locked": [n["package"] for n in notes if n["keep"]], "skipped": problems})
         heading("Answer read")
         say("  %-34s %d" % ("Now offered, never selected", len(entries)))
         say("  %-34s %d" % ("Described, still your own choice", sum(1 for n in notes if not n["keep"])))
@@ -2326,8 +2368,10 @@ class Applier(object):
         return rec
 
     def _restrict_then_maybe_suspend(self, it, rec):
+        """After a refused "turn off": limit the app, and suspend it when the ROM refuses limits too.
+        ColorOS 17 on the OnePlus Pad Pro refuses to turn off its browser and refuses limits, and it accepts to suspend (device test, 2026-12-30)."""
         st = self._fallback(self.act_bg_restrict, it, rec)
-        if self.policy == "suspend" and st in ("failed", "fallback_partial"):
+        if st == "failed" or (self.policy == "suspend" and st == "fallback_partial"):
             st2 = self.act_suspend(it, rec)
             if st2 == "done":
                 return "fallback_done"
@@ -3277,7 +3321,7 @@ def cmd_reconcile(ws, args):
     write_json(os.path.join(run_dir, "plan.json"), plan)
     write_json(os.path.join(run_dir, "run.json"), {"run_id": run_id, "device_id": did, "status": "planned", "mode": "reconcile",
                                                    "network_profile": plan["network_profile"], "snapshot_sha256": summary["snapshot_sha256"],
-                                                   "created_at": now_iso(), "tool_version": TOOL_VERSION})
+                                                   "created_at": now_iso(), "tool_version": TOOL_VERSION, "stamp": knowledge.stamp()})
     ap = Applier(ws, settings, adb, dev, did, run_dir, plan, dry_run=False)
     srs = ap.execute()
     results = {"run_id": run_id, "applied_at": now_iso(), "device_id": did, "items": ap.results, "settings": srs,
@@ -3704,6 +3748,9 @@ def build_parser():
     p.add_argument("code")
     p = sub.add_parser("connect", help="Wi-Fi: connect to a paired device; without an address, search this network")
     p.add_argument("address", nargs="?")
+    p = sub.add_parser("share", help="pack what Molt learned about your devices into one ZIP file for an LLM or a developer")
+    p.add_argument("--out", help="the ZIP file. The default is in the current folder")
+    p.add_argument("--without-own-apps", action="store_true", help="leave out the apps that you installed")
     p = sub.add_parser("keyboard", help="show the keyboards, and test a replacement before the preinstalled one is turned off")
     p.add_argument("--use", metavar="PACKAGE", help="choose this keyboard")
     p.add_argument("--test", action="store_true", help="restart once and check that the keyboard in use works on the lock screen")
@@ -3781,7 +3828,7 @@ def build_parser():
 
 
 HANDLERS = {"init": cmd_init, "doctor": cmd_doctor, "upstream": lambda w, a: sync_upstream(w, (w.ensure() or w.settings()), a.offline),
-            "snapshot": cmd_snapshot, "plan": cmd_plan, "catalog": cmd_catalog, "unknown": cmd_unknown, "save-plan": cmd_save_plan, "apply": cmd_apply, "finish": cmd_finish,
+            "snapshot": cmd_snapshot, "plan": cmd_plan, "catalog": cmd_catalog, "unknown": cmd_unknown, "share": cmd_share, "save-plan": cmd_save_plan, "apply": cmd_apply, "finish": cmd_finish,
             "reconcile": cmd_reconcile, "inspect": cmd_inspect, "set-keep": cmd_set_keep, "restore": cmd_restore,
             "status": cmd_status, "owners": cmd_owners, "adb-setup": cmd_adb_setup, "selftest": cmd_selftest, "pair": cmd_pair, "connect": cmd_connect, "keyboard": cmd_keyboard, "logcat": cmd_logcat, "shizuku-start": cmd_shizuku_start}
 

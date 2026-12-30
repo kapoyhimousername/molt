@@ -11,7 +11,7 @@ Item {
     readonly property bool going: Store.run === "going"
     readonly property string what: Store.page
     readonly property real share: Store.total ? (Store.at + (Store.phase === "check" ? 0.5 : 0)) / (Store.total + 1) : 0
-    readonly property string step: Store.phase === "restart" ? "Restarting the " + Store.kind : Store.phase === "unlock" ? "Unlock the " + Store.kind + " now" : Store.phase === "check" || Store.phase === "measure" ? "Checking the result" : Store.at >= Store.total ? "Preparing the restart" : "Change " + Math.min(Store.at + 1, Store.total) + " of " + Store.total
+    readonly property string step: Store.phase === "restart" ? "Restarting the " + Store.kind : Store.phase === "reconnect" ? "Waiting for the " + Store.kind + ". Unlock it" : Store.phase === "unlock" ? "Unlock the " + Store.kind + " now" : Store.phase === "check" || Store.phase === "measure" ? "Checking the result" : Store.at >= Store.total ? "Preparing the restart" : "Change " + Math.min(Store.at + 1, Store.total) + " of " + Store.total
     Rectangle { visible: !s.wide; anchors.fill: parent; color: Theme.bg; Rectangle { width: parent.width; height: 1; color: Theme.line } }
 
     // ---- wide: the screen and the button below it
