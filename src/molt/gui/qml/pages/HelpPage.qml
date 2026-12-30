@@ -17,7 +17,7 @@ Scroll {
         if (Store.live && Store.device) Store.call("phone_app", {}, d => phone = d, e => {})
     }
     function show(id) { var o = {}; o[id] = true; opened = o; Store.helpPart = 0; later.id = id; later.restart() }
-    Timer { id: later; property string id; interval: Motion.on ? 380 : 30; onTriggered: { for (var i = 0; i < rows.count; i++) { var r = rows.itemAt(i); if (r && r.modelData.id === id) { var y = r.mapToItem(g.contentItem, 0, 0).y; glide.to = Math.max(0, Math.min(y - Theme.px(12), g.contentHeight - g.height)); glide.restart() } } } }
+    Timer { id: later; property string id; interval: Motion.on ? 380 : 30; onTriggered: { if (Store.helpPart !== 0) return; for (var i = 0; i < rows.count; i++) { var r = rows.itemAt(i); if (r && r.modelData.id === id) { var y = r.mapToItem(g.contentItem, 0, 0).y; glide.to = Math.max(0, Math.min(y - Theme.px(12), g.contentHeight - g.height)); glide.restart() } } } }
     NumberAnimation { id: glide; target: g; property: "contentY"; duration: Motion.on ? 360 : 0; easing.type: Easing.OutCubic }
     Connections { target: Store; function onHelpPartChanged() { g.contentY = 0 } function onHelpAtChanged() { if (Store.helpAt !== "") { g.query = ""; field.text = ""; g.show(Store.helpAt); Store.helpAt = "" } } function onPageChanged() { if (Store.page === "help") g.look() } }
     Component.onCompleted: { look(); if (Store.helpAt !== "") { show(Store.helpAt); Store.helpAt = "" } }

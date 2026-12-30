@@ -20,6 +20,7 @@ Press {
     idle: kind === "quiet" ? 0 : kind === "main" ? 0.55 : 0.32
     opacity: enabled || busy ? 1 : 0.45
     Behavior on opacity { NumberAnimation { duration: Motion.quick } }
+    Rectangle { visible: b.kind === "plain"; anchors.fill: parent; radius: b.radius; color: "transparent"; border.width: 1; border.color: Theme.mix(Theme.tx3, Theme.line, 0.3); opacity: 1 - Theme.k }      // white on white has no edge without the light
     Row {
         id: row
         anchors.centerIn: parent

@@ -3,6 +3,8 @@ package com.vinceretutal.molt.ui
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -133,7 +135,10 @@ private fun AppList(pick: (String) -> Unit) {
     var q by remember { mutableStateOf("") }
     val all by produceState(emptyList<Pair<String, String>>()) { value = withContext(Dispatchers.IO) { val pm = context.packageManager; pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0).map { it.activityInfo.packageName to it.loadLabel(pm).toString() }.distinctBy { it.first }.sortedBy { it.second.lowercase() } } }
     val hits = all.filter { q.isBlank() || q.lowercase() in it.second.lowercase() }
-    Column(Modifier.padding(horizontal = 14.dp).padding(bottom = 12.dp), Arrangement.spacedBy(4.dp)) {
+    // The keyboard takes half of the screen, so the page moves until the hits are above it.
+    val seen = remember { BringIntoViewRequester() }
+    LaunchedEffect(q, hits.size) { if (q.isNotBlank()) { kotlinx.coroutines.delay(300); seen.bringIntoView() } }
+    Column(Modifier.bringIntoViewRequester(seen).padding(horizontal = 14.dp).padding(bottom = 12.dp), Arrangement.spacedBy(4.dp)) {
         Field(q, "Name of the app", Modifier.fillMaxWidth(), "find") { q = it }
         hits.take(if (q.isBlank()) 6 else 10).forEach { (pkg, label) -> Row(Modifier.fillMaxWidth().glass(12.dp, spot = .12f).press(label) { pick(pkg) }.padding(6.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { AppIcon(pkg, 34.dp); T(label, 14.5f, 500, lines = 1) } }
         if (hits.size > 6 && q.isBlank()) T("Type a name to see the other ${hits.size - 6}.", 13f, tone = look.tx2)

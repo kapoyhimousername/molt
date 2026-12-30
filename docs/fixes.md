@@ -26,6 +26,7 @@ Each row is a fault that happened. Read the row before you change the code it na
 | The first rows of the list were behind the header | The header gets its height after the first layout | The estimate and `scrollToItem(0)` in `AppsPage` | pictures |
 | A control under the floating bar got no tap | The page scrolls under the bar | `LocalBelow` keeps free space after the last element | pictures, emulator |
 | The keyboard covered the list | Missing inset | `imePadding` in `Window.kt` | emulator |
+| A plain button had no edge in the light theme with animations off | White on white. The edge came only from the light effect | A thin border in `Btn`, `Kit.kt` and `Btn.qml` | pictures |
 
 ## Window
 

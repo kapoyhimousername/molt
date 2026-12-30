@@ -108,7 +108,8 @@ fun Btn(text: String, modifier: Modifier = Modifier, main: Boolean = false, tiny
     val h = if (tiny) 38.dp else 52.dp
     val back = fill ?: if (main) look.act else if (quiet) Color.Transparent else look.up
     Row(modifier.heightIn(min = h).glass(h / 2, if (main) Color(0xFF9DBBFF).copy(alpha = .6f) else Color.Transparent, if (quiet) 0f else if (main) .55f else .32f, enabled = enabled && !busy)
-        .clip(RoundedCornerShape(h / 2)).background(back).graphicsAlpha(if (enabled || busy) 1f else .45f).press(enabled = enabled && !busy, onClick = onClick).padding(horizontal = if (tiny) 16.dp else 24.dp, vertical = 6.dp),
+        .clip(RoundedCornerShape(h / 2)).background(back).then(if (!main && !quiet && !look.dark) Modifier.border(1.dp, mix(look.tx3, look.line, .3f), RoundedCornerShape(h / 2)) else Modifier)      // white on white has no edge without the light
+        .graphicsAlpha(if (enabled || busy) 1f else .45f).press(enabled = enabled && !busy, onClick = onClick).padding(horizontal = if (tiny) 16.dp else 24.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(9.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
         val c = if (main) Color.White else tone
         if (busy) Spin(18.dp, c)
