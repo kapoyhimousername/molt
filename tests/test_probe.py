@@ -112,3 +112,21 @@ def test_no_app_with_data_is_uninstalled(tmp_path, monkeypatch):
             s["packages"].pop(p, None)
     _env, data, _files = go(tmp_path, monkeypatch, change=only_the_browser, restart=False)
     assert [a["action"] for a in data["actions"]] == [x for x in probe.STEPS if x != "uninstall"]
+
+
+def test_the_end_undoes_what_a_disconnection_left(tmp_path, monkeypatch):
+    """Without the restart no later step undoes anything, so the end of the test does."""
+    real, calls = probe.Probe.undo, []
+
+    def undo(self, a):
+        calls.append(1)
+        if len(calls) == 2:  # the first one belongs to the leftovers of an earlier test
+            raise core.ToolError("The device disconnected.")
+        return real(self, a)
+    monkeypatch.setattr(probe.Probe, "undo", undo)
+    monkeypatch.setattr(probe.Probe, "refusals", lambda self: None)
+    env, data, _files = go(tmp_path, monkeypatch, restart=False)
+    assert [s["name"] for s in data["steps"] if not s["ok"]] == ["Silence, limit, suspend, turn off, uninstall"]
+    assert data["last_undo"] == {"changes": 1, "undo_failed": []}
+    app = env.dev()["packages"][next(p for p in probe.HARMLESS if p in env.dev()["packages"])]
+    assert app.get("ops", {}).get("POST_NOTIFICATION", "allow") != "ignore"

@@ -271,6 +271,15 @@ class Probe:
 
     # ---------------------------------------------------------------- the file
     def finish(self):
+        """The last undo. A disconnection can end a step between a change and its undo, and without a restart nothing else would undo it."""
+        if not self.data.get("managed", True):
+            try:
+                a = self.applier()
+                if a.rollback:
+                    self.data["last_undo"] = {"changes": len(a.rollback), "undo_failed": self.undo(a)}
+                    self.say("       %d open changes undone" % self.data["last_undo"]["changes"] if not a.rollback else "       %d changes are still open. Run the test again with the device connected." % len(a.rollback))
+            except (core.ToolError, OSError) as e:
+                self.data["last_undo"] = {"error": core.LOG.mask(str(e))[:300]}
         try:
             onphone.clean(self.adb)
         except core.ToolError:
