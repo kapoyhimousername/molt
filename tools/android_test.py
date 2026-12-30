@@ -163,7 +163,13 @@ def extras(sdk):
     time.sleep(6)
     step("the field with the frame rate is on the screen", "Molt frame rate" in sh("dumpsys window windows"))
     tap("^Add an app$", scroll=True)
-    step("an app gets its own refresh rate", tap("(?i)^Settings$", 10, scroll=True) and until("^60$", 10))
+    tap("^Name of the app$", 10)
+    sh("input text Settings")
+    time.sleep(3)
+    hits = [n for n in nodes() if n[0] == "Settings"]  # the first one is the field itself
+    if hits:
+        sh("input tap %d %d" % hits[-1][1:3])
+    step("an app gets its own refresh rate", until("^Remove Settings$", 10))
     time.sleep(2)
     sh("am start -a android.settings.SETTINGS")
     time.sleep(5)

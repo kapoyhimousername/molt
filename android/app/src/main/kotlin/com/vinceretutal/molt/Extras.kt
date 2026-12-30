@@ -26,6 +26,7 @@ import android.provider.Settings
 import android.service.quicksettings.TileService
 import android.util.Log
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.WindowManager
 import android.widget.TextView
 import androidx.compose.runtime.getValue
@@ -338,12 +339,23 @@ class ExtrasService : Service() {
     private fun show() {
         if (pill != null || !Settings.canDrawOverlays(this)) return
         val dp = resources.displayMetrics.density
+        val place = getSharedPreferences("field", MODE_PRIVATE)
         val v = TextView(this).apply {
             setTextColor(0xFFFFFFFF.toInt()); textSize = 12f; setPadding((10 * dp).toInt(), (4 * dp).toInt(), (10 * dp).toInt(), (4 * dp).toInt()); fontFeatureSettings = "tnum"
             background = GradientDrawable().apply { cornerRadius = 14 * dp; setColor(0xB3101214.toInt()); setStroke((1 * dp).toInt(), 0x40FFFFFF) }
         }
         val p = WindowManager.LayoutParams(-2, -2, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT).apply { gravity = Gravity.TOP or Gravity.START; x = (12 * dp).toInt(); y = (40 * dp).toInt(); title = "Molt frame rate" }
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT).apply { gravity = Gravity.TOP or Gravity.START; x = place.getInt("x", (12 * dp).toInt()); y = place.getInt("y", (40 * dp).toInt()); title = "Molt frame rate" }
+        var dx = 0f; var dy = 0f
+        @Suppress("ClickableViewAccessibility")
+        v.setOnTouchListener { _, e ->  // the field can be dragged to another place
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> { dx = p.x - e.rawX; dy = p.y - e.rawY }
+                MotionEvent.ACTION_MOVE -> { p.x = (e.rawX + dx).toInt(); p.y = (e.rawY + dy).toInt(); getSystemService(WindowManager::class.java).updateViewLayout(v, p) }
+                MotionEvent.ACTION_UP -> place.edit().putInt("x", p.x).putInt("y", p.y).apply()
+            }
+            true
+        }
         runCatching { getSystemService(WindowManager::class.java).addView(v, p); pill = v; draw() }.onFailure { Log.w("Molt", "overlay", it) }
     }
     private fun draw() { pill?.text = listOfNotNull(fps?.let { "$it fps" }, heat?.let { "%.0f °C".format(it) }).joinToString("   ").ifEmpty { "Measuring" } }

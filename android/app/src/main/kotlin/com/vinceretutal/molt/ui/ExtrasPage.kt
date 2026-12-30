@@ -70,7 +70,7 @@ fun ExtrasPage(s: Store) {
         Column { Head("On the screen"); Panel {
             Choice("Circle to Search", "Hold two fingers on the screen. A tile for the quick settings opens it too. The Google app becomes the assistant.", x.circle) { x.useCircle(!x.circle) }
             Line(16.dp)
-            Choice("Frame rate and temperature", if (android.os.Build.VERSION.SDK_INT >= 33) "Shows both in a small field over every app." else "Shows the temperature over every app. The frame rate needs Android 13.", x.counter) { x.useCounter(!x.counter) }
+            Choice("Frame rate and temperature", if (android.os.Build.VERSION.SDK_INT >= 33) "Shows both in a small field over every app. Drag it to another place." else "Shows the temperature over every app. The frame rate needs Android 13.", x.counter) { x.useCounter(!x.counter) }
         } }
         Column { Head("Refresh rate per app"); Panel {
             x.rates.forEach { (pkg, hertz) -> Column(Modifier.padding(14.dp, 11.dp), Arrangement.spacedBy(9.dp)) {
