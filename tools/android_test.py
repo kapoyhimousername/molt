@@ -59,12 +59,15 @@ def tap(pattern, seconds=30, scroll=False):
     end = time.time() + seconds
     while time.time() < end:
         at = find(pattern)
+        if at and scroll:  # the page may still move
+            time.sleep(1)
+            at = find(pattern)
         if at:
             sh("input tap %d %d" % at)
             time.sleep(1.2)
             return True
         if scroll:
-            sh("input swipe 360 1150 360 550 250")
+            sh("input swipe 360 1150 360 650 900")
         time.sleep(0.6)
     return False
 
@@ -153,6 +156,35 @@ def switch(name):
     return False
 
 
+def three_fingers_down():
+    """Writes the events of three fingers into the touch screen, as the hardware would."""
+    for part in sh("getevent -p").split("add device")[1:]:
+        x, y = (re.search(r"%s\s*: value -?\d+, min -?\d+, max (\d+)" % c, part) for c in ("0035", "0036"))
+        if x and y and "INPUT_PROP_DIRECT" in part:
+            break
+    path, mx, my = re.search(r"/dev/input/event\d+", part).group(0), int(x.group(1)), int(y.group(1))
+    out = []
+
+    def send(*event):
+        out.append("sendevent %s %d %d %d" % ((path,) + event))
+    for frame in range(5):
+        for f in range(3):
+            send(3, 0x2F, f)
+            if frame == 0:
+                send(3, 0x39, 100 + f)
+            send(3, 0x35, mx * (3 + 2 * f) // 10)
+            send(3, 0x36, my * (3 + frame) // 10)
+        if frame == 0:
+            send(1, 330, 1)
+        send(0, 0, 0)
+    for f in range(3):
+        send(3, 0x2F, f)
+        send(3, 0x39, -1)
+    send(1, 330, 0)
+    send(0, 0, 0)
+    print("touch:", path, mx, my, sh("; ".join(out)).strip()[:200])
+
+
 def extras(sdk):
     helper = "ps -A -o NAME,ARGS | grep '^molt-helper'"
     rate = "settings get system peak_refresh_rate"
@@ -180,11 +212,22 @@ def extras(sdk):
     step("the old rate comes back after the app", sh(rate).strip() == old)
     sh("am start -n %s/.MainActivity" % APP)
     time.sleep(2)
+    tap("^Three fingers down$", 20, scroll=True)
+    time.sleep(3)
+    before = sh("ls /sdcard/Pictures/Screenshots 2>/dev/null").split()
+    three_fingers_down()
+    time.sleep(5)
+    step("three fingers down take a screenshot", len(sh("ls /sdcard/Pictures/Screenshots").split()) > len(before) + 0 and "No such" not in sh("ls /sdcard/Pictures/Screenshots"))
+    for _ in range(4):
+        sh("input swipe 360 500 360 1200 200")
     tap("^Remove Settings$", 10, scroll=True)
     for _ in range(3):
         sh("input swipe 360 500 360 1200 200")
     switch("Frame rate and temperature")
-    time.sleep(3)
+    for _ in range(3):
+        sh("input swipe 360 1150 360 700 250")
+    switch("Three fingers down")  # the switch of the rule
+    time.sleep(4)
     step("the helper ends with the last extra", "molt-helper" not in sh(helper))
     sh("input keyevent 4")
     time.sleep(1)

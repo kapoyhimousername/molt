@@ -63,6 +63,7 @@ fun Store.picture(): JSONObject? {
     return colors.getOrNull(d.optInt("color").coerceAtMost(colors.size - 1))
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun Window(s: Store, pair: () -> Unit) {
     val light = s.picture()?.text("light")?.ifEmpty { null } ?: "#6D8BD0"
@@ -96,8 +97,8 @@ fun Window(s: Store, pair: () -> Unit) {
                         }
                     }
                 }
-                if (wide) Row(Modifier.fillMaxSize().systemBarsPadding()) { Rail(s); pages(Modifier.weight(1f).fillMaxHeight()) }
-                else Column(Modifier.fillMaxSize().statusBarsPadding()) { pages(Modifier.weight(1f).fillMaxWidth()); Bar(s) }
+                if (wide) Row(Modifier.fillMaxSize().systemBarsPadding().imePadding()) { Rail(s); pages(Modifier.weight(1f).fillMaxHeight()) }
+                else Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) { pages(Modifier.weight(1f).fillMaxWidth()); if (!WindowInsets.isImeVisible) Bar(s) }
             }
             if (veil > .01f) Box(Modifier.fillMaxSize().background((if (look.dark) Color(0x73101214) else Color(0x59E9ECEF)).copy(alpha = .4f * veil)).press("Close", enabled = s.sheet.isNotEmpty()) { s.sheet = "" })
             Sheets(s)
