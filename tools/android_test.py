@@ -1,6 +1,6 @@
 """Tries the Android app on an emulator the way a user does: pairing with the notification, a run with a restart, and undo.
 
-    python tools/android_test.py APK FOLDER_FOR_PICTURES
+    python tools/android_test.py APK FOLDER_FOR_PICTURES [SIGNED_RELEASE_APK]
 """
 import json
 import re
@@ -245,6 +245,12 @@ def main():
     step("the tweaks are read", until("^Display$", 90))
     extras(sdk)
     step("no crash", APP not in "".join(x for x in adb("logcat", "-d", "-b", "crash").split("\n\n")), stop=False)
+    if len(sys.argv) > 3:  # the small release build, which has other names inside
+        adb("uninstall", APP)
+        said = adb("install", sys.argv[3], timeout=300)
+        step("the signed release build can be installed", "Success" in said)
+        sh("am start -n %s/.MainActivity" % APP)
+        step("the release build starts", until("^Set up Molt$", 120))
     return finish()
 
 

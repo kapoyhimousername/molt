@@ -1,5 +1,3 @@
-import java.util.Properties
-
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -20,11 +18,8 @@ android {
         versionName = moltVersion
         ndk { abiFilters += (findProperty("molt.abis") as String? ?: "arm64-v8a").split(",") }
     }
-    // The release key stays on the PC of the owner: a file outside the repository, named in ~/.gradle/gradle.properties.
-    val key = findProperty("molt.keystore") as String?
-    if (key != null) signingConfigs.create("release") { storeFile = file(key); storePassword = findProperty("molt.keystore.password") as String; keyAlias = "molt"; keyPassword = storePassword }
     buildTypes {
-        release { isMinifyEnabled = true; isShrinkResources = true; proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard.pro"); signingConfig = signingConfigs.findByName("release") }
+        release { isMinifyEnabled = true; isShrinkResources = true; proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard.pro") }  // signed on the PC of the owner, see docs/releasing.md
     }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }

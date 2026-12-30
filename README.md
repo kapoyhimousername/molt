@@ -6,7 +6,7 @@ Molt removes, disables or limits unwanted apps on Android phones and tablets ove
 
 It works without an LLM and without a cloud service. A built-in catalog and public ratings give the suggestions, and you choose.
 
-Status: **2.0.0.dev0, command line only.** The core passes its tests on Windows, Ubuntu and Fedora with simulated devices. It has not changed a real device yet. The Windows app, the installer and the Android app are planned in [docs/tracker.md](docs/tracker.md).
+Status: **2.0.0.dev0.** The Windows app, the installer, the Fedora package and the Android app exist and pass their tests with simulated devices and Android emulators. The next step is the [device test](docs/device-test.md) on the real devices. [docs/tracker.md](docs/tracker.md) lists what is open.
 
 ## Supported devices
 
@@ -26,9 +26,11 @@ Test devices of the project: vivo X300 Ultra (V2547A, OriginOS 7) and OnePlus Pa
 - It names what the ROM is expected to refuse before anything changes.
 - Its rules and notes cover Chinese ROMs, including the menu labels in Chinese.
 
-## Quick start on Windows
+## Quick start
 
-Python 3.9 or newer is needed until the installer exists.
+[docs/guide.md](docs/guide.md) explains the installation and every page of the Windows app and the Android app.
+
+The command line needs Python 3.9 or newer in a repository copy:
 
 ```powershell
 py -3 molt-cli.py adb-setup             # finds Google's newest stable ADB
@@ -41,7 +43,7 @@ py -3 molt-cli.py apply --execute       # changes the device
 py -3 molt-cli.py finish                # one restart, checks and report
 ```
 
-[docs/using-molt.md](docs/using-molt.md) describes the whole run, from Developer options on to Developer options off.
+[docs/command-line.md](docs/command-line.md) describes all commands.
 
 ## Documents
 
@@ -50,10 +52,13 @@ py -3 molt-cli.py finish                # one restart, checks and report
 | [AGENTS.md](AGENTS.md) | Rules and entry point for every contributor, human or LLM |
 | [docs/tracker.md](docs/tracker.md) | Requirements, tasks, open questions and their state |
 | [docs/decisions.md](docs/decisions.md) | Decisions with their reasons |
-| [docs/architecture.md](docs/architecture.md) | Modules, data flow, files and the way to the GUI, Linux and Android |
-| [docs/using-molt.md](docs/using-molt.md) | How to run Molt today |
+| [docs/architecture.md](docs/architecture.md) | Modules, data flow, files, Linux and Android |
+| [docs/guide.md](docs/guide.md) | The Windows app and the Android app |
+| [docs/command-line.md](docs/command-line.md) | The same steps as commands |
+| [docs/device-test.md](docs/device-test.md) | The test program for real devices |
+| [docs/releasing.md](docs/releasing.md) | Build, sign and publish |
 | [docs/managed-device.md](docs/managed-device.md) | "An app is registered as the owner of this device" |
-| [docs/gui-plan.md](docs/gui-plan.md) | Screens, setup wizard and look of the app |
+| [docs/window.md](docs/window.md) | Pages, look and behavior of the apps |
 | [docs/features.md](docs/features.md) | Features to build, with their sources |
 | [docs/improving-the-catalog.md](docs/improving-the-catalog.md) | Optional research for new packages and devices |
 | [docs/icons.md](docs/icons.md) | The four logos, icon sizes and contrast |

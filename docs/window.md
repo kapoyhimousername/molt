@@ -1,12 +1,15 @@
-# GUI plan
+# The window
 
-The window is not built. The owner reviewed the first mockup on 2026-12-30 and asked for changes. The second one waits for his approval.
+Rules for the look and the behavior of the Windows app and the Android app. The mockup in `design/mockup` was approved on 2026-12-30. Where the window differs, the window counts.
 
-## Mockup
+| Part | Place |
+| --- | --- |
+| Pages and parts of the Windows app | `src/molt/gui/qml`, with the light effects in `qml/shaders` |
+| State and texts | `qml/parts/Store.qml` |
+| Colors and sizes | `qml/parts/Theme.qml`, springs in `Motion.qml` |
+| The same for Android | `android/app/src/main/kotlin/com/vinceretutal/molt/ui`: `Look.kt`, `Glass.kt`, `Kit.kt`, `Window.kt`, `Pages.kt`, `ExtrasPage.kt` |
 
-`design/mockup/Main.dc.html` is the clickable mockup, second version of 2026-12-30. `build.py` joins it from `style.css`, `markup.html` and `logic.js`. `preview.py` renders one screen as a picture. It is a Design artifact on the owner's Claude account with the title "Molt app mockup". Its data is an example. The pictures are uploads of that artifact and are not in the repository, see [device-pictures.md](device-pictures.md).
-
-The mockup replaces the older text below where they differ.
+`python -m molt.gui.app --demo` opens the window with a simulated tablet. `--layout-check` measures every page in 353 combinations of size, scaling, theme and text size, and `--ui-test` clicks through a whole run.
 
 ## Principles
 
@@ -19,31 +22,16 @@ The mockup replaces the older text below where they differ.
 
 | Screen | Content |
 | --- | --- |
-| Start | Connected device, ROM, state after the last update, next useful action |
-| Setup | Wizard, below. Opens by itself until everything is green |
-| Apps | Search, filters (brand, risk, state), a table with icons, plain text and risk. Levels Minimal and Recommended |
-| Plan | What will change, what the ROM is expected to refuse, what comes instead |
-| Run | Live list with one line per item, restart, unlock request, checks |
-| Report | Measured values before and after, refused items with the manual way |
-| Repair | Drift after an update: undone, new and removed apps |
-| Tweaks | Settings with probe, journal and undo |
-| Undo | Runs, single apps and settings |
-| Devices | Several devices with their own states and names |
-| Help | The reference documents inside the app |
-
-## Setup wizard
-
-| Step | Automatic check | What the user does |
-| --- | --- | --- |
-| 1. ADB | Version, checksum, newest stable release | Accepts Google's license, then one button downloads and tests it |
-| 2. Cable or Wi-Fi | Device visible in `adb devices` or `adb mdns services` | Data cable and File transfer, or the same Wi-Fi network |
-| 3. Developer options | Visible only after authorization | Steps with the Chinese and English labels for the brand |
-| 4. Authorization | State `unauthorized` or `device`, or the result of `adb pair` | Unlocks and taps Allow. On Wi-Fi: types the address and the pairing code |
-| 5. ColorOS switch | A probe with one harmless app-op that is set back | Turns 禁止权限监控 or 禁用系统优化 on |
-| 6. Owner check | `owners` | See `managed-device.md` |
-| 7. Package list | Age of the UAD-ng copy | One button |
-
-After every run, a card asks the user to turn Developer options off. It stays until the user closes it. Features that need Developer options permanently show this before they are turned on.
+| Loading | Program files, ADB and device. The window behind it is blurred |
+| Device | Picture, state, last run, next useful action |
+| Setup | Exact steps per brand from `data/setup.json`. The other pages open after the last step |
+| Apps | Search, levels, a row per app with its real icon. Details with all actions |
+| Review | Every change, what the ROM is expected to refuse, progress and result |
+| Repair | What an update brought back, and new apps |
+| Undo | Runs and single apps |
+| Tweaks | Settings of the device, sets of tweaks, apps by other developers |
+| Extras (Android) | What needs a program that runs all the time |
+| Log | Every adb command, and the log of the device |
 
 ## Look
 

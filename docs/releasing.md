@@ -33,6 +33,17 @@ A good result ends with three lines that start with `OK`, the path of the signed
 | `Inno Setup 6 is not installed` | [signing.md](signing.md), step 2 |
 | `Could not sign ... with a timestamp` | Check the internet connection and run the command again |
 
+### Sign the Android app
+
+1. On the page of the commit, open the run **Android app** and download `molt-android` under **Artifacts**. Unpack it in Downloads.
+2. In the same PowerShell window, paste:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\signing\Sign-Apk.ps1 -Apk "$HOME\Downloads\molt-android\release\app-release-unsigned.apk" -Out "$HOME\Documents\molt\installer\output\signed\Molt-android.apk"
+```
+
+A good result starts with `OK   Molt-android.apk is signed by Vince Retutal`. The script needs no Android tools. Android accepts an update only from the same certificate, so the backup of the `.pfx` file matters: without it, users have to remove the app before they can install the next version.
+
 ## Step 3: try the installer
 
 1. Double-click `Documents\molt\installer\output\signed\Molt-...-setup.exe`.
@@ -44,7 +55,7 @@ A good result ends with three lines that start with `OK`, the path of the signed
 
 1. On the repository page, choose **Releases**, then **Draft a new release**.
 2. Type the version with a `v` as the new tag, for example `v2.0.0`.
-3. Add the installer, the ZIP of the repository from step 1, and the line with the SHA-256.
+3. Add the installer, `Molt-android.apk`, the ZIP of the repository from step 1, and the line with the SHA-256.
 4. Press **Publish release**.
 
 The GPL asks for the source code of each version that someone receives. The ZIP of the same commit fulfills that, also while the repository is private.

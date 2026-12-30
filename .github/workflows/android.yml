@@ -4,7 +4,7 @@ name: Android app
 on:
   push:
     branches: [main, dev]
-    paths: ["android/**", "src/molt/**", "!src/molt/gui/**", "tools/android_test.py", ".github/workflows/android.yml"]
+    paths: ["android/**", "src/molt/**", "!src/molt/gui/**", "tools/android_test.py", "tools/signing/Sign-Apk.ps1", ".github/workflows/android.yml"]
   workflow_dispatch:
 
 permissions:
@@ -30,6 +30,14 @@ jobs:
       - name: Build the app
         working-directory: android
         run: gradle -q testDebugUnitTest assembleDebug assembleRelease -Pmolt.abis=arm64-v8a,x86_64
+      - name: Sign with the script of the release, and let Google's own tool check it
+        run: |
+          openssl req -x509 -newkey rsa:3072 -nodes -keyout /tmp/k.pem -out /tmp/c.pem -days 30 -subj "/CN=Build server test" 2>/dev/null
+          openssl pkcs12 -export -inkey /tmp/k.pem -in /tmp/c.pem -out /tmp/test.pfx -passout pass:test
+          pwsh -NoProfile tools/signing/Sign-Apk.ps1 -Apk android/app/build/outputs/apk/release/app-release-unsigned.apk -Out /tmp/signed.apk -Pfx /tmp/test.pfx -PfxPassword test
+          signer=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$signer" verify --verbose --min-sdk-version 30 /tmp/signed.apk | grep -E "^Verifie[sd]"
+          mkdir -p android/app/build/outputs/apk/signed-by-the-build-server && cp /tmp/signed.apk android/app/build/outputs/apk/signed-by-the-build-server/Molt-test.apk
       - name: Sizes
         run: find android/app/build/outputs -name "*.apk" -exec ls -la {} +
       - uses: actions/upload-artifact@v4
@@ -69,7 +77,7 @@ jobs:
           disk-size: 6000M
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: python3 tools/android_test.py apk/debug/app-debug.apk pictures
+          script: python3 tools/android_test.py apk/debug/app-debug.apk pictures apk/signed-by-the-build-server/Molt-test.apk
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "pictures-${{ matrix.api }}", path: pictures/, retention-days: 7 }

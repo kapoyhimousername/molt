@@ -9,45 +9,45 @@ Last update: 2026-12-30.
 | Id | Requirement | State |
 | --- | --- | --- |
 | Q1 | Own repository, documented so that any LLM or person can continue | done, 2026-12-30 |
-| Q2 | Everything can be done in a GUI. Background processes stay hidden | open, phase 4 |
-| Q3 | Windows 11 first. Linux, especially Fedora, is prepared | CI runs the core on Fedora. GUI open |
+| Q2 | Everything can be done in a GUI. Background processes stay hidden | done, 2026-12-30. `guide.md` describes it |
+| Q3 | Windows 11 first. Linux, especially Fedora, is prepared | Windows app, installer and Fedora package built and tested by the build server, 2026-12-30 |
 | Q4 | No LLM is required after the setup, for old and new devices. Research with an LLM stays possible | done in the core, 2026-12-30 (`plan`, `catalog`). Tested with a simulated unknown brand and without a network |
 | Q5 | Reuse Resolvent and glass-guide where they fit | icons, signing and layout reused |
-| Q6 | Setup and guide inside the GUI, including ADB, Developer options and the managed-device case | planned in `gui-plan.md` |
+| Q6 | Setup and guide inside the GUI, including ADB, Developer options and the managed-device case | done, 2026-12-30 |
 | Q7 | Claude Project with short instructions and a handoff prompt | text ready in `claude-project.md`. The owner creates the Project |
-| Q8 | Features of otweak, originos-toolkit and SolCube, written new. The official apps can be installed from Molt and from Molt's Android app | open, phases 5 and 6. All features wanted |
-| Q9 | Developer options are off after use. Both apps say so | text in `using-molt.md`. GUI open |
+| Q8 | Features of otweak, originos-toolkit and SolCube, written new. The official apps can be installed from Molt and from Molt's Android app | done as code, 2026-12-30. `features.md` names three parts that are left out. Not tested on the real devices |
+| Q9 | Developer options are off after use. Both apps say so | done, 2026-12-30, both apps say so after each run |
 | Q10 | vivo, OPPO and OnePlus first, Chinese ROMs before global ones. Partial Xiaomi support | settled |
-| Q11 | Android app after the PC app is stable | phase 6 |
-| Q12 | Android 17 uninstall helper as an opt-in | open, needs a device test |
-| Q13 | Look: based on Resolvent, denser, more colorful and more fluid | planned in `gui-plan.md` |
-| Q14 | Signing as in Resolvent, with better instructions in the repository and the GUI | scripts and `signing.md` done. Release script comes with the installer |
-| Q15 | Molt downloads, sets up, checks and tests ADB. ADB is not bundled | done in the core (`adb-setup`). GUI open |
-| Q16 | Useful features of BloatGuard are recreated | list in `features.md`. Scan check done |
+| Q11 | Android app after the PC app is stable | built, 2026-12-30. Tested on emulators only |
+| Q12 | Android 17 uninstall helper as an opt-in | built, switched off at first. Needs a device test (D6) |
+| Q13 | Look: based on Resolvent, denser, more colorful and more fluid | done, 2026-12-30 |
+| Q14 | Signing as in Resolvent, with better instructions in the repository and the GUI | done, 2026-12-30, `releasing.md`. The owner has not signed a build yet |
+| Q15 | Molt downloads, sets up, checks and tests ADB. ADB is not bundled | done, 2026-12-30 |
+| Q16 | Useful features of BloatGuard are recreated | done, 2026-12-30, `features.md` |
 | Q17 | For the owner, friends and family. Never sold | settled |
 | Q18 | Start from scratch: no migration from cndebloat | settled |
 | Q19 | The name is Molt everywhere | done, checked by a test |
-| Q21 | All four logos are used throughout the tool | icons and review page done, GUI places in `icons.md` |
+| Q21 | All four logos are used throughout the tool | done, 2026-12-30 |
 | Q20 | ADB versions and other facts are current | 37.0.3 is Google's newest stable release on 2026-12-30 |
-| Q22 | More contrast, more color, satisfying motion. Professional, fast, not childish | mockup and review page done 2026-12-30. The window follows |
+| Q22 | More contrast, more color, satisfying motion. Professional, fast, not childish | done, 2026-12-30 |
 | Q23 | Names of controls stand out in the text | done in the mockup and the review page |
 | Q24 | One choice moves everything that depends on it, smoothly | done in the mockup and the review page |
-| Q25 | Real pictures of the connected device, undistorted, in both themes, Chinese versions. Own drawings for unknown phones and tablets | six devices and two drawings in the mockup. Table in the core. Loading is task G8 |
+| Q25 | Real pictures of the connected device, undistorted, in both themes, Chinese versions. Own drawings for unknown phones and tablets | done, 2026-12-30. Pictures of six devices are in the repository |
 | Q26 | Actions on unknown apps, with precautions and locks | done in the core, 2026-12-30 |
 | Q27 | A short research prompt to copy, and an import of the answer that cannot pass the safety rules | done in the core, 2026-12-30 |
-| Q28 | The look does not show that an LLM made it: typeface, layout, density and text | second mockup, 2026-12-30. Waiting for the owner |
+| Q28 | The look does not show that an LLM made it: typeface, layout, density and text | approved by the owner, 2026-12-30 |
 | Q29 | A log that streams, in a common format that can be searched on the web | done in the core and the mockup, 2026-12-30 |
-| Q30 | Switches show what is on the device, whoever changed it. What does not apply is grey | done in the core and the mockup, 2026-12-30. Tweaks follow with F1 |
-| Q31 | The device tile shows the state of the connection | done in the mockup |
+| Q30 | Switches show what is on the device, whoever changed it. What does not apply is grey | done, 2026-12-30 |
+| Q31 | The device tile shows the state of the connection | done, 2026-12-30 |
 | Q32 | Setup page. Nothing works before the setup of this device is finished | done in the core and the mockup, 2026-12-30 |
-| Q33 | Molt works without a cable | done in the core and the mockup, 2026-12-30. Tested with a simulated device only |
+| Q33 | Molt works without a cable | done, 2026-12-30. The Android app was tested over Wireless debugging on an emulator |
 | Q34 | Protection that lets the user do more, with the choice of silence, limit, turn off or uninstall per app | done in the core, 2026-12-30 |
 | Q35 | Replace the preinstalled keyboard completely, only with a working replacement | done in the core, 2026-12-30 (`keyboard`). Needs a device test |
-| Q36 | Fluid motion and liquid glass in the whole window, a loading screen, every window size and Snap layout, a log panel that the page makes room for | stage 3 |
-| Q37 | About shows "by Vince Retutal" | stage 3 |
-| Q38 | Setup with exact steps, links and checks, Wi-Fi as an optional part | stage 3 |
-| Q39 | Molt on the device itself, without a PC | stage 5 |
-| Q40 | A light test version for the real devices before the release | stage 6 |
+| Q36 | Fluid motion and liquid glass in the whole window, a loading screen, every window size and Snap layout, a log panel that the page makes room for | done, 2026-12-30. 353 combinations measured, also on Windows at 100 to 200% |
+| Q37 | About shows "by Vince Retutal" | done, 2026-12-30 |
+| Q38 | Setup with exact steps, links and checks, Wi-Fi as an optional part | done, 2026-12-30 |
+| Q39 | Molt on the device itself, without a PC | built, 2026-12-30. Tested on emulators only |
+| Q40 | A light test version for the real devices before the release | built, 2026-12-30, `device-test.md`. Waiting for the owner to run it |
 
 ## Phase 1: repository and core fixes
 
@@ -90,11 +90,11 @@ Each has a check in the self-test.
 | --- | --- | --- |
 | D1 | OnePlus Pad Pro, ColorOS 17 (`OPD2404_17.0.0.101(CN01)`): owner check | done, 2026-12-30. The tablet is not managed. The old check matched `Device Owner Type: -1`. The output is a test |
 | D2 | First snapshot of the tablet, `OPD2404_17.0.0.101(CN01)` | done, 2026-12-30. `doctor` and `snapshot` work on Windows 11 with Python 3.15 and adb 37.0.3. Limits were refused, because "Disable system optimization" was off |
-| D3 | First snapshot of the X300 Ultra, OriginOS 7 | waiting |
-| D4 | Tests per ROM: uninstall, disable, suspend, app-ops, standby bucket, notification permission, each with undo | open |
-| D5 | `settings put` against `content insert` on OriginOS 7. Sources disagree | open |
-| D6 | Android 17 uninstall helper with one harmless app | open |
-| D7 | Does an app-op or a suspend survive a restart on each ROM | open |
+| D3 | First snapshot of the X300 Ultra, OriginOS 7 | waiting, comes with the device test |
+| D4 | Tests per ROM: uninstall, disable, suspend, app-ops, standby bucket, notification permission, each with undo | the device test covers it. Waiting for the owner |
+| D5 | `settings put` against `content insert` on OriginOS 7. Sources disagree | the device test covers it. Waiting for the owner |
+| D6 | Android 17 uninstall helper with one harmless app | the device test covers it. Waiting for the owner |
+| D7 | Does an app-op or a suspend survive a restart on each ROM | the device test covers it. Waiting for the owner |
 | D8 | Wi-Fi on the tablet and the X300 Ultra: pairing, `adb mdns services`, and what a restart does to Wireless debugging. Does `getprop ro.serialno` answer over Wi-Fi | open |
 
 ## Phase 3: catalog in place of an LLM
@@ -107,31 +107,32 @@ Each has a check in the self-test.
 | C4 | First catalog: 92 entries from the knowledge file and PROMPT.md | done. The entries have not been tested by this project |
 | C5 | Entries for ColorOS 17 from the real snapshot | done, 2026-12-30. All 327 system apps researched, 340 entries and 67 core apps. Not tested on the tablet itself |
 | C7 | Entries for OriginOS 7 from the X300 Ultra, with `docs/research/brief.md` and `tools/merge_research.py` | after D3 |
-| C6 | ROM range and test date per entry | open |
+| C6 | ROM range and test date per entry | after the device test |
 
 ## Phase 4: Windows app
 
 | Id | Task | State |
 | --- | --- | --- |
-| G1 | Mockup for approval by the owner | second version 2026-12-30, `design/mockup`. Waiting for the owner |
-| G8 | Device pictures: load from the maker, keep on the PC, drawn fallback, color choice | table and drawings done. Loading and cutting open, `device-pictures.md` |
-| G10 | Icons of the installed apps, read from the device | open |
-| G9 | Unknown apps in the window: Keep, Limit, Turn off, Copy prompt, Add answer | in the mockup. The core is done |
-| G2 | Python API below the command line, with progress events | open |
-| G3 | App shell from Resolvent: theme, title bar, taskbar id, resources | open |
-| G4 | Setup wizard: ADB, cable, Developer options, authorization, owner check | open |
-| G5 | Apps, plan, run, report, undo and drift screens | open |
-| G6 | Installer, signing and release documents | open |
-| G7 | Reference manuals rewritten for Molt. The old ones stay in `archive/` | open |
+| G1 | Mockup for approval by the owner | approved, 2026-12-30 |
+| G8 | Device pictures: load from the maker, keep on the PC, drawn fallback, color choice | done, 2026-12-30 |
+| G10 | Icons of the installed apps, read from the device | done, 2026-12-30 |
+| G9 | Unknown apps in the window: Keep, Limit, Turn off, Copy prompt, Add answer | done, 2026-12-30 |
+| G2 | Python API below the command line, with progress events | done, 2026-12-30, `engine.py` |
+| G3 | App shell from Resolvent: theme, title bar, taskbar id, resources | done, 2026-12-30 |
+| G4 | Setup wizard: ADB, cable, Developer options, authorization, owner check | done, 2026-12-30 |
+| G5 | Apps, plan, run, report, undo and drift screens | done, 2026-12-30 |
+| G6 | Installer, signing and release documents | done, 2026-12-30 |
+| G7 | Reference manuals rewritten for Molt. The old ones stay in `archive/` | done, 2026-12-30, `guide.md`, `command-line.md`, `releasing.md` |
 
 ## Phases 5 and 6
 
 | Id | Task | State |
 | --- | --- | --- |
-| F1 | Tweaks and the installation of official apps, see `features.md` | open |
-| F2 | Android app | open |
-| F3 | Fedora package | open |
-| F4 | Repository public, first release | open |
+| F5 | Extras of the Android app on the real devices: Circle to Search, gestures, refresh rate per app, frame rate | open |
+| F1 | Tweaks and the installation of official apps, see `features.md` | done, 2026-12-30 |
+| F2 | Android app | built, 2026-12-30. Open: tests on the real devices |
+| F3 | Fedora package | done, 2026-12-30 |
+| F4 | Repository public, first release | after the device test. The repository stays private (decision 31) |
 
 ## Questions for the owner
 

@@ -1,6 +1,6 @@
-# Using Molt
+# Command line
 
-These steps describe the command line of 2.0.0.dev0. The commands are for Windows PowerShell in the folder of the repository copy. On Linux, write `python3` in place of `py -3`.
+[guide.md](guide.md) describes the apps. This page describes the same steps as commands. The installed program `molt-cli.exe` takes the same commands as `molt-cli.py`. The commands are for Windows PowerShell in the folder of the repository copy. On Linux, write `python3` in place of `py -3`.
 
 ## 1. Prepare the computer once
 

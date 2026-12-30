@@ -10,7 +10,13 @@
 - A switch for Android 17 lets Molt uninstall system apps through the package service. It is off at first and tested on Google's Android only.
 - An installer for Windows 11, a build for every change, and a script that signs a release.
 - The approved state of a device can be saved to a file and used on another device.
-- 44 settings of Android, OriginOS, HyperOS and One UI can be changed and undone one by one. Molt reads each value back.
+- The Android app does the same without a PC, over Wireless debugging. The six digits of the pairing are typed into a notification.
+- Extras in the Android app: Circle to Search, gestures and rules, refresh rate per app, frame rate and temperature, and apps that play sound together.
+- A device test for the real devices: one program that reads, tries and undoes, and packs one result file.
+- Three sets of tweaks, and colors and shapes for the lock screen clock of vivo.
+- Free replacements for 13 kinds of preinstalled apps.
+- A package for Fedora.
+- 46 settings of Android, OriginOS, HyperOS and One UI can be changed and undone one by one. Molt reads each value back.
 - `src/molt/data/setup.json` holds the exact setup steps for each brand, with the English and the Chinese name of every menu.
 - `plan` suggests changes with a built-in catalog, shows a review page and saves the choice. No LLM and no network is needed.
 - `unknown` lists unknown apps, copies a short research prompt and reads the answer. `plan --limit` and `plan --turn-off` act on them within fixed locks.
