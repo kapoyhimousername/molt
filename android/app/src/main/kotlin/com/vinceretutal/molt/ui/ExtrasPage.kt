@@ -74,7 +74,7 @@ fun ExtrasPage(s: Store) {
         } }
         Column { Head("Refresh rate per app"); Panel {
             x.rates.forEach { (pkg, hertz) -> Column(Modifier.padding(14.dp, 11.dp), Arrangement.spacedBy(9.dp)) {
-                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { AppIcon(pkg, 36.dp); T(name(context, pkg), 15f, 600, modifier = Modifier.weight(1f), lines = 1); Box(Modifier.size(38.dp).glass(12.dp).press("Remove ${name(context, pkg)}") { x.rate(pkg, null) }, Alignment.Center) { Glyph("close", 18.dp, look.tx2) } }
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { AppIcon(pkg, 36.dp); T(name(context, pkg), 15f, 600, modifier = Modifier.weight(1f), lines = 1); Box(Modifier.size(38.dp).glass(12.dp).tap("Remove ${name(context, pkg)}") { x.rate(pkg, null) }, Alignment.Center) { Glyph("close", 18.dp, look.tx2) } }
                 Seg(listOf("60", "90", "120", "144", "165"), listOf("60", "90", "120", "144", "165").indexOf(hertz), Modifier.fillMaxWidth()) { x.rate(pkg, listOf("60", "90", "120", "144", "165")[it]) }
             }; Line(16.dp) }
             Box(Modifier.padding(14.dp, 11.dp)) { Btn("Add an app", tiny = true) { picking = if (picking == "rate") "" else "rate" } }
@@ -90,7 +90,7 @@ fun ExtrasPage(s: Store) {
         } }
         Column { Head("Play together"); Panel {
             P(listOf("These apps do not pause the sound of others, and others do not pause them."), Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp), size = 13.5f)
-            x.together.forEach { pkg -> Row(Modifier.fillMaxWidth().padding(14.dp, 7.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { AppIcon(pkg, 36.dp); T(name(context, pkg), 15f, 600, modifier = Modifier.weight(1f), lines = 1); Box(Modifier.size(38.dp).glass(12.dp).press("Remove ${name(context, pkg)}") { x.playTogether(pkg, false) }, Alignment.Center) { Glyph("close", 18.dp, look.tx2) } } }
+            x.together.forEach { pkg -> Row(Modifier.fillMaxWidth().padding(14.dp, 7.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { AppIcon(pkg, 36.dp); T(name(context, pkg), 15f, 600, modifier = Modifier.weight(1f), lines = 1); Box(Modifier.size(38.dp).glass(12.dp).tap("Remove ${name(context, pkg)}") { x.playTogether(pkg, false) }, Alignment.Center) { Glyph("close", 18.dp, look.tx2) } } }
             Box(Modifier.padding(14.dp, 11.dp)) { Btn("Add an app", tiny = true) { picking = if (picking == "together") "" else "together" } }
             Fold(picking == "together") { AppList { x.playTogether(it, true); picking = "" } }
         } }

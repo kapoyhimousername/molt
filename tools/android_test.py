@@ -89,6 +89,7 @@ def step(name, ok, stop=True):
 
 def finish():
     (OUT / "logcat.txt").write_text(adb("logcat", "-d", "-v", "threadtime", timeout=60)[-3000000:], encoding="utf-8")
+    (OUT / "helper.log").write_text(sh("cat /data/local/tmp/molt/helper.log; dumpsys thermalservice | head -40"), encoding="utf-8")
     (OUT / "frames.txt").write_text(sh("dumpsys gfxinfo " + APP)[:100000], encoding="utf-8")
     adb("root")
     time.sleep(4)
@@ -238,7 +239,7 @@ def main():
     time.sleep(25)
     sh("input keyevent 82")
     sh("am start -n %s/.MainActivity" % APP)
-    if tap(r"(?i)always allow on this network", 40):  # this emulator forgets the network. A device that was told to remember it does not ask
+    if tap(r"(?i)always allow on this network", 60):  # this emulator forgets the network. A device that was told to remember it does not ask
         tap(r"^(Allow|ALLOW)$", 6)
         time.sleep(3)
         sh("am start -n %s/.MainActivity" % APP)

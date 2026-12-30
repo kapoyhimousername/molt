@@ -135,7 +135,7 @@ object Helper {
                 }
             }
             val face = Proxy.newProxyInstance(type.classLoader, arrayOf(type)) { _, m, _ -> if (m.name == "asBinder") binder else null }
-            runCatching { windows.javaClass.getMethod("registerTaskFpsCallback", Int::class.javaPrimitiveType, type).invoke(windows, task, face); now = face }
+            runCatching { windows.javaClass.getMethod("registerTaskFpsCallback", Int::class.javaPrimitiveType, type).invoke(windows, task, face); now = face }.onFailure { println("frame rate: ${it.cause ?: it}") }
         }
     }
 

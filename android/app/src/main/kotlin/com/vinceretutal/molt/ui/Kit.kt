@@ -93,6 +93,10 @@ fun Glyph(name: String, size: Dp = 22.dp, color: Color = look.tx, stroke: Float 
 fun Modifier.press(label: String = "", role: Role = Role.Button, enabled: Boolean = true, onClick: () -> Unit) =
     clickable(remember { MutableInteractionSource() }, null, enabled, label.ifEmpty { null }, role, onClick)
 
+/** For a control that holds only a picture: its name for TalkBack. */
+@Composable
+fun Modifier.tap(label: String, enabled: Boolean = true, onClick: () -> Unit) = semantics { contentDescription = label }.press(label, enabled = enabled, onClick = onClick)
+
 @Composable
 fun Btn(text: String, modifier: Modifier = Modifier, main: Boolean = false, tiny: Boolean = false, quiet: Boolean = false, tone: Color = look.tx, busy: Boolean = false, enabled: Boolean = true, fill: Color? = null, onClick: () -> Unit) {
     val h = if (tiny) 38.dp else 52.dp
@@ -181,7 +185,7 @@ fun Field(value: String, hint: String, modifier: Modifier = Modifier, icon: Stri
         decorationBox = { inner -> Row(Modifier.padding(horizontal = 13.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
             if (icon.isNotEmpty()) Glyph(icon, 18.dp, look.tx3)
             Box(Modifier.weight(1f)) { if (value.isEmpty()) T(hint, 15f, tone = look.tx3, lines = 1); inner() }
-            if (icon.isNotEmpty() && value.isNotEmpty()) Glyph("close", 16.dp, look.tx3, modifier = Modifier.press("Clear") { onChange("") })
+            if (icon.isNotEmpty() && value.isNotEmpty()) Glyph("close", 16.dp, look.tx3, modifier = Modifier.tap("Clear") { onChange("") })
         } })
 }
 

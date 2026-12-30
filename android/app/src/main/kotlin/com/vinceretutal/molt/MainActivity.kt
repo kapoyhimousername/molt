@@ -30,5 +30,6 @@ class MainActivity : ComponentActivity() {
         if (need.isEmpty()) { PairingService.start(this); molt.store.openDeveloperOptions() } else ask.launch(need.toTypedArray())
     }
 
-    override fun onResume() { super.onResume(); molt.store.look() }
+    override fun onResume() { super.onResume(); molt.store.watch(true) }
+    override fun onPause() { super.onPause(); molt.store.watch(false) }
 }

@@ -114,7 +114,7 @@ class Store(private val app: App) {
     /** Goes on with a run that the restart interrupted. */
     private fun resume(): Boolean {
         if (unfinished.isEmpty()) return false
-        if (!restarted) { run = "restart"; page = "review"; review = JSONObject().put("run", unfinished).put("items", JSONArray()).put("total", 1) } else if (connected) finish(unfinished) else return false
+        if (!restarted) { run = "restart"; page = "review"; review = JSONObject().put("run", unfinished).put("items", JSONArray()).put("total", 1) } else if (connected) finish(unfinished) else { run = "wait"; page = "review"; review = null }
         return true
     }
 
@@ -130,18 +130,33 @@ class Store(private val app: App) {
 
     /** Also called each time the app comes to the front, because the user may come back from the Settings. */
     fun look() {
-        if (opening || run == "going") return
+        if (opening || run == "going" || looking) return
+        looking = true
         Thread {
             val on = app.host.shell.debugging() && app.host.reconnect()
             app.mainExecutor.execute {
+                looking = false
                 debugging = app.host.shell.debugging()
                 val was = connected
                 connected = on
-                if (on && (!was || device == null)) call("device") { useDevice(it as JSONObject); if (run == "") resume() }
+                if (on && (!was || device == null)) call("device") { useDevice(it as JSONObject); if (run == "" || run == "wait") resume() }
             }
         }.start()
     }
     var debugging by mutableStateOf(false)
+    private var looking = false
+    private var again = 0
+    private val clock = android.os.Handler(android.os.Looper.getMainLooper())
+
+    /** After a restart, Wi-Fi needs some seconds. So Molt tries a few times while it is on the screen. */
+    fun watch(on: Boolean) {
+        clock.removeCallbacksAndMessages(null)
+        if (!on) return
+        again = 0
+        val step = object : Runnable { override fun run() { if (connected || again++ > 5) return; look(); clock.postDelayed(this, 7000) } }
+        step.run()
+        if (connected) look()
+    }
 
     fun paired() { app.mainExecutor.execute { say("Paired"); marked["pair"] = true; look() } }
 
@@ -171,6 +186,7 @@ class Store(private val app: App) {
 
     fun go(p: String) {
         if (run == "going" || run == "restart") { say("Molt is still working"); return }
+        if (run == "wait") run = ""
         if (p in listOf("apps", "tweaks", "repair", "undo") && !ready) { say(if (connected) "Finish the setup first" else "Molt is not connected"); page = "setup"; return }
         if (run != "") { run = ""; review = null }
         page = p

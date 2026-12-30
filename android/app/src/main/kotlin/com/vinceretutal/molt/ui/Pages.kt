@@ -60,7 +60,7 @@ fun AppsPage(s: Store) {
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             Column(Modifier.padding(horizontal = 16.dp).padding(top = 10.dp), Arrangement.spacedBy(10.dp)) {
-                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { T("Apps", 27f, 640); Field(s.query, "Name or package", Modifier.weight(1f), "find") { s.query = it }; Box(Modifier.size(42.dp).glass(14.dp, idle = .3f).clip(RoundedCornerShape(14.dp)).background(look.up).press("Read the device again", enabled = !reading) { s.readApps() }, Alignment.Center) { Glyph("repair", 20.dp, look.tx2) } }
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { T("Apps", 27f, 640); Field(s.query, "Name or package", Modifier.weight(1f), "find") { s.query = it }; Box(Modifier.size(42.dp).glass(14.dp, idle = .3f).clip(RoundedCornerShape(14.dp)).background(look.up).tap("Read the device again", enabled = !reading) { s.readApps() }, Alignment.Center) { Glyph("repair", 20.dp, look.tx2) } }
                 Seg(listOf("None", "Low", "Medium", "High"), s.level, Modifier.fillMaxWidth()) { s.pickLevel(it) }
             }
             if (!reading) LazyColumn(Modifier.weight(1f), rememberLazyListState(), PaddingValues(16.dp, 8.dp, 16.dp, 110.dp)) {
@@ -147,8 +147,9 @@ fun ReviewPage(s: Store) {
     val by = remember(s.apps) { s.apps.associateBy { it.pkg } }
     if (s.run == "done") { Done(s); return }
     Column(Modifier.fillMaxSize()) {
-        Page(if (rv == null) "Preparing" else if (s.run == "restart") "Restart once" else if (s.run == "going" && s.total == 1 && s.phase != "changes") "Checking" else if (rv.getInt("total") == 1) "1 change" else "${rv.getInt("total")} changes", Modifier.weight(1f)) {
+        Page(if (s.run == "wait") "Waiting for Wi-Fi" else if (rv == null) "Preparing" else if (s.run == "restart") "Restart once" else if (s.run == "going" && s.total == 1 && s.phase != "changes") "Checking" else if (rv.getInt("total") == 1) "1 change" else "${rv.getInt("total")} changes", Modifier.weight(1f)) {
             if (rv == null) Track(null, Modifier.fillMaxWidth())
+            if (s.run == "wait") P(listOf("The ${s.kind} restarted, and the changes are made.", "Molt checks them as soon as Wireless debugging is on.", "Connect to the Wi-Fi network of the setup. If Android asks, tick *Always allow on this network* and tap *Allow*."))
             if (s.run == "restart") {
                 P(listOf("The changes are made.", "Restart the ${s.kind} now, so that every app starts in its new state.", "Unlock it, connect to Wi-Fi and open Molt again. Molt then checks each change."))
             }
@@ -172,6 +173,7 @@ fun ReviewPage(s: Store) {
         Column(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp)) {
             when (s.run) {
                 "going" -> { Row { T(if (s.phase == "check" || s.phase == "measure" || s.at >= s.total) "Checking the result" else "Change ${s.at + 1} of ${s.total}", 15f, 600, modifier = Modifier.weight(1f)) }; Track(if (s.phase == "check") null else s.at / (s.total + 1f), Modifier.fillMaxWidth()) }
+                "wait" -> { Btn("Connect", Modifier.fillMaxWidth(), main = true) { s.watch(true) }; Btn("Open Setup", Modifier.fillMaxWidth(), quiet = true, tone = look.tx2) { s.go("setup") } }
                 "restart" -> { Btn("Restart now", Modifier.fillMaxWidth(), main = true, busy = s.busy["restart"] == true) { s.restart() }; Btn("Check without a restart", Modifier.fillMaxWidth(), quiet = true, tone = look.tx2) { s.finish(s.unfinished) } }
                 else -> if (rv != null) { P(listOf("The ${s.kind} has to restart once at the end.", "Molt asks you before."), size = 13.5f); Btn(if (s.run == "stopped") "Try again" else "Apply", Modifier.fillMaxWidth(), main = true, enabled = rv.getInt("total") > 0) { s.apply() } }
             }
@@ -278,7 +280,7 @@ private fun Tweak(s: Store, t: JSONObject) {
     Column {
         Row(Modifier.fillMaxWidth().glass(16.dp, spot = .1f, give = .99f).press("Details of ${t.getString("name")}") { open = !open }.padding(16.dp, 11.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) { T(t.getString("name"), 15f, 600); T(if (dead) "This ROM does not show the value" else if (labels.isNotEmpty()) (if (now in labels) now else if (now == "missing") "The ROM decides" else "Own value") else t.getString("text"), 13f, tone = if (labels.isNotEmpty() && now in labels) look.blue else look.tx2) }
-            if (t.optBoolean("mine")) Box(Modifier.size(38.dp).glass(12.dp).press("Undo ${t.getString("name")}") { s.undoTweak(id) }, Alignment.Center) { Glyph("undo", 19.dp, look.green) }
+            if (t.optBoolean("mine")) Box(Modifier.size(38.dp).glass(12.dp).tap("Undo ${t.getString("name")}") { s.undoTweak(id) }, Alignment.Center) { Glyph("undo", 19.dp, look.green) }
             if (!dead && labels.isEmpty()) Sw(now == "on", t.getString("name")) { change(if (now == "on") "off" else "on") } else if (!dead) { val turn by animateFloatAsState(if (open) 180f else 0f, label = "turn"); Glyph("down", 18.dp, look.tx2, 2.4f, Modifier.rotate(turn)) }
         }
         Fold(open) { Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp), Arrangement.spacedBy(10.dp)) {
