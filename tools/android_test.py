@@ -59,7 +59,7 @@ def tap(pattern, seconds=30, scroll=False):
     end = time.time() + seconds
     while time.time() < end:
         at = find(pattern)
-        if at and scroll:  # the page may still move
+        if at:  # the page may still move
             time.sleep(1)
             at = find(pattern)
         if at:
