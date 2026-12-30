@@ -152,6 +152,11 @@ def _apps(ws, did, run_dir, run, own):
     return rows
 
 
+def _packages(run_dir):
+    path = os.path.join(run_dir, "snapshot", "packages.csv")
+    return core.load_csv_rows(path) if os.path.exists(path) else []
+
+
 def shipped_pattern(shipped, package):
     """True when an entry such as com.example.* covers the package."""
     p = package.lower()
@@ -277,6 +282,12 @@ def export(ws, path, own=True):
     log = os.path.join(ws.root, "logs", "adb.log")
     if os.path.exists(log):
         files["adb.log"] = core.read_text(log)[-600000:]
+    if not own:
+        # The log, the runs and the settings name apps too, so the names go from every file, and not only from the lists.
+        names = {r["package"] for did in ws.settings()["devices"] for run in [core.latest_run_dir(ws, did)] if run for r in _packages(run) if planner.is_own(r)}
+        if names:
+            hide = re.compile(r"(?<![\w.])(?:%s)(?![\w]|\.\w)" % "|".join(sorted(map(re.escape, names), key=len, reverse=True)))
+            files = {n: hide.sub("own.app", t) for n, t in files.items()}
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
         for name in sorted(files, key=lambda n: (n != "START_HERE.md", n != "export.json", n)):
             z.writestr(name, core.LOG.mask(files[name]))

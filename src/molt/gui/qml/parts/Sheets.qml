@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Effects
-import QtQuick.Dialogs
 
 // Sheets in the middle of the window. The window behind them is out of focus.
 Item {
@@ -19,7 +18,7 @@ Item {
         Behavior on scale { enabled: Motion.on; SpringAnimation { spring: 6; damping: 0.42; epsilon: 0.001 } }
         Behavior on height { enabled: Motion.on; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
         RectangularShadow { anchors.fill: parent; radius: 26; blur: 60; offset.y: 20; color: Theme.drop }
-        Rectangle { anchors.fill: parent; radius: 26; color: Qt.alpha(Theme.pane, 0.95) }
+        Rectangle { anchors.fill: parent; radius: 26; color: Qt.alpha(Theme.pane, Motion.rich ? 0.84 : 1) }
         MouseArea { anchors.fill: parent; onWheel: e => e.accepted = true }
         Glass { radius: 26; idle: 0.8; reach: 90; spot: 0.06 }
         Scroll {
@@ -46,21 +45,16 @@ Item {
             Column { width: parent.width; spacing: Theme.px(4)
                 Item { width: parent.width; height: Theme.px(30); T { text: "Uninstall helper for Android 17"; anchors.verticalCenter: parent.verticalCenter; w: 500; width: parent.width - Theme.px(60); elide: Text.ElideRight }
                     Sw { id: h17; anchors { right: parent.right; verticalCenter: parent.verticalCenter } tone: Theme.orange; label: "Uninstall helper for Android 17"; onToggled: Store.call("option", { key: "android17_uninstall", value: !on }, d => on = d); Component.onCompleted: Store.call("option", { key: "android17_uninstall" }, d => on = d) } }
-                P { width: parent.width; size: 12.5; lines: ["Android 17 does not let a PC uninstall system apps. With this switch Molt asks the package service of the device directly.", "It is tested on Google's Android only. Undo works the same way."] } }
+                P { width: parent.width; size: 12.5; lines: ["Android 17 does not let a PC uninstall system apps. With this switch Molt asks the package service of the device directly.", "It is tested on a OnePlus Pad Pro with ColorOS 17 and on Google's Android. Undo works the same way."] } }
             Column { width: parent.width; spacing: 2
-                Item1 { icon: "load"; text: "Save the approved state of this device"; enabled: !!Store.device; onClicked: saver.open() }
-                Item1 { icon: "check"; text: "Use a saved state on this device"; enabled: Store.ready; onClicked: opener.open() }
-                Item1 { icon: "box"; text: "Open Molt's folder"; onClicked: Store.backend.openPath("") }
-                Item1 { icon: "page"; text: "Licenses of the parts it uses"; onClicked: Store.backend.openPath("licenses") }
-                Item1 { icon: "close"; text: "Remove Molt's helper from the device"; enabled: Store.live; onClicked: Store.call("cleanup", {}, () => Store.say("The helper is removed")) } }
+                Item1 { icon: "help"; text: "Manual"; onClicked: { Store.go("help") } }
+                Item1 { icon: "load"; text: "Tools: export, saved state, adb"; onClicked: { Store.go("help"); Store.helpAt = ""; Store.helpPart = 1 } } }
             T { width: parent.width; text: "GPL-3.0-or-later"; size: 11.5; tone: Theme.tx3 }
         }
     }
     component Line1: Item { property string text; default property alias inner: r1.data; width: parent.width; height: Theme.px(30); T { text: parent.text; anchors.verticalCenter: parent.verticalCenter; w: 500 } Row { id: r1; anchors { right: parent.right; verticalCenter: parent.verticalCenter } } }
     component Item1: Press { property string icon; property string text; width: parent.width; height: Theme.px(40); radius: 12; label: text; opacity: enabled ? 1 : 0.45
         Glyph { x: Theme.px(8); anchors.verticalCenter: parent.verticalCenter; name: parent.icon; size: Theme.px(18); color: Theme.tx2 } T { x: Theme.px(38); width: parent.width - x - 6; anchors.verticalCenter: parent.verticalCenter; text: parent.text; elide: Text.ElideRight } }
-    FileDialog { id: saver; fileMode: FileDialog.SaveFile; nameFilters: ["Molt state (*.json)"]; defaultSuffix: "json"; onAccepted: Store.call("export", { path: Store.backend.localPath(selectedFile) }, p => Store.say("Saved")) }
-    FileDialog { id: opener; fileMode: FileDialog.OpenFile; nameFilters: ["Molt state (*.json)"]; onAccepted: { var f = Store.backend.localPath(selectedFile); var go = () => Store.call("import", { path: f }, d => { Store.sel = d.choices; Store.level = -1; Store.rev++; Store.sheet = ""; Store.page = "apps"; Store.say(Object.keys(d.choices).length + " changes selected. " + d.skipped.length + " apps are not on this device or protected.") }); if (Store.apps.length) go(); else Store.call("check", {}, d => { Store.setApps(d); go() }) } }
 
     Component {
         id: wifi

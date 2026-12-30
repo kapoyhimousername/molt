@@ -49,7 +49,7 @@ Item {
             Glyph { visible: (r.a.needs || "") !== ""; anchors.verticalCenter: parent.verticalCenter; name: "lock"; size: Theme.px(16); color: Theme.tx3 }
             Press { visible: r.width > Theme.px(320); anchors.verticalCenter: parent.verticalCenter; width: Theme.px(28); height: Theme.px(32); radius: 9; label: (r.open ? "Close" : "Open") + " the details of " + r.a.name; onClicked: r.toggleOpen()
                 Glyph { anchors.centerIn: parent; name: "down"; size: Theme.px(16); width: size; height: size; color: Theme.tx2; stroke: 2.4; rotation: r.open ? 180 : 0; Behavior on rotation { enabled: Motion.on; SpringAnimation { spring: 5; damping: 0.36; epsilon: 0.3 } } } }
-            Sw { visible: !r.done && r.a.options.length > 0; anchors.verticalCenter: parent.verticalCenter; on: r.on; enabled: r.can; tone: r.tone; wait: r.wait; label: Store.verbs[r.a.action] + " " + r.a.name; onToggled: Store.choose(r.a.package, r.on ? "" : r.a.action) }
+            Sw { visible: !r.done && r.a.options.length > 0; anchors.verticalCenter: parent.verticalCenter; on: r.on; enabled: r.can; tone: r.tone; wait: r.wait; label: Store.verbs[r.a.action] + " " + r.a.name; tip: r.can ? Store.how(r.action || r.a.action) : r.a.needs || ""; onToggled: Store.choose(r.a.package, r.on ? "" : r.a.action) }
             Btn { visible: r.done && !!r.a.by; tiny: true; kind: "quiet"; tone: Theme.green; text: "Undo"; busy: !!Store.undoing[r.a.package]; onClicked: Store.undo([r.a.package]) }
         }
     }

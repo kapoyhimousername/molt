@@ -69,8 +69,8 @@ def test_own_apps_can_stay_out(used, tmp_path):
     path = str(tmp_path / "y.zip")
     e.do_share(path, own=False)
     with zipfile.ZipFile(path) as z:
-        left = {r["package"] for r in table(z.read("devices/%s/apps_all.csv" % e.did).decode())}
-    assert own and not left & set(own)
+        left = {n: z.read(n).decode() for n in z.namelist()}
+    assert own and not [(n, p) for n, t in left.items() for p in own if p + "," in t or p + '"' in t or p + " " in t or p + "\n" in t]
 
 
 def test_nothing_to_export(tmp_path):

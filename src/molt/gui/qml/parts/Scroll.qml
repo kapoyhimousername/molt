@@ -10,7 +10,7 @@ Flickable {
     property bool middle: false
     readonly property real room: Math.min(most, width - 2 * pad)
     contentWidth: width
-    contentHeight: Math.max(height, inner.implicitHeight + Theme.px(20) + Theme.px(32))
+    contentHeight: Math.max(height, inner.implicitHeight + Theme.px(20) + Theme.px(32) + Store.below)
     clip: true; boundsBehavior: Flickable.StopAtBounds
     ScrollBar.vertical: Bar1 {}
     Column { id: inner; x: f.pad; width: f.room; y: f.middle ? Math.max(Theme.px(16), (f.height - implicitHeight) / 2) : Theme.px(16) }

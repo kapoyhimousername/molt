@@ -8,6 +8,7 @@ Item {
     property bool low: false
     property color tone: Theme.blue
     property string label: ""
+    property var tips: []                   // one text for each option
     readonly property int n: Math.max(1, options.length)
     readonly property real pad: 3
     readonly property real cell: (width - 2 * pad) / n
@@ -66,7 +67,8 @@ Item {
         property real dark: Theme.k
         fragmentShader: "../shaders/lens.frag.qsb"
     }
-    HoverHandler { cursorShape: Qt.PointingHandCursor }
+    HoverHandler { id: over; cursorShape: Qt.PointingHandCursor }
+    Tip { shown: over.hovered && !drag.active; text: s.tips[Math.max(0, Math.min(s.n - 1, Math.floor((over.point.position.x - s.pad) / s.cell)))] || "" }
     TapHandler { id: press; gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: p => { var i = Math.max(0, Math.min(s.n - 1, Math.floor((p.position.x - s.pad) / s.cell))); if (i !== s.index) s.picked(i) } }
     DragHandler {
         id: drag

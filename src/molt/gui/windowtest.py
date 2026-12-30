@@ -12,8 +12,9 @@ import sys
 import time
 
 TASKBAR, TITLE_BAR = 48, 32
-SCREENS = ((1920, 1080), (2560, 1440), (1366, 768), (2880, 1800))
-PAGES = ("device", "apps", "review", "tweaks", "repair", "undo", "setup")
+# 16:9, 16:10, 3:2, 5:4, ultrawide 21:9 and 32:9, and a screen on its side
+SCREENS = ((1920, 1080), (2560, 1440), (1366, 768), (2880, 1800), (2256, 1504), (1280, 1024), (3440, 1440), (5120, 1440), (1080, 1920))
+PAGES = ("device", "apps", "review", "tweaks", "repair", "undo", "setup", "help")
 MOVES = ("Deco", "DevicePic")
 
 
@@ -156,7 +157,7 @@ def check(desk, label):
     for n, (a, ka, ra) in enumerate(boxes):
         for b, kb, rb in boxes[n + 1:]:
             o = ra.intersected(rb)
-            if o.width() > 2 and o.height() > 2 and not _above(a, b) and not _above(b, a):
+            if o.width() > 2 and o.height() > 2 and not _above(a, b) and not _above(b, a) and _floats(a) == _floats(b):
                 out.append("%s: %s covers %s" % (label, ka, kb))
     return out
 
@@ -167,6 +168,15 @@ def _above(a, b):
         if p == a:
             return True
         p = p.parentItem()
+    return False
+
+
+def _floats(i):
+    """A pane of glass that the page scrolls under. It covers controls of the page on purpose."""
+    while i is not None:
+        if i.objectName() == "floating":
+            return True
+        i = i.parentItem()
     return False
 
 
@@ -211,6 +221,9 @@ def layout(path, quick, pictures):
         d.window.setProperty("lookText", scale)
         tour("text%d " % (scale * 100), sizes[:1] if quick else sizes)
     d.window.setProperty("lookText", 1.0)
+    d.js('Store.helpPart = 1')
+    tour("tools ", [(1280, 760), (640, 480), (460, 380)], ("help",))
+    d.js('Store.helpPart = 0; Store.manual.chapters.forEach(c => { Store.helpAt = c.id })')
     d.js("Store.logOpen = true")
     tour("log ", [(1280, 760), (960, 500), (460, 380)])
     d.js("Store.logOpen = false")

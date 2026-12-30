@@ -5,14 +5,17 @@ import QtQuick.Effects
 // In a narrow or low window it is a bar at the bottom.
 Item {
     id: s
+    objectName: wide ? "" : "floating"
     property bool wide: true
-    readonly property real bottomHeight: bottom.implicitHeight + Theme.px(20)
+    readonly property real bottomHeight: bottom.implicitHeight + Theme.px(28)
     readonly property bool tablet: Store.kind === "tablet"
     readonly property bool going: Store.run === "going"
     readonly property string what: Store.page
     readonly property real share: Store.total ? (Store.at + (Store.phase === "check" ? 0.5 : 0)) / (Store.total + 1) : 0
     readonly property string step: Store.phase === "restart" ? "Restarting the " + Store.kind : Store.phase === "reconnect" ? "Waiting for the " + Store.kind + ". Unlock it" : Store.phase === "unlock" ? "Unlock the " + Store.kind + " now" : Store.phase === "check" || Store.phase === "measure" ? "Checking the result" : Store.at >= Store.total ? "Preparing the restart" : "Change " + Math.min(Store.at + 1, Store.total) + " of " + Store.total
-    Rectangle { visible: !s.wide; anchors.fill: parent; color: Theme.bg; Rectangle { width: parent.width; height: 1; color: Theme.line } }
+    // In a narrow window the bar floats, and the page scrolls under it.
+    property Item page: null
+    GlassPane { id: floor; visible: !s.wide; anchors { fill: parent; leftMargin: Theme.px(10); rightMargin: Theme.px(10); bottomMargin: Theme.px(8) } radius: Theme.px(24); source: s.wide ? null : s.page; origin: Qt.point(s.x + x, s.y + y); cover: 0.74 }
 
     // ---- wide: the screen and the button below it
     Item {
@@ -67,7 +70,7 @@ Item {
         }
         Loader { id: act; anchors { left: parent.left; right: parent.right; bottom: parent.bottom } sourceComponent: tall; active: s.wide }
     }
-    Loader { id: bottom; visible: !s.wide; active: !s.wide; anchors { left: parent.left; right: parent.right; margins: Theme.px(16); verticalCenter: parent.verticalCenter } sourceComponent: flat }
+    Loader { id: bottom; visible: !s.wide; active: !s.wide; anchors { left: parent.left; right: parent.right; margins: Theme.px(26); rightMargin: Theme.px(18); verticalCenter: parent.verticalCenter; verticalCenterOffset: -Theme.px(4) } sourceComponent: flat }
 
     property var cells: []
     function lay() {

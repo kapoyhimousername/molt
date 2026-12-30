@@ -80,6 +80,78 @@ def latest_stable():
     return parse_index(_get(INDEX_URL), host_os())
 
 
+# ---------------------------------------------------------------- "adb" in every terminal of the user
+# Windows: the folder goes to the end of the PATH of the user account, in the registry. The PATH of the system, which
+# needs an administrator, is only read. Linux: a link in ~/.local/bin, which Fedora and Ubuntu have in the PATH.
+
+def _links():
+    return [os.path.join(os.path.expanduser("~"), ".local", "bin", n) for n in ("adb", "fastboot")]
+
+
+def _same(a, b):
+    return os.path.normcase(os.path.normpath(os.path.expandvars(a.strip('"')))) == os.path.normcase(os.path.normpath(b))
+
+
+def _user_path():
+    """The PATH of the user account as it is stored, with its variables, and the type of the value."""
+    import winreg
+    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, "Environment") as k:
+        try:
+            return winreg.QueryValueEx(k, "Path")
+        except FileNotFoundError:
+            return "", winreg.REG_EXPAND_SZ
+
+
+def _save_user_path(value, kind):
+    import ctypes
+    import winreg
+    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, "Environment") as k:
+        winreg.SetValueEx(k, "Path", 0, kind, value)
+    # New terminals see the change without a new login, because Explorer reads the variables again.
+    ctypes.windll.user32.SendMessageTimeoutW(0xFFFF, 0x001A, 0, "Environment", 0x0002, 3000, None)
+
+
+def path_state(folder):
+    """on: Molt's entry is there. fixed: terminals find this adb without it. other: the folder of another adb that they find."""
+    if os.name == "nt":
+        on = any(_same(p, folder) for p in _user_path()[0].split(";") if p)
+    else:
+        on = os.path.islink(_links()[0]) and _same(os.path.dirname(os.path.realpath(_links()[0])), os.path.realpath(folder))
+    found = shutil.which("adb")
+    other = os.path.dirname(os.path.realpath(found)) if found else ""
+    same = bool(other) and _same(other, os.path.realpath(folder))
+    return {"on": on or same, "fixed": same and not on, "other": "" if same else other, "folder": folder}
+
+
+def add_to_path(folder):
+    if os.name == "nt":
+        value, kind = _user_path()
+        parts = [p for p in value.split(";") if p]
+        if not any(_same(p, folder) for p in parts):
+            _save_user_path(";".join(parts + [folder]), kind)
+        return
+    for link in _links():
+        target = os.path.join(folder, os.path.basename(link))
+        if os.path.lexists(link) and not os.path.islink(link):
+            raise AdbSetupError("%s is a file of another program. It was not replaced." % link)
+        if os.path.isfile(target):
+            os.makedirs(os.path.dirname(link), exist_ok=True)
+            if os.path.islink(link):
+                os.remove(link)
+            os.symlink(target, link)
+
+
+def remove_from_path(folder):
+    """Takes away only what add_to_path() wrote."""
+    if os.name == "nt":
+        value, kind = _user_path()
+        _save_user_path(";".join(p for p in value.split(";") if p and not _same(p, folder)), kind)
+        return
+    for link in _links():
+        if os.path.islink(link) and _same(os.path.dirname(os.path.realpath(link)), os.path.realpath(folder)):
+            os.remove(link)
+
+
 def install(release, target):
     """Download, compare size and checksum, unpack beside the target, then swap the folders. Returns the adb path."""
     data = _get(release["url"])

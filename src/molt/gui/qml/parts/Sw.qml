@@ -6,6 +6,7 @@ Item {
     property bool on: false
     property color tone: Theme.blue
     property string label: ""
+    property string tip: ""
     property int wait: 0                    // for a wave through several rows
     property bool down: tap.pressed
     signal toggled()
@@ -46,7 +47,8 @@ Item {
         Rectangle { x: parent.radius * 0.6; y: 1; width: parent.width - 1.2 * parent.radius; height: Math.max(1, Theme.px(1.5)); radius: 1; color: Qt.rgba(1, 1, 1, 0.45) }
     }
     Glass { id: glass; radius: height / 2; tint: Qt.alpha(s.tone, 0.7); spot: 0.2; active: s.enabled; reach: 24 }
-    HoverHandler { cursorShape: s.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor }
+    HoverHandler { id: over; cursorShape: s.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor }
     TapHandler { id: tap; gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: s.toggled() }
+    Tip { text: s.tip; shown: over.hovered && !s.down }
     Ring { target: s; radius: height / 2 }
 }

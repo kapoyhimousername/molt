@@ -6,6 +6,8 @@ QtObject {
     id: s
     property var backend: null
     property bool keys: false                   // the keyboard is in use, so focus rings show
+    property Item under: null                   // what lies under the floating panes of glass
+    property real below: 0                      // height of the bar that floats over the lower end of a page
     property string page: "device"
     property string sheet: ""                   // about, keyboard, connection, managed
     property string toast: ""
@@ -77,6 +79,9 @@ QtObject {
     property string limitsState: ""
     property var managed: null
     property var boards: null
+    property var manual: ({ chapters: [], pages: {} })
+    property string helpAt: ""                  // the chapter that the page Help opens next
+    property int helpPart: 0                    // 0 the manual, 1 the tools
     property var busy: ({})
 
     // the log
@@ -121,6 +126,7 @@ QtObject {
             version = d.version; adb = d.adb; known = d.known; pictures = d.pictures; home = d.home; windows = d.windows; conn = d.connection
             if (d.device) setDevice(d.device)
             else { viewed = known.length ? known[0].id : ""; loadGuide() }
+            call("help", {}, m => { manual = m })
             closeOpening.restart()
         }, e => { fatal = e })
     }
@@ -173,6 +179,7 @@ QtObject {
         if (run === "going" && p !== "review") { say("Molt is still working on the " + kind); return }
         if (run === "done" && p !== "review") { run = ""; review = null }
         sheet = ""
+        if (p === "help") { helpPart = 0; if (page !== "help") { var from = manual.pages[page] || ""; page = p; helpAt = from } return }
         page = p
         if (p === "repair") checkRepair()
         if (p === "undo") loadHistory()
@@ -181,6 +188,10 @@ QtObject {
     }
 
     // ---------------------------------------------------------------- apps
+    function useState(file) {
+        var go = () => call("import", { path: file }, d => { sel = d.choices; level = -1; rev++; sheet = ""; page = "apps"; say(Object.keys(d.choices).length + " changes selected. " + d.skipped.length + " apps are not on this device or protected.") })
+        if (apps.length) go(); else call("check", {}, d => { setApps(d); go() })
+    }
     function readApps() {
         page = "apps"
         call("check", {}, d => setApps(d))

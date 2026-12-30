@@ -45,15 +45,18 @@ Item {
     readonly property var lockedBy: { var m = {}; Store.locked.forEach(a => m[a.package] = a); return m }
     readonly property bool reading: !!Store.busy.check || !!Store.busy.answer
 
+    // The list scrolls under this header.
+    GlassPane { z: 1; x: Theme.px(8); y: Theme.px(6); width: parent.width - 2 * x; height: head.y + head.height + Theme.px(8) - y; radius: Theme.px(20); source: view; origin: Qt.point(x - view.x, y - view.y); cover: 0.80; tint: Theme.bg; lifted: false; opacity: Math.max(0, Math.min(1, (view.contentY + view.topMargin - view.originY) / 24)); visible: opacity > 0.01 }
     Column {
         id: head
+        objectName: "floating"
         x: Theme.px(g.width < 560 ? 14 : 26); width: parent.width - x - Theme.px(g.width < 560 ? 14 : 22); y: Theme.px(g.low ? 8 : 14); z: 2; spacing: Theme.px(g.low ? 8 : 12)
         Item {
             width: parent.width; height: Theme.px(36)
             T { id: h1; text: "Apps"; size: 27; w: 640; anchors.verticalCenter: parent.verticalCenter }
             Row {
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter } spacing: Theme.px(8)
-                Btn { tiny: true; height: Theme.px(36); radius: 12; visible: head.width > Theme.px(500); text: "Selected"; fill: g.only ? Qt.alpha(Theme.blue, 0.24) : Theme.up; tone: g.only ? Theme.blue : Theme.tx; enabled: Store.apps.length > 0; onClicked: g.only = !g.only }
+                Btn { tiny: true; tip: "Shows only the apps that will change"; height: Theme.px(36); radius: 12; visible: head.width > Theme.px(500); text: "Selected"; fill: g.only ? Qt.alpha(Theme.blue, 0.24) : Theme.up; tone: g.only ? Theme.blue : Theme.tx; enabled: Store.apps.length > 0; onClicked: g.only = !g.only }
                 Field { id: field; width: Math.min(Theme.px(230), head.width - h1.width - Theme.px(head.width > Theme.px(500) ? 160 : 60)); icon: "find"; hint: "Name or package"; onEdited: t => Store.query = t }
                 Press { width: Theme.px(36); height: width; radius: 12; label: "Read the device again"; tip: "Read the device again (F5)"; fill: Theme.up; enabled: !g.reading; onClicked: Store.readApps(); Glyph { anchors.centerIn: parent; name: "repair"; size: Theme.px(18); color: Theme.tx2 } }
             }
@@ -61,16 +64,17 @@ Item {
         Row {
             visible: g.height > Theme.px(170)
             width: parent.width; spacing: Theme.px(14)
-            Seg { id: seg; width: Math.min(parent.width, Theme.px(492)); options: head.width < Theme.px(430) ? ["None", "Low", "Medium", "High"] : ["None", "Minimal", "Recommended", "Thorough"]; index: Store.level; label: "Level"; enabled: Store.apps.length > 0; onPicked: i => Store.setLevel(i) }
+            Seg { id: seg; width: Math.min(parent.width, Theme.px(492)); options: ["None", "Low", "Medium", "High"]; index: Store.level; label: "Level"; tips: ["Selects nothing", "Selects lock-screen feeds, ad services and silent app stores", "Selects also telemetry, test tools and leftovers", "Selects also features that most people do not miss"]; enabled: Store.apps.length > 0; onPicked: i => Store.setLevel(i) }
             T { visible: parent.width > seg.width + Theme.px(180); anchors.verticalCenter: parent.verticalCenter; width: parent.width - seg.width - parent.spacing; elide: Text.ElideRight; size: 13; tone: Theme.tx2
-                text: ({ "-1": "Your own selection", 0: "Keeps the device as it is now", 1: "Lock screen ads, ad services and store offers", 2: "Minimal and the leftovers", 3: "Also features that few people use" })[Store.level] }
+                text: ({ "-1": "Your own selection", 0: "Keeps the device as it is now", 1: "Lock screen ads, ad services and store offers", 2: "Low, and the leftovers and test tools", 3: "Medium, and features that few people use" })[Store.level] }
         }
     }
     ListView {
         id: view
-        x: head.x; width: parent.width - x - 4; anchors { top: head.bottom; topMargin: Theme.px(10); bottom: parent.bottom }
+        x: head.x; width: parent.width - x - 4; anchors { top: parent.top; bottom: parent.bottom }
         model: rows; clip: true; cacheBuffer: 500; boundsBehavior: Flickable.StopAtBounds
-        topMargin: 4; bottomMargin: Theme.px(28)
+        topMargin: head.y + head.height + Theme.px(16); bottomMargin: Theme.px(28) + Store.below
+        onTopMarginChanged: if (!moving && contentY < originY) positionViewAtBeginning()
         opacity: g.reading ? 0 : 1; Behavior on opacity { NumberAnimation { duration: Motion.normal } }
         ScrollBar.vertical: Bar1 {}
         populate: Transition { enabled: Motion.on; NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 260 } }

@@ -21,7 +21,7 @@ import threading
 import time
 import traceback
 
-from . import adbtools, core, keyboards, knowledge, link, official, onphone, owners, planner, present, tweaks
+from . import adbtools, core, helptext, keyboards, knowledge, link, official, onphone, owners, planner, present, tweaks
 
 SETUP_FILE = os.path.join(core.DATA_DIR, "setup.json")
 STATES = {"device": "", "unauthorized": "unauthorized", "authorizing": "unauthorized"}
@@ -602,6 +602,37 @@ class Engine:
         """Data of all devices, apps, refusals and answers in one ZIP file for an LLM or a developer (see knowledge.py)."""
         path = path or os.path.join(self.ws.root, "Molt export.zip")
         return dict(knowledge.export(self.ws, path, own), path=path)
+
+    def do_help(self):
+        """The manual, and the chapter that belongs to each page."""
+        return helptext.load("phone" if core.TRANSPORT else "pc")
+
+    def do_adb_path(self, on=None):
+        """Reads or changes whether "adb" works in every terminal of this user. Molt itself never needs it."""
+        folder = os.path.dirname(os.path.realpath(core.find_adb(self.ws.settings())))
+        if on is not None:
+            (adbtools.add_to_path if on else adbtools.remove_from_path)(folder)
+        return adbtools.path_state(folder)
+
+    def do_phone_app(self, path="", install=False):
+        """Molt for Android. A signed release holds the APK, a test build asks the user for the file.
+
+        Without "install" it only says what is there. The certificate of the first APK is kept, and another one is refused."""
+        settings, adb, _dev, _did = self.context()
+        shipped = os.path.join(core.DATA_DIR, "android", "Molt-android.apk")
+        apk = path or (shipped if os.path.isfile(shipped) else "")
+        entry = {"id": "molt", "name": "Molt", "package": core.PHONE_APP}
+        if install:
+            if not apk:
+                raise Refused("This build does not contain the Android app. Choose the file Molt-android.apk.")
+            kept = settings.setdefault("official_certificates", {})
+            known = kept.get("molt", "") if os.path.abspath(apk) != os.path.abspath(shipped) else ""
+            check = official.verify(entry, apk, known)
+            official.install(adb, apk)
+            kept["molt"] = check["certificate"]
+            self.ws.save_settings(settings)
+        have = re.search(r"versionName=(\S+)", adb.shell("dumpsys package " + core.PHONE_APP))
+        return {"shipped": os.path.isfile(shipped), "installed": have.group(1) if have else ""}
 
     def do_export(self, path):
         """The approved state of this device, to set up another one in the same way."""

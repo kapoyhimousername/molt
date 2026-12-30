@@ -37,6 +37,7 @@ from . import __version__, adbtools, keyboards, knowledge, link, onphone, owners
 TOOL_VERSION = __version__
 PACKAGE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(PACKAGE_DIR, "data")
+PHONE_APP = "com.vinceretutal.molt"  # Molt for Android
 _LAUNCHER = os.path.join(os.path.dirname(os.path.dirname(PACKAGE_DIR)), "molt-cli.py")
 if getattr(sys, "frozen", False):
     CMD = "molt-cli"

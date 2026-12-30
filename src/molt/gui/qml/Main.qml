@@ -16,7 +16,7 @@ Window {
     readonly property bool rail: width < Theme.px(1000) || width < 1000
     readonly property bool wide: width >= 1060 * Math.max(1, Theme.text * 0.95) && height >= 420
     readonly property bool side: ["apps", "review", "repair", "undo"].indexOf(Store.page) >= 0 && Store.run !== "done" && !(Store.page === "repair" && (!Store.drift || !Store.drift.items.length)) && !(Store.page === "undo" && !Store.history.length)
-    readonly property var pages: ["device", "apps", "review", "tweaks", "repair", "undo", "setup"]
+    readonly property var pages: ["device", "apps", "review", "tweaks", "repair", "undo", "setup", "help"]
     property int lastIndex: 0
     property int dir: 1
     onClosing: backend.closing(win.x, win.y, win.width, win.height, win.visibility === Window.Maximized)
@@ -38,10 +38,12 @@ Window {
     }
     Binding { target: Theme; property: "dev"; value: Store.lightOf(Store.shown) }
     Binding { target: Motion; property: "rich"; value: Motion.on && GraphicsInfo.api !== GraphicsInfo.Software && !backend.saving }
-    Component.onCompleted: { Store.backend = backend; Store.start() }
+    Component.onCompleted: { Store.backend = backend; Store.under = shell; Store.start() }
+    Binding { target: Store; property: "below"; value: win.wide ? 0 : side.height * side.t }
     // Focus rings show only after the Tab key. A press with the pointer hides them.
     Shortcut { sequences: ["Ctrl+L"]; onActivated: Store.logOpen = !Store.logOpen }
     Shortcut { sequences: ["Escape"]; onActivated: { if (Store.sheet !== "") Store.sheet = ""; else if (Store.page === "review" && Store.run === "") Store.page = "apps" } }
+    Shortcut { sequences: ["F1"]; onActivated: Store.go("help") }
     Shortcut { sequences: ["F5"]; onActivated: if (Store.page === "apps") Store.readApps(); else Store.look() }
     Shortcut { sequences: ["Ctrl+F"]; onActivated: if (Store.page === "apps" && apps.item) apps.item.find() }
 
@@ -78,7 +80,7 @@ Window {
             Item {
                 id: pagesBox
                 width: parent.width - (win.wide ? side.width * side.t : 0)
-                height: parent.height - (win.wide ? 0 : side.height * side.t)
+                height: parent.height
                 clip: true
                 Host { name: "device"; sourceComponent: DevicePage {} }
                 Host { id: apps; name: "apps"; sourceComponent: AppsPage {} }
@@ -87,10 +89,12 @@ Window {
                 Host { name: "repair"; sourceComponent: RepairPage {} }
                 Host { name: "undo"; sourceComponent: UndoPage {} }
                 Host { name: "setup"; sourceComponent: SetupPage {} }
+                Host { name: "help"; sourceComponent: HelpPage {} }
             }
             Side {
                 id: side
                 wide: win.wide
+                page: pagesBox
                 property real t: win.side ? 1 : 0
                 Behavior on t { enabled: Motion.on; NumberAnimation { duration: 420; easing.type: Easing.Bezier; easing.bezierCurve: Motion.out } }
                 visible: t > 0.001
@@ -141,7 +145,7 @@ Window {
     Rectangle { anchors.fill: parent; color: Theme.veil; opacity: win.veil; visible: opacity > 0 }
     Sheets { anchors.fill: parent }
     Opening { anchors.fill: parent }
-    Toast { anchors.horizontalCenter: parent.horizontalCenter; base: win.height - log.height - 14 }
+    Toast { anchors.horizontalCenter: parent.horizontalCenter; base: win.height - log.height - 14 - Store.below }
 
     // ---- the ring that each press sends through the window
     Item {
