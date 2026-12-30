@@ -23,3 +23,7 @@ molt.lock
 *.pem
 *.cer
 .env
+
+# Written by the build server and by the signing script, never committed
+/src/molt/data/build.json
+/src/molt/data/android/

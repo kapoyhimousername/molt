@@ -55,6 +55,27 @@ def find(pattern):
     return next(((x, y) for t, x, y, _n in nodes() if re.search(pattern, t)), None)
 
 
+BAR = 1375  # Below this line the bar of glass floats over the page of Molt, on the screen of 720 x 1600 that main() sets.
+NAMES = ("Device", "Apps", "Tweaks", "Repair", "Undo", "Setup")
+
+
+def covered(node):
+    """The page scrolls under the bar, so a control can be in the list of nodes and still get no tap."""
+    text, _x, y, n = node
+    return y > BAR and n.get("package") == APP and text not in NAMES
+
+
+def bring_up(match):
+    """Scrolls until the last control that matches is above the bar. Returns its place."""
+    for _ in range(8):
+        hits = [n for n in nodes() if match(n)]
+        if hits and not covered(hits[-1]):
+            return hits[-1][1:3]
+        sh("input swipe 360 1150 360 850 700")
+        time.sleep(0.8)
+    return None
+
+
 def tap(pattern, seconds=30, scroll=False):
     end = time.time() + seconds
     while time.time() < end:
@@ -62,6 +83,8 @@ def tap(pattern, seconds=30, scroll=False):
         if at:  # the page may still move
             time.sleep(1)
             at = find(pattern)
+        if at and at[1] > BAR and any(covered(n) for n in nodes() if re.search(pattern, n[0])):
+            at = bring_up(lambda n: re.search(pattern, n[0]))
         if at:
             sh("input tap %d %d" % at)
             time.sleep(1.2)
@@ -148,7 +171,7 @@ def switch(name):
     """Taps the switch with this name. Its name is also a text beside it."""
     for _ in range(6):
         at = [n for n in nodes() if n[3].get("content-desc") == name]
-        if at:
+        if at and not covered(at[-1]):
             sh("input tap %d %d" % at[-1][1:3])
             time.sleep(1.5)
             return True
@@ -254,8 +277,7 @@ def main():
     if not find("(?i)Molt reads the model"):
         tap("^Check the device$")
     time.sleep(3)
-    at = [n for n in nodes() if n[0] == "Check the device"]
-    sh("input tap %d %d" % at[-1][1:3])
+    sh("input tap %d %d" % bring_up(lambda n: n[0] == "Check the device"))
     time.sleep(1)
     shot("checking the device")
     step("the setup ends", until("is set up$", 120))
@@ -295,6 +317,17 @@ def main():
     step("the apps are on again on the device", not set(sh("pm list packages -d").split()) - before)
     tap("^Tweaks$")
     step("the tweaks are read", until("^Display$", 90))
+    tap("^Help for this page$", 10)
+    step("the manual opens at the chapter of the page", until("^Several at once|Each switch shows", 20))
+    tap("^Tools$", 10)
+    step("the tools are there", until("^Export for an AI$", 10))
+    for name, size in (("tablet", "2000x1400"), ("foldable", "1330x1210"), ("low", "1600x720")):  # the page stays while the window changes
+        sh("wm size " + size)
+        time.sleep(4)
+        step("the page stays in the window size " + name, until("^Export for an AI$", 20))
+    sh("wm size 720x1600")
+    time.sleep(4)
+    tap("^Tweaks$", 10)
     extras(sdk)
     step("no crash", APP not in "".join(x for x in adb("logcat", "-d", "-b", "crash").split("\n\n")), stop=False)
     if len(sys.argv) > 3:  # the small release build, which has other names inside
@@ -308,8 +341,7 @@ def main():
         until("^Check the device$", 40)
         if not find("(?i)Molt reads the model"):
             tap("^Check the device$", 10)
-        at = [n for n in nodes() if n[0] == "Check the device"]
-        sh("input tap %d %d" % at[-1][1:3])
+        sh("input tap %d %d" % bring_up(lambda n: n[0] == "Check the device"))
         step("the release build reads the device", until("is set up$", 120))
         sh("settings put global animator_duration_scale 1; am force-stop %s; logcat -c -b crash; am start -n %s/.MainActivity" % (APP, APP))
         time.sleep(40)

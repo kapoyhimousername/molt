@@ -33,6 +33,7 @@ jobs:
         with:
           python-version: "3.13"
       - run: python -m pip install -e ".[window,build]"
+      - run: python tools/stamp_build.py "$env:GITHUB_SHA"
       - name: Build the program folder
         run: |
           $v = python tools/make_version_file.py
@@ -97,8 +98,10 @@ jobs:
           if ($LASTEXITCODE) { throw 'The certificate was not created' }
           $cert = Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert | Sort-Object NotBefore -Descending | Select-Object -First 1
           Copy-Item dist\Molt "$env:RUNNER_TEMP\signed" -Recurse
-          powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\signing\Sign-Release.ps1 -BuildDir "$env:RUNNER_TEMP\signed" -Thumbprint $cert.Thumbprint -Iscc $env:ISCC -OutDir "$env:RUNNER_TEMP\setup"
+          python -c "import sys, zipfile; z = zipfile.ZipFile(sys.argv[1], 'w'); z.writestr('AndroidManifest.xml', b'x' * 3000000); z.close()" "$env:RUNNER_TEMP\app-release-unsigned.apk"
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\signing\Sign-Release.ps1 -BuildDir "$env:RUNNER_TEMP\signed" -Apk "$env:RUNNER_TEMP\app-release-unsigned.apk" -Thumbprint $cert.Thumbprint -Iscc $env:ISCC -OutDir "$env:RUNNER_TEMP\setup"
           $code = $LASTEXITCODE
+          if (-not (Test-Path "$env:RUNNER_TEMP\signed\_internal\molt\data\android\Molt-android.apk") -or -not (Test-Path "$env:RUNNER_TEMP\setup\Molt-android.apk")) { throw 'The Android app is missing' }
           Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)"
           Remove-Item "$env:RUNNER_TEMP\cert", "$env:RUNNER_TEMP\signed", "$env:RUNNER_TEMP\setup" -Recurse -Force
           if ($code) { throw 'Sign-Release.ps1 failed' }
