@@ -182,6 +182,8 @@ def handle_shell(st, cmd):
         tab = st["settings"].setdefault(ns, {})
         if g(1) == "get":
             return out(tab.get(key, "null")), 0
+        if g(1) == "list":
+            return out("\n".join("%s=%s" % kv for kv in sorted(tab.items()))), 0
         if g(1) == "put":
             tab[key] = g(4)
             return None, 0

@@ -102,6 +102,16 @@ jobs:
           Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)"
           Remove-Item "$env:RUNNER_TEMP\cert", "$env:RUNNER_TEMP\signed", "$env:RUNNER_TEMP\setup" -Recurse -Force
           if ($code) { throw 'Sign-Release.ps1 failed' }
+      - name: The device test as one file
+        run: |
+          python -m PyInstaller --noconfirm --clean --distpath dist-test packaging/device_test.spec
+          if ($LASTEXITCODE) { throw 'PyInstaller failed' }
+          $out = & dist-test\Molt-device-test.exe --simulated 2>&1
+          $out | Select-Object -Last 12
+          if ($LASTEXITCODE) { throw 'The device test failed on the simulated tablet' }
+          "{0:N1} MB" -f ((Get-Item dist-test\Molt-device-test.exe).Length / 1MB)
+      - uses: actions/upload-artifact@v4
+        with: { name: molt-device-test, path: dist-test/Molt-device-test.exe, retention-days: 30, if-no-files-found: error }
       - uses: actions/upload-artifact@v4
         with: { name: molt-app-folder, path: dist/Molt/, retention-days: 14, if-no-files-found: error }
       - uses: actions/upload-artifact@v4

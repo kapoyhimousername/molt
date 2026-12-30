@@ -128,13 +128,13 @@ class Log:
         self.write("I", "adb", "adb " + " ".join(shown))
 
     def answer(self, args, rc, out, err):
-        """Short answers in full. Long lists only with their size, because they hold the names of all apps."""
+        """Short answers in full. Long lists only with their size, because they hold the names of all apps. Lists of settings hold names and IDs."""
         command = args[1] if args[:1] == ["shell"] and len(args) > 1 else ""
         if "serialno" in command:
             self.hide(out.strip())
         bad = [x for x in err.split("\n") if x.strip()]
         lines = [x for x in out.split("\n") if x.strip()]
-        if command.startswith(SIZE_ONLY) and len(lines) > 3:
+        if command.startswith("settings list") and lines or command.startswith(SIZE_ONLY) and len(lines) > 3:
             lines = ["(%d lines)" % len(lines)]
         elif len(lines) > KEEP_LINES:
             lines = lines[:KEEP_LINES] + ["(%d more lines)" % (len(lines) - KEEP_LINES)]
