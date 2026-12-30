@@ -64,7 +64,7 @@ def tap(pattern, seconds=30, scroll=False):
             time.sleep(1.2)
             return True
         if scroll:
-            sh("input swipe 500 1500 500 700 250")
+            sh("input swipe 360 1150 360 550 250")
         time.sleep(0.6)
     return False
 
@@ -148,7 +148,7 @@ def switch(name):
             sh("input tap %d %d" % at[-1][1:3])
             time.sleep(1.5)
             return True
-        sh("input swipe 500 1500 500 900 250")
+        sh("input swipe 360 1150 360 700 250")
     return False
 
 
@@ -175,7 +175,7 @@ def extras(sdk):
     time.sleep(2)
     tap("^Remove Settings$", 10, scroll=True)
     for _ in range(3):
-        sh("input swipe 500 700 500 1700 200")
+        sh("input swipe 360 500 360 1200 200")
     switch("Frame rate and temperature")
     time.sleep(3)
     step("the helper ends with the last extra", "molt-helper" not in sh(helper))
@@ -186,6 +186,8 @@ def extras(sdk):
 def main():
     sdk = int(sh("getprop ro.build.version.sdk").strip())
     print(adb("install", "-r", APK, timeout=300).strip()[-200:])
+    # Fewer pixels, because the processor draws them here, and no windows about slow programs in the way of the test.
+    sh("settings put global hide_error_dialogs 1; wm size 720x1600; wm density 280")
     for _ in range(20):  # a fresh emulator is busy with itself for some minutes
         load = float(sh("cat /proc/loadavg").split()[0])
         print("load", load, flush=True)
