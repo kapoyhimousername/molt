@@ -1,0 +1,50 @@
+# Fedora package. Build it with packaging/fedora/build.sh on Fedora.
+%{!?molt_version: %global molt_version 0.0.0}
+
+Name:           molt-android
+Version:        %{molt_version}
+Release:        1%{?dist}
+Summary:        Turns off bloatware on Android devices over ADB, with undo
+License:        GPL-3.0-or-later AND OFL-1.1 AND MIT
+URL:            https://github.com/kapoyhimousername/molt
+Source0:        molt.tar.gz
+BuildArch:      noarch
+BuildRequires:  python3-devel
+BuildRequires:  desktop-file-utils
+Requires:       python3-pyside6
+Requires:       qt6-qtdeclarative
+Requires:       hicolor-icon-theme
+# Molt downloads the newest ADB from Google on request. The package of Fedora works too.
+Recommends:     android-tools
+
+%description
+Molt turns off, silences, limits or uninstalls preinstalled apps on Android phones and tablets without root.
+Every change has an undo line on the disk before it is made.
+
+%prep
+%autosetup -n molt
+
+%generate_buildrequires
+%pyproject_buildrequires
+
+%build
+%pyproject_wheel
+
+%install
+%pyproject_install
+%pyproject_save_files molt
+desktop-file-install --dir %{buildroot}%{_datadir}/applications packaging/fedora/molt.desktop
+for s in 16 24 32 48 64 96 256 512; do
+  install -Dm644 src/molt/data/brand/app/molt-$s.png %{buildroot}%{_datadir}/icons/hicolor/${s}x${s}/apps/molt.png
+done
+
+%check
+desktop-file-validate %{buildroot}%{_datadir}/applications/molt.desktop
+
+%files -f %{pyproject_files}
+%license LICENSE
+%doc README.md THIRD_PARTY_NOTICES.md
+%{_bindir}/molt
+%{_bindir}/molt-window
+%{_datadir}/applications/molt.desktop
+%{_datadir}/icons/hicolor/*/apps/molt.png

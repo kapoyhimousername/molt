@@ -116,3 +116,23 @@ jobs:
             layout-*.json
             pictures/
             install.log
+
+  fedora:
+    name: Fedora package
+    runs-on: ubuntu-24.04
+    container: fedora:latest
+    timeout-minutes: 30
+    steps:
+      - run: dnf -y install git rpm-build rpmdevtools python3-devel pyproject-rpm-macros desktop-file-utils xorg-x11-server-Xvfb mesa-dri-drivers xcb-util-cursor
+      - uses: actions/checkout@v4
+      - run: git config --global --add safe.directory "$PWD"
+      - run: packaging/fedora/build.sh
+      - run: dnf -y install ./dist/*.rpm
+      - name: A whole run through the installed window
+        run: |
+          Xvfb :9 -screen 0 3000x1900x24 &
+          sleep 2
+          cd /tmp && DISPLAY=:9 timeout 300 molt-window --ui-test ui.json || { cat ui.json; exit 1; }
+          python3 -c "import json; print(len(json.load(open('/tmp/ui.json'))['steps']), 'steps passed')"
+      - uses: actions/upload-artifact@v4
+        with: { name: molt-fedora, path: dist/*.rpm, retention-days: 14, if-no-files-found: error }
