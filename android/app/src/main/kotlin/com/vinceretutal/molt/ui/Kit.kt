@@ -52,6 +52,7 @@ import androidx.core.graphics.drawable.toBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/** A text. Weight and round letters come from the axes of the variable font. */
 @Composable
 fun T(text: String, size: Float = 14.5f, w: Int = 400, tone: Color = look.tx, modifier: Modifier = Modifier, lines: Int = Int.MAX_VALUE, mono: Boolean = false, align: TextAlign = TextAlign.Start) =
     BasicText(text, modifier, type(size, w, mono).copy(color = tone, textAlign = align), overflow = TextOverflow.Ellipsis, maxLines = lines)
@@ -68,6 +69,7 @@ fun P(lines: List<String>, modifier: Modifier = Modifier, size: Float = 14.5f, t
     BasicText(text, modifier, type(size).copy(color = tone))
 }
 
+/** Line drawings on a grid of 24 by 24, the same as in Icons.qml. */
 object Icons {
     val d = mapOf(
         "device" to "M9 2.5h6a3 3 0 0 1 3 3v13a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3v-13a3 3 0 0 1 3-3zM10.5 18.5h3",
@@ -84,12 +86,14 @@ object Icons {
         "info" to "M20.500 12a8.500 8.500 0 1 1-17 0 8.500 8.500 0 0 1 17 0zM12 11v5M12 8h.01")
 }
 
+/** A drawing from Icons. */
 @Composable
 fun Glyph(name: String, size: Dp = 22.dp, color: Color = look.tx, stroke: Float = 2f, modifier: Modifier = Modifier) {
     val path = remember(name) { PathParser().parsePathString(Icons.d[name] ?: "").toPath() }
     Canvas(modifier.size(size)) { scale(this.size.width / 24f, Offset.Zero) { drawPath(path, color, style = Stroke(stroke, cap = StrokeCap.Round, join = StrokeJoin.Round)) } }
 }
 
+/** A press without the grey wave of Android. glass() draws the light. */
 @Composable
 fun Modifier.press(label: String = "", role: Role = Role.Button, enabled: Boolean = true, onClick: () -> Unit) =
     clickable(remember { MutableInteractionSource() }, null, enabled, label.ifEmpty { null }, role, onClick)
@@ -98,6 +102,7 @@ fun Modifier.press(label: String = "", role: Role = Role.Button, enabled: Boolea
 @Composable
 fun Modifier.tap(label: String, enabled: Boolean = true, onClick: () -> Unit) = semantics { contentDescription = label }.press(label, enabled = enabled, onClick = onClick)
 
+/** A button: main (blue), plain or quiet. */
 @Composable
 fun Btn(text: String, modifier: Modifier = Modifier, main: Boolean = false, tiny: Boolean = false, quiet: Boolean = false, tone: Color = look.tx, busy: Boolean = false, enabled: Boolean = true, fill: Color? = null, onClick: () -> Unit) {
     val h = if (tiny) 38.dp else 52.dp
@@ -111,6 +116,7 @@ fun Btn(text: String, modifier: Modifier = Modifier, main: Boolean = false, tiny
     }
 }
 
+/** Fades the whole element at once, so that parts on top of each other do not shine through. */
 fun Modifier.graphicsAlpha(a: Float) = drawWithContent { drawContext.canvas.saveLayer(androidx.compose.ui.geometry.Rect(Offset.Zero, size), Paint().apply { alpha = a }); drawContent(); drawContext.canvas.restore() }
 
 @Composable
@@ -119,6 +125,7 @@ fun Spin(size: Dp, color: Color) {
     Canvas(Modifier.size(size)) { val s = this.size.width / 9; drawArc(color, turn, 250f, false, Offset(s, s), Size(this.size.width - 2 * s, this.size.height - 2 * s), style = Stroke(s, cap = StrokeCap.Round)) }
 }
 
+/** A switch. The key slides with a spring. */
 @Composable
 fun Sw(on: Boolean, label: String, tone: Color = look.blue, enabled: Boolean = true, onToggle: () -> Unit) {
     val look = look
@@ -156,6 +163,7 @@ fun Seg(options: List<String>, index: Int, modifier: Modifier = Modifier, onPick
     }
 }
 
+/** A progress bar. Without a value it swims from side to side. */
 @Composable
 fun Track(value: Float?, modifier: Modifier = Modifier, tone: Color = look.blue) {
     val look = look
@@ -170,15 +178,18 @@ fun Track(value: Float?, modifier: Modifier = Modifier, tone: Color = look.blue)
     }
 }
 
+/** The surface of a group of rows. Content lies on solid color, never on glass. */
 @Composable
 fun Panel(modifier: Modifier = Modifier, pad: Dp = 0.dp, content: @Composable ColumnScope.() -> Unit) = Column(modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(look.pane).padding(pad), content = content)
 
 @Composable
 fun Line(start: Dp = 64.dp) = Box(Modifier.fillMaxWidth().padding(start = start, end = 16.dp).height(1.dp).background(look.line))
 
+/** Content that opens and closes. */
 @Composable
 fun Fold(open: Boolean, content: @Composable () -> Unit) = AnimatedVisibility(open, enter = expandVertically(spring(.85f, 380f)) + fadeIn(tween(200)), exit = shrinkVertically(spring(1f, 480f)) + fadeOut(tween(140))) { content() }
 
+/** A text field. */
 @Composable
 fun Field(value: String, hint: String, modifier: Modifier = Modifier, icon: String = "", mono: Boolean = false, lines: Int = 1, options: KeyboardOptions = KeyboardOptions.Default, onChange: (String) -> Unit) {
     val look = look
@@ -222,6 +233,7 @@ fun AppIcon(pkg: String, size: Dp = 40.dp, peeled: Boolean = false, gray: Boolea
 }
 private val cache = object : LinkedHashMap<String, ImageBitmap>(300, .7f, true) { override fun removeEldestEntry(e: MutableMap.MutableEntry<String, ImageBitmap>?) = size > 500 }
 
+/** Names and values below each other. Empty values are left out. */
 @Composable
 fun Facts(list: List<Triple<String, String, Color?>>, modifier: Modifier = Modifier, gap: Dp = 112.dp) = Column(modifier, verticalArrangement = Arrangement.spacedBy(7.dp)) {
     list.filter { it.second.isNotEmpty() }.forEach { (a, b, c) -> Row { T(a, 13.5f, tone = look.tx3, modifier = Modifier.width(gap).padding(end = 10.dp)); T(b, 13.5f, if (c != null && c != look.tx) 600 else 400, c ?: look.tx, mono = a == "Package") } }

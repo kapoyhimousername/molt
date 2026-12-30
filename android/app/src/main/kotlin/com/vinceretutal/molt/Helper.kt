@@ -37,6 +37,7 @@ object Helper {
     private val fps = Fps()
     private val work = Executors.newCachedThreadPool()
 
+    /** Starts as the shell user through app_process, without an installation. The arguments are the port, and the key comes in a variable, because other apps can read arguments. */
     @JvmStatic
     fun main(args: Array<String>) {
         val key = System.getenv("MOLT_KEY")?.toByteArray() ?: exitProcess(2)
@@ -65,6 +66,7 @@ object Helper {
     private val told = HashSet<String>()
     private fun complain(what: String, e: Throwable) { val text = "$what: ${e.cause ?: e}"; if (synchronized(told) { told.add(text) }) println(text) }
 
+    /** Sends one line to the app. */
     private fun tell(o: JSONObject) { val t = out ?: return; synchronized(this) { runCatching { t.write((o.toString() + "\n").toByteArray()); t.flush() } } }
 
     private fun take(d: JSONObject) {
@@ -76,6 +78,7 @@ object Helper {
         }
     }
 
+    /** One command as the shell user. */
     private fun run(command: String): Pair<Int, String> = try {
         val p = ProcessBuilder("sh", "-c", command).redirectErrorStream(true).start()
         p.outputStream.close()

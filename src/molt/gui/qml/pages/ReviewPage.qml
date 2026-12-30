@@ -1,6 +1,7 @@
 import QtQuick
 import "../parts"
 
+// Every change before it is made, the progress while it is made, and the result.
 Item {
     id: g
     readonly property bool finished: Store.run === "done"

@@ -51,6 +51,7 @@ private fun how(action: String, kind: String) = when (action) {
     else -> ""
 }
 
+/** The list of apps. In a wide window the details stand beside it. The header and the pill float over the list as glass. */
 @Composable
 fun AppsPage(s: Store) {
     val reading = s.busy["check"] == true || s.busy["answer"] == true
@@ -118,9 +119,11 @@ fun AppsPage(s: Store) {
     }
 }
 
+/** A number whose digits roll. */
 @Composable
 fun Roll(n: Int) = Row { n.toString().padStart(2, ' ').forEachIndexed { i, c -> key(i) { androidx.compose.animation.AnimatedContent(c, transitionSpec = { androidx.compose.animation.ContentTransform(androidx.compose.animation.slideInVertically(spring(.6f, 420f)) { it } + fadeIn(), androidx.compose.animation.slideOutVertically(spring(.9f, 420f)) { -it } + fadeOut()) }, label = "digit") { T(it.toString().trim(), 26f, 640) } } } }
 
+/** One app. Its switch selects the suggested action. */
 @Composable
 private fun AppRow(s: Store, a: Item, first: Boolean, last: Boolean, open: Boolean, chosen: Boolean, toggle: () -> Unit) {
     val look = look
@@ -158,6 +161,7 @@ private fun Details(s: Store, a: Item) = Column(verticalArrangement = Arrangemen
     if (a.free.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { T("Free replacement: ${a.free}", 13.5f, tone = look.tx2, modifier = Modifier.weight(1f)); Btn("Open its page", tiny = true) { s.call("replacement", JSONObject().put("package", a.pkg)) } }
 }
 
+/** The question about unknown apps for an AI, and its answer. */
 @Composable
 private fun Ask(s: Store) {
     val context = LocalContext.current
@@ -169,6 +173,7 @@ private fun Ask(s: Store) {
     }
 }
 
+/** Every change before it is made, the progress, and the wait for the restart. */
 @Composable
 fun ReviewPage(s: Store) {
     val rv = s.review
@@ -209,6 +214,7 @@ fun ReviewPage(s: Store) {
     }
 }
 
+/** The result of a run. */
 @Composable
 private fun Done(s: Store) {
     val r = s.result ?: return
@@ -232,6 +238,7 @@ private fun Rows(list: List<JSONObject>, sub: (JSONObject) -> String, peeled: Bo
     list.forEachIndexed { i, r -> if (i > 0) Line(); Row(Modifier.fillMaxWidth().padding(12.dp, 9.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { AppIcon(r.getString("package"), 40.dp, peeled); Column(Modifier.weight(1f)) { T(r.getString("name"), 15f, 600, lines = 1); T(sub(r), 13f, tone = look.tx2, lines = 1) }; end(r) } }
 }
 
+/** All runs with their changes. */
 @Composable
 fun UndoPage(s: Store) = Page("Undo") {
     val h = s.history
@@ -244,6 +251,7 @@ fun UndoPage(s: Store) = Page("Undo") {
     }
 }
 
+/** What an update brought back. */
 @Composable
 fun RepairPage(s: Store) {
     val d = s.drift
@@ -257,6 +265,7 @@ fun RepairPage(s: Store) {
     }
 }
 
+/** Settings of the device, in two columns when there is room. */
 @Composable
 fun TweaksPage(s: Store) {
     val wide = LocalRoom.current.width >= 760.dp
@@ -292,6 +301,7 @@ fun TweaksPage(s: Store) {
     }
 }
 
+/** One setting with its value on the device. A dangerous one asks first. */
 @Composable
 private fun Tweak(s: Store, t: JSONObject) {
     val id = t.getString("id")
@@ -321,6 +331,7 @@ private fun Tweak(s: Store, t: JSONObject) {
     }
 }
 
+/** The setup steps. */
 @Composable
 fun SetupPage(s: Store, pair: () -> Unit) = Page(if (s.ready) "${s.device?.text("name")} is set up" else "Set up Molt") {
     P(if (s.ready) listOf("Molt connects by itself when you open it.") else listOf("You need this once.", "No PC is needed. The device has to be in a Wi-Fi network."))
@@ -353,6 +364,7 @@ fun SetupPage(s: Store, pair: () -> Unit) = Page(if (s.ready) "${s.device?.text(
     if (s.after.isNotEmpty()) Panel(pad = 16.dp) { T("After you are done", 15f, 600); Spacer(Modifier.height(6.dp)); P(s.after) }
 }
 
+/** What opens over the page: About, a managed device, the first installation of an app, keyboards. */
 @Composable
 fun Sheets(s: Store) = AnimatedVisibility(s.sheet.isNotEmpty(), Modifier.fillMaxSize(), fadeIn(tween(180)) + scaleIn(spring(.7f, 420f), .93f), fadeOut(tween(150)) + scaleOut(tween(180), .96f)) {
     var kept by remember { mutableStateOf(s.sheet) }
@@ -391,6 +403,7 @@ fun Sheets(s: Store) = AnimatedVisibility(s.sheet.isNotEmpty(), Modifier.fillMax
     }
 }
 
+/** The installed keyboards. The test on the lock screen needs the PC. */
 @Composable
 private fun Boards(s: Store) {
     val b = s.boards

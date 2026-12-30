@@ -6,7 +6,7 @@ Molt removes, disables or limits unwanted apps on Android phones and tablets ove
 
 It works without an LLM and without a cloud service. A built-in catalog and public ratings give the suggestions, and you choose.
 
-Status: **2.0.0.dev0.** The Windows app, the installer, the Fedora package and the Android app exist and pass their tests with simulated devices and Android emulators. The next step is the [device test](docs/device-test.md) on the real devices. [docs/tracker.md](docs/tracker.md) lists what is open.
+Status: **2.0.0**, the first release. The device test ran on a OnePlus Pad Pro with ColorOS 17. The apps pass their tests with simulated devices and Android emulators. vivo and Xiaomi devices follow. [docs/tracker.md](docs/tracker.md) lists what is open.
 
 ## Supported devices
 
@@ -28,7 +28,7 @@ Test devices of the project: vivo X300 Ultra (V2547A, OriginOS 7) and OnePlus Pa
 
 ## Quick start
 
-[docs/guide.md](docs/guide.md) explains the installation and every page of the Windows app and the Android app.
+[docs/guide.md](docs/guide.md) explains the installation and every page of the Windows app and the Android app. The same manual is inside both apps under **Help**, and [docs/guide.pdf](docs/guide.pdf) is a copy to print.
 
 The command line needs Python 3.9 or newer in a repository copy:
 
@@ -50,11 +50,15 @@ py -3 molt-cli.py finish                # one restart, checks and report
 | Document | Content |
 | --- | --- |
 | [AGENTS.md](AGENTS.md) | Rules and entry point for every contributor, human or LLM |
+| [docs/continue.md](docs/continue.md) | How any person or LLM goes on with the work |
 | [docs/tracker.md](docs/tracker.md) | Requirements, tasks, open questions and their state |
 | [docs/decisions.md](docs/decisions.md) | Decisions with their reasons |
 | [docs/architecture.md](docs/architecture.md) | Modules, data flow, files, Linux and Android |
 | [docs/guide.md](docs/guide.md) | The Windows app and the Android app |
 | [docs/command-line.md](docs/command-line.md) | The same steps as commands |
+| [docs/fixes.md](docs/fixes.md) | Faults that happened, and the code that prevents them |
+| [docs/devices.md](docs/devices.md) | What real devices showed |
+| [docs/testing.md](docs/testing.md) | All checks, for users and developers |
 | [docs/device-test.md](docs/device-test.md) | The test program for real devices |
 | [docs/releasing.md](docs/releasing.md) | Build, sign and publish |
 | [docs/managed-device.md](docs/managed-device.md) | "An app is registered as the owner of this device" |

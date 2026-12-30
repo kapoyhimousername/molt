@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls.Basic
 import "../parts"
 
+// The list of apps in groups, with search and levels. Rows are made on demand, because a device has more than 400 apps.
 Item {
     id: g
     property var openRow: ({})

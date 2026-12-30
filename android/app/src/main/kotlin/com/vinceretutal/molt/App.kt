@@ -12,6 +12,7 @@ import org.lsposed.hiddenapibypass.HiddenApiBypass
 import java.io.File
 import java.util.concurrent.Executors
 
+/** The process of the app. The engine, the state of the screens and the extras live here, so a new screen after a rotation finds them again. */
 class App : Application() {
     lateinit var host: Host
         private set
@@ -60,6 +61,7 @@ class Host(private val app: App) {
     fun exec(command: String, millis: Int) = shell.exec(command, millis)
     fun open(command: String) = shell.open(command)
     fun emit(kind: String, text: String) { main.post { app.store.arrived(kind, text) } }
+    /** Name and version of every package, from Android itself. The PC needs a helper for that. */
     fun labels(): String {
         val pm = app.packageManager
         val all = JSONObject()
@@ -70,6 +72,7 @@ class Host(private val app: App) {
         }
         return all.toString()
     }
+    /** Copies a file to a folder that the shell user can read, for "pm install". */
     fun share(path: String): String {
         val copy = File(app.getExternalFilesDir(null), File(path).name)
         File(path).copyTo(copy, overwrite = true)

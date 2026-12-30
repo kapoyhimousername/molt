@@ -118,6 +118,8 @@ def read_text(path, default=None):
 
 
 def read_json(path, default=None):
+    """The content of a JSON file. A missing file gives "default", or an error for the user when there is none.
+    utf-8-sig, because Notepad and PowerShell write a mark at the start of the file."""
     if not os.path.exists(path):
         if default is not None:
             return default
@@ -225,6 +227,7 @@ def load_rules(ws):
 
 
 class Workspace(object):
+    """The folder with everything that belongs to the user: settings, devices, runs, own rules and logs. It stays when Molt is updated or removed."""
     def __init__(self, root=None):
         if root is None:
             root = os.environ.get("MOLT_HOME") or default_home()
@@ -299,6 +302,7 @@ def workspace_lock(ws):
 # ----------------------------------------------------------------------------
 
 def find_adb(settings):
+    """The adb program: the one from the settings, then the PATH, then the usual folders. Raises an error for the user when there is none."""
     cand = []
     if settings.get("adb_path"):
         cand.append(settings["adb_path"])
@@ -340,6 +344,8 @@ TRANSPORT = None
 
 
 class Adb(object):
+    """One device over adb. Every command goes through run(), which writes the log, hides private values and waits when the device drops out.
+    On the phone, core.TRANSPORT answers in place of the adb program."""
     def __init__(self, settings, log=None):
         cmd = settings.get("adb_command") or []
         if TRANSPORT:
@@ -536,6 +542,7 @@ class Adb(object):
 # ----------------------------------------------------------------------------
 
 def parse_pm_list(text, with_paths=False):
+    """Package names from "pm list packages". With paths, a list of (package, path). Android writes " uid:..." behind some lines, and that part is cut."""
     res = []
     for line in text.split("\n"):
         line = line.strip()
@@ -672,6 +679,7 @@ def _size_to_kb(tok):
 
 
 def parse_meminfo(text):
+    """Total, free and used memory, and the memory of each process, from "dumpsys meminfo". Values that a ROM leaves out stay None."""
     res = {"total_kb": None, "free_kb": None, "used_kb": None, "pss": {}, "pss_found": False}
     for key, field in (("Total RAM", "total_kb"), ("Free RAM", "free_kb"), ("Used RAM", "used_kb")):
         m = re.search(key + r":\s*([\d,]+)\s*K", text or "")
@@ -712,6 +720,7 @@ def parse_thermal(text):
 
 
 def parse_battery(text):
+    """Charge in percent and temperature in degrees from "dumpsys battery". Android reports tenths of a degree."""
     res = {"level": None, "temp_c": None}
     m = re.search(r"^\s*level:\s*(\d+)", text or "", re.M)
     if m:
@@ -834,6 +843,7 @@ class Protector(object):
 # ----------------------------------------------------------------------------
 
 class Uad(object):
+    """The package list of UAD-ng. Names are compared without case, because the list and some ROMs differ in it."""
     def __init__(self, path):
         self.data = {}
         self.lower = {}
@@ -905,6 +915,8 @@ PROPS = [
 
 
 class Device(object):
+    """Model, ROM and Android version from the build properties. "skin" is the readable name of the ROM, such as ColorOS 17.
+    The properties of ColorOS and OriginOS are different, and a new version can rename them. Read a new one here and nowhere else."""
     def __init__(self, adb, props):
         self.adb = adb
         self.props = props
@@ -963,6 +975,7 @@ class Device(object):
 
 
 def platform_notes(dev, play_installed):
+    """What this ROM is known to refuse, as sentences for the report. Each note names where the fact comes from."""
     p = dev.props
     vivo = bool(p.get("ro.vivo.os.name") or p.get("ro.vivo.os.build.display.id"))
     oplus = bool(p.get("ro.build.version.oplusrom.display") or p.get("ro.build.version.opporom") or p.get("ro.build.version.oplusrom"))
@@ -1066,6 +1079,8 @@ def check_not_managed(adb, settings, did, policy=None):
 
 
 def collect_roles(adb, sdk):
+    """Packages that have a job right now: home screen, keyboard, phone, messages, browser, assistant and more, with that job as the reason.
+    They are locked, whatever the catalog says. The list is read again before each run, because the user can change a default app at any time."""
     roles = {}
 
     def add(pkgs, why):
@@ -1093,6 +1108,7 @@ def collect_roles(adb, sdk):
 # ----------------------------------------------------------------------------
 
 def _download(url, dest, timeout=60):
+    """Loads a file into a second file first, so that a broken download never replaces a good copy."""
     req = urllib.request.Request(url, headers={"User-Agent": "molt/%s" % TOOL_VERSION})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         data = r.read()
@@ -1164,6 +1180,8 @@ def list_packages(adb, flags=""):
 
 
 def capture_lists(adb, outdir, prefix):
+    """Saves the package lists of the device (all, system, downloaded, disabled) and returns them. Raises an error when a list is empty,
+    because an empty list once looked like "all apps are gone"."""
     cmds = {
         prefix + "_all.txt": "-f -u",
         prefix + ".txt": "",
@@ -1180,6 +1198,7 @@ def capture_lists(adb, outdir, prefix):
 
 
 def capture_measurements(adb, sdk, outdir, suffix):
+    """Saves storage, memory, battery, temperature and processor load as the device prints them."""
     m = {}
     items = [
         ("df_%s.txt" % suffix, "df /data"),
@@ -1199,6 +1218,7 @@ def capture_measurements(adb, sdk, outdir, suffix):
 
 
 def summarize_measurements(m, suffix):
+    """The numbers of capture_measurements() for the report."""
     df = parse_df(m.get("df_%s.txt" % suffix, ""))
     mem = parse_meminfo(m.get("meminfo_%s.txt" % suffix, ""))
     return {
@@ -1212,6 +1232,8 @@ def summarize_measurements(m, suffix):
 
 
 def new_context(ws, device_id_arg=None, need_connect=True):
+    """Connects and returns (settings, adb, device, id of the device). The id belongs to a key made from the serial number, so two devices of the
+    same model stay apart. The serial number itself is not stored."""
     ws.ensure()
     settings = ws.settings()
     adb = Adb(settings)
@@ -1275,6 +1297,7 @@ def read_present_settings(adb):
 
 
 def cmd_snapshot(ws, args):
+    """Reads the device into a new run folder. Changes nothing."""
     if not args.skip_upstream:
         sync_upstream(ws, ws.settings(), offline=args.offline)
     settings, adb, dev, did = new_context(ws, args.device_id)
@@ -1424,6 +1447,7 @@ def cmd_snapshot(ws, args):
 
 
 def build_bundle(ws, did, run_dir, summary, drift):
+    """Copies the files that a reviewer needs into one folder. The folder holds no serial number and no account."""
     b = os.path.join(run_dir, "review_bundle")
     os.makedirs(b, exist_ok=True)
     snap = os.path.join(run_dir, "snapshot")
@@ -1485,6 +1509,7 @@ def build_bundle(ws, did, run_dir, summary, drift):
 
 
 def plan_template(summary):
+    """An empty plan for this snapshot. The hash ties the plan to the snapshot, so a plan can never be used on another device or an older reading."""
     return {
         "plan_schema": PLAN_SCHEMA,
         "device_id": summary.get("device_id"),
@@ -1507,6 +1532,7 @@ def plan_template(summary):
 # ----------------------------------------------------------------------------
 
 def latest_run_dir(ws, did, status=None):
+    """The newest run folder, or the newest one with one of these states."""
     rd = ws.runs_dir(did)
     if not os.path.isdir(rd):
         return None
@@ -1537,6 +1563,8 @@ def find_run(ws, run_arg, status=None):
 
 
 def validate_plan(plan, run, summary, packages_csv_rows, protector):
+    """Checks a plan against the snapshot and all protection rules. Returns (errors, warnings). A plan with one error is not used at all.
+    Every plan passes here, whether it comes from the window, the command line or an LLM."""
     errors, warnings = [], []
     if not isinstance(plan, dict):
         return ["The plan is not a JSON object."], warnings
@@ -1640,6 +1668,7 @@ def run_protector(ws, run_dir, did):
 
 
 def get_clipboard_text():
+    """The text of the clipboard through the tools of the system, for the command line only."""
     try:
         import tkinter
         r = tkinter.Tk()
@@ -1659,6 +1688,7 @@ def get_clipboard_text():
 
 
 def extract_json_object(text):
+    """Finds the plan in a text that may have other text around it."""
     t = text.strip()
     blocks = re.findall(r"```json\s*\n(.*?)\n```", t, re.S) + re.findall(r"```[A-Za-z]*\s*\n(.*?)\n```", t, re.S)
     for b in blocks:
@@ -1678,6 +1708,7 @@ def extract_json_object(text):
 
 
 def cmd_save_plan(ws, args):
+    """Reads a plan, checks it, and saves it in the run folder."""
     run_dir = find_run(ws, args.run, status=("snapshot", "planned"))
     run = read_json(os.path.join(run_dir, "run.json"))
     if args.file:
@@ -1925,6 +1956,9 @@ def cmd_unknown(ws, args):
 # ----------------------------------------------------------------------------
 
 class Applier(object):
+    """Makes the changes of one plan. For each item: write the undo line to the disk, make the change, read the device back, log the result.
+    Keep this order. When the cable comes off in the middle, the undo line exists already.
+    The act_... functions return "done", "already", "refused", "failed" or "dry", and note what the device said."""
     def __init__(self, ws, settings, adb, dev, did, run_dir, plan, dry_run, label=None):
         self.ws, self.settings, self.adb, self.dev, self.did = ws, settings, adb, dev, did
         self.run_dir, self.plan, self.dry = run_dir, plan, dry_run
@@ -2012,6 +2046,8 @@ class Applier(object):
 
     # ---- actions ----
     def act_uninstall(self, it, rec):
+        """Uninstalls for user 0. The install file of a system app stays on the read-only partition, so it can come back.
+        Android 17 refuses this for system apps. With the opt-in helper Molt asks the package service directly (onphone.uninstall17)."""
         pkg = it["package"]
         if not self.is_installed(pkg):
             rec["notes"].append("already removed for user 0")
@@ -2055,6 +2091,7 @@ class Applier(object):
         return "refused"
 
     def act_disable(self, it, rec):
+        """Turns the app off. ColorOS 17 and OriginOS 7 refuse this for some of their own apps, and run_item() then uses a weaker action."""
         pkg = it["package"]
         if not self.is_installed(pkg):
             rec["notes"].append("not installed for user 0")
@@ -2085,6 +2122,7 @@ class Applier(object):
         return f.get("user0_suspended")
 
     def act_suspend(self, it, rec):
+        """Suspends the app: it stays visible with a grey icon and does not open. This works on ColorOS 17 when disable and limits are refused."""
         pkg = it["package"]
         if not self.is_installed(pkg):
             rec["notes"].append("not installed for user 0")
@@ -2165,6 +2203,7 @@ class Applier(object):
         return ok, failed
 
     def act_bg_restrict(self, it, rec, comment_prefix="background-restricted "):
+        """Limits the work in the background: app-op RUN_ANY_IN_BACKGROUND, standby bucket, and the battery exception. The state from before is noted for the undo."""
         pkg = it["package"]
         if not self.is_installed(pkg):
             rec["notes"].append("not installed for user 0")
@@ -2208,6 +2247,7 @@ class Applier(object):
         return "failed"
 
     def act_mute(self, it, rec):
+        """Blocks the notifications, through the permission on Android 13 and newer and through the app-op."""
         pkg = it["package"]
         if not self.is_installed(pkg):
             rec["notes"].append("not installed for user 0")
@@ -2284,6 +2324,7 @@ class Applier(object):
         return "partial" if ok else "failed"
 
     def act_restrict_overlay(self, it, rec):
+        """Forbids windows over other apps."""
         pkg = it["package"]
         if not self.is_installed(pkg):
             return "already"
@@ -2321,6 +2362,7 @@ class Applier(object):
         return why + ("; " + after if act in ("uninstall", "disable", "suspend") else "") if why else ""
 
     def run_item(self, it):
+        """One item of the plan with its fallback. The plan names in "if_refused" what follows when the ROM refuses the wanted action."""
         rec = {"id": it["id"], "package": it["package"], "group": it["group"], "name": it.get("name", ""),
                "requested_action": it["action"], "final_action": "none", "status": "", "notes": [], "steps": [],
                "prior": {}, "evidence": it.get("evidence", ""), "network_block": bool(it.get("network_block")),
@@ -2385,6 +2427,7 @@ class Applier(object):
         return st
 
     def apply_setting(self, s):
+        """Writes one setting with an undo line, and reads it back. A value that cannot be read before the change is not changed."""
         rec = {"id": s["id"], "key": s["key"], "namespace": s.get("namespace", "global"), "steps": [], "notes": [],
                "status": ""}
         ns, key, val = rec["namespace"], s["key"], str(s["value"])
@@ -2442,6 +2485,7 @@ class Applier(object):
             self.log("shizuwall", "NET", "broadcast block", out)
 
     def execute(self):
+        """The whole plan: checks the locks once more, runs the items, and writes results and rollback files after each one."""
         heading(("DRY RUN (nothing will change): " if self.dry else "APPLYING: ") + "plan for %s" % self.label)
         items = list(self.plan.get("items") or [])
         EVENT("plan", total=len(items) + len(self.plan.get("settings") or []))
@@ -2602,6 +2646,7 @@ def write_rollback_files(run_dir, entries, model, label, run_id, adb_path):
 
 
 def cmd_apply(ws, args):
+    """Dry run, or with --execute the real run."""
     try:
         run_dir = find_run(ws, args.run, status=("planned", "applied_dry", "applying"))
     except ToolError:
@@ -2721,6 +2766,8 @@ def wait_for_unlock(adb, timeout=300):
 
 
 def cmd_finish(ws, args):
+    """Restart, wait for the unlock, compare every change with the device, measure, write the report and the approved state.
+    The wait for the first unlock matters: before it, Android hides the state of many apps."""
     run_dir = find_run(ws, args.run, status=("applied", "finishing"))
     run = read_json(os.path.join(run_dir, "run.json"))
     if run.get("status") == "finishing" and not args.no_reboot:
@@ -2769,6 +2816,7 @@ def cmd_finish(ws, args):
                 reverted.append(rec)
 
     def still_ok(rec):
+        """Whether a change holds after the restart."""
         pkg = rec["package"]
         if rec["final_action"] == "disable":
             if pkg in parse_pm_list(adb.shell("pm list packages --user 0 -d " + pkg)):
@@ -2878,6 +2926,7 @@ HAND_CHECKS = (
 
 
 def build_report(run_dir, run, results, dev, lists_after, meas_after, crash, health, retried_ok):
+    """Writes report.md, the result of a run for people."""
     snap = os.path.join(run_dir, "snapshot")
     summ_b = read_json(os.path.join(snap, "device_summary.json"))
     mb = summ_b["measurements_before"]
@@ -3015,6 +3064,7 @@ def prune_network_targets(st):
 
 
 def update_state(ws, did, dev, run, plan, results, lists_after, settings):
+    """Merges a run into desired_state.json, the approved state that "reconcile" repairs after a system update."""
     ddir = ws.device_dir(did)
     sp = os.path.join(ddir, "desired_state.json")
     st = read_json(sp, default={})
@@ -3081,6 +3131,7 @@ def update_state(ws, did, dev, run, plan, results, lists_after, settings):
 
 
 def regenerate_rollback_all(ws, did):
+    """Writes the files that undo every run, newest first. They need only adb, so they work when Molt itself does not."""
     rd = ws.runs_dir(did)
     runs = [n for n in sorted(os.listdir(rd), reverse=True) if os.path.exists(os.path.join(rd, n, "rollback.bat"))]
     bat = ["@echo off", "setlocal", "REM Undo EVERY run on this device, newest run first. Generated by Molt %s." % TOOL_VERSION,
@@ -3102,6 +3153,7 @@ def regenerate_rollback_all(ws, did):
 # ----------------------------------------------------------------------------
 
 def compute_drift(ws, did, adb, dev, desired, lists=None, current_profile=None):
+    """Compares the device with the approved state: what came back, which setting changed, which app is new."""
     if lists is None:
         tmp = {}
         tmp["all"] = list_packages(adb, "-f -u")
@@ -3220,6 +3272,7 @@ def compute_drift(ws, did, adb, dev, desired, lists=None, current_profile=None):
 
 
 def drift_markdown(dr):
+    """The result of compute_drift() as a text."""
     L = ["# Drift report (%s)" % dr["device_id"], "",
          "Checked %s. Build before: %s. Build now: %s. OS change: **%s**." % (dr["checked_at"], dr["build_before"] or "-", dr["build_now"], dr["os_change"]), "",
          "## REGRESSED (%d): approved changes the system undid" % len(dr["regressed"]), ""]
@@ -3246,6 +3299,7 @@ def drift_markdown(dr):
 
 
 def cmd_reconcile(ws, args):
+    """Shows what came back after an update, and with --execute repairs the approved items only. It never adds a new change."""
     settings, adb, dev, did = new_context(ws, args.device_id)
     ddir = ws.device_dir(did)
     desired = read_json(os.path.join(ddir, "desired_state.json"), default={})
@@ -3341,6 +3395,7 @@ def cmd_reconcile(ws, args):
 # ----------------------------------------------------------------------------
 
 def cmd_init(ws, args):
+    """Creates the workspace and loads the package list."""
     ws.ensure()
     s = ws.settings()
     ws.save_settings(s)  # writes refreshed help texts and newly added keys, even if adb is missing below
@@ -3390,6 +3445,7 @@ def limits_help(dev):
 
 
 def cmd_doctor(ws, args):
+    """Checks adb, the connection, the owner of the device and whether the ROM accepts limits. This finishes the setup of a device."""
     if cmd_init(ws, args):
         return 1
     settings, adb, dev, did = new_context(ws, args.device_id)
@@ -3569,6 +3625,7 @@ def cmd_adb_setup(ws, args):
 
 
 def cmd_status(ws, args):
+    """Shows the devices, the last runs and the next step."""
     ws.ensure()
     for did in sorted(os.listdir(ws.devices_dir)):
         dd = ws.device_dir(did)
@@ -3585,6 +3642,7 @@ def cmd_status(ws, args):
 
 
 def cmd_inspect(ws, args):
+    """Everything that is known about one package: device, catalog, rules."""
     settings, adb, dev, did = new_context(ws, args.device_id)
     pkgs = [p.strip() for p in args.packages.split(",") if p.strip()]
     for p in pkgs:
@@ -3630,6 +3688,7 @@ def cmd_inspect(ws, args):
 
 
 def cmd_set_keep(ws, args):
+    """Adds a package to the own rules of the user, so that nothing touches it."""
     settings, adb, dev, did = (None, None, None, args.device_id)
     if did and not DEVICE_ID_RE.match(did):
         raise ToolError("Invalid device id: " + did)
@@ -3655,6 +3714,7 @@ def undo_failed(rc, out):
 
 
 def cmd_restore(ws, args):
+    """Undoes one app, one setting or one run, and reads the device back. It works without a finished setup."""
     settings, adb, dev, did = new_context(ws, args.device_id)
     name = (args.package or args.setting).strip()
     if args.package and not PKG_RE.match(name):
@@ -3735,6 +3795,7 @@ def cmd_selftest(ws, args):
 # ----------------------------------------------------------------------------
 
 def build_parser():
+    """The command line. The engine of the window uses the same commands through Engine.run()."""
     ap = argparse.ArgumentParser(prog="molt", description="Reversible Android debloating over ADB, with drift repair after system updates.")
     ap.add_argument("--version", action="version", version="Molt " + TOOL_VERSION)
     ap.add_argument("--home", help="workspace folder (default: MOLT_HOME, else the per-user data folder)")
@@ -3835,6 +3896,7 @@ HANDLERS = {"init": cmd_init, "doctor": cmd_doctor, "upstream": lambda w, a: syn
 
 
 def main(argv=None):
+    """Runs one command. Expected errors end with code 1 and a sentence, without a traceback."""
     args = build_parser().parse_args(argv)
     ws = Workspace(args.home)
     ws.ensure()

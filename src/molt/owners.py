@@ -47,6 +47,8 @@ class Found:
 
 
 def _from_dumpsys(text):
+    """Owner records from "dumpsys device_policy". Only whole records count. A line such as "Device Owner Type: -1" is no owner, and reading it
+    as one was the defect that called the tablet of the owner managed."""
     owners, unclear, current, depth = [], [], None, 0
     for line in (text or "").split("\n"):
         indent = len(line) - len(line.lstrip())
@@ -100,6 +102,7 @@ def _from_users(text):
 
 
 def read(dumpsys_text, list_text="", users_text=""):
+    """Owner records from both commands, because each of them misses some."""
     owners, unclear = _from_dumpsys(dumpsys_text)
     listed = _from_list(list_text)
     if listed is not None:
@@ -125,10 +128,12 @@ def read(dumpsys_text, list_text="", users_text=""):
 
 
 class Verdict:
+    """Whether Molt may work on the device, and why not."""
     def __init__(self, blocked, notes, unclear):
         self.blocked, self.notes, self.unclear = blocked, notes, unclear
 
     def message(self, command):
+        """The verdict as sentences with the next step."""
         if self.unclear and not self.blocked_owners:
             return ("Android printed an owner entry that Molt cannot read: %s. Nothing was changed. "
                     "Run '%s owners' and report its output." % (" | ".join(self.unclear[:3]), command))

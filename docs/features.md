@@ -11,7 +11,7 @@ Read at commit `9426375` of 2026-12-22.
 | A partial scan locks the changes | A failed or empty app list stops the run | done |
 | Read-back after every command | Existed already. Extended to undo | done |
 | Unsafe packages stay blocked in imports too | Rules run on every plan, whatever its source | done |
-| State file that can be exported, compared and applied after an OTA | Export and import of `desired_state.json`, with a review before use. Useful to set up a second device for family | done, About Molt |
+| State file that can be exported, compared and applied after an OTA | Export and import of `desired_state.json`, with a review before use. Useful to set up a second device for family | done, Help, Tools |
 | Confirmation with full list and counts before bulk removal | Page Review | done |
 | Disabled and uninstalled apps shown separately, with recovery | "Already changed" in Apps, and the page Undo | done |
 | Suggestions of free replacement apps | `data/replacements.json`, 13 kinds of apps. The page of F-Droid opens on the device | done |
@@ -69,4 +69,4 @@ otweak 1.2 has a release page. Its developer signs it with a debug key, so its s
 
 ## Android 17 uninstall helper (opt-in)
 
-Android 17 refuses the uninstall of system apps in the `pm` command. The MIT project [android-17-uninstall](https://github.com/CHerSun/android-17-uninstall) calls the package service directly as the shell user. Molt has it in its helper, switched off at first, with a warning and the same undo line. It refuses packages of the system core. The device test (D6) is open. Google can close this way at any time.
+Android 17 refuses the uninstall of system apps in the `pm` command. The MIT project [android-17-uninstall](https://github.com/CHerSun/android-17-uninstall) calls the package service directly as the shell user. Molt has it in its helper, switched off at first, with a warning and the same undo line. It refuses packages of the system core. It works on a OnePlus Pad Pro with ColorOS 17 (2026-12-30). Google can close this way at any time.

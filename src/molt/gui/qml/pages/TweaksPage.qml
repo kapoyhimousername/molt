@@ -1,6 +1,7 @@
 import QtQuick
 import "../parts"
 
+// Settings of the device, sets of tweaks, and apps by other developers.
 Scroll {
     id: g
     pad: Theme.px(width < 560 ? 14 : 28)

@@ -13,6 +13,7 @@ object Der {
         return byteArrayOf(t.toByte()) + head + body
     }
 
+    /** A certificate that signs itself, with the key of Molt. Android has no public function for that, so the bytes are written here. */
     fun certificate(publicKey: ByteArray, key: PrivateKey): ByteArray {
         val sha256rsa = tag(0x30, tag(0x06, byteArrayOf(0x2A, 0x86.toByte(), 0x48, 0x86.toByte(), 0xF7.toByte(), 0x0D, 0x01, 0x01, 0x0B)), tag(0x05))
         val name = tag(0x30, tag(0x31, tag(0x30, tag(0x06, byteArrayOf(0x55, 0x04, 0x03)), tag(0x0C, "Molt".toByteArray()))))

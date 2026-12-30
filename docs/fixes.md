@@ -1,0 +1,40 @@
+# Fixes that have to stay
+
+Each row is a fault that happened. Read the row before you change the code it names. A change that removes the cause in column 3 brings the fault back, and in most rows a test then fails.
+
+## On real devices
+
+| Fault | Cause | Fix, and its place | Test |
+| --- | --- | --- | --- |
+| Changes of the last seconds were lost after the restart | `adb reboot` is hard. The package manager writes its files up to ten seconds later | `core.Adb.restart`: waits 11 s, then `svc power reboot` | `selftest`, emulator |
+| A run or an undo failed about 20 s after the unlock | ColorOS 17 drops the USB connection once after the first unlock that follows a restart, and builds a new one. Seen on the OnePlus Pad Pro, 2026-12-30 | `core.Adb.run` and `wait_back`: wait up to 150 s and send a command again only when it never arrived. "error: closed" is not sent again, because that command may have run | `tests/test_reconnect.py` |
+| Silence and limits were refused on ColorOS 17 | The switch "Disable system optimization" was off or had no effect. `cmd appops set` then ends with MANAGE_APP_OPS_MODES | `_restrict_then_maybe_suspend`: suspends when every limit fails. `pm suspend` works there | `selftest` |
+| Uninstall and disable of system apps were refused | Android 17 refuses `pm uninstall`, and ColorOS 17 refuses `pm disable-user` for `com.heytap.*` and `com.nearme.*` | `planner.expected_refusal` says so before the run. The opt-in helper `onphone.uninstall17` works on the OnePlus Pad Pro | `selftest`, device test |
+| The tablet was called managed by a company | The line `Device Owner Type: -1` was read as an owner | `owners._from_dumpsys` reads whole records from two commands | `tests/test_owners.py` |
+| Checks after the restart found nothing | Before the first unlock, Android hides the state of many apps | `cmd_finish` waits for the unlock | `selftest` |
+
+## Android app
+
+| Fault | Cause | Fix, and its place | Test |
+| --- | --- | --- | --- |
+| Commands hung or lost their answer | The client of libadb-android waits without a limit when an answer arrives early | Own client in `Adb.kt`. The library does the pairing only | `AdbTest.kt`, emulator |
+| The app did not start: a data file was missing | Chaquopy leaves files inside the archive | `extractPackages("molt")` in `build.gradle.kts` | emulator |
+| The release build stopped at the first command, the debug build worked | R8 renamed `Shell$Result` and `Shell$Running`, which Python calls by name | Rules in `proguard.pro` | emulator, step "release build" |
+| The extras stopped the app | Android forbids network traffic on the main thread, also inside the device | One writer thread in `HelperLink` | emulator |
+| Android 12 did not find the port of Wireless debugging | It does not always announce the port | `Shell.used`: tries the ports in use from 30000 to 60999 | emulator, API 31 |
+| After a restart the app said "Not connected" | Wi-Fi needs some seconds | `Store.watch` tries again, and `run == "wait"` explains it | emulator |
+| The first rows of the list were behind the header | The header gets its height after the first layout | The estimate and `scrollToItem(0)` in `AppsPage` | pictures |
+| A control under the floating bar got no tap | The page scrolls under the bar | `LocalBelow` keeps free space after the last element | pictures, emulator |
+| The keyboard covered the list | Missing inset | `imePadding` in `Window.kt` | emulator |
+
+## Window
+
+| Fault | Cause | Fix, and its place | Test |
+| --- | --- | --- | --- |
+| Dark edges in the panes of glass | Outside of the source there is no picture | `pane.frag` fills that part with the tint | pictures |
+| The type `Pane` was not found | Qt Quick Controls has a type with this name | The part is called `GlassPane` | every start |
+| Text of private settings and the lock screen record were in the log | They were written as the device printed them | `link.mask`, `knowledge.SAFE` and `SECRET` | `tests/test_probe.py`, `tests/test_knowledge.py` |
+
+The defects of the prototype, cndebloat 1.0.1, are in [tracker.md](tracker.md).
+
+When you fix a new fault, add a row here, a comment at the place of the fix that names the cause, and a test.

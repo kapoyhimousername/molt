@@ -88,6 +88,7 @@ def check(data):
 
 
 def _check_entry(e):
+    """Checks one entry of tweaks.json. A wrong entry stops the program at the start and not in the middle of a change."""
     if not isinstance(e, dict):
         return ["not an object."]
     out = ["unknown field %s." % k for k in e if k not in REQUIRED + OPTIONAL] + ["missing field %s." % k for k in REQUIRED if k not in e]
@@ -442,6 +443,7 @@ def _set_setting(device, step, value):
 
 
 def _set_command(device, step, old, value, undoing):
+    """The command that writes a value. Both values pass a strict pattern before, so nothing can break out of the quotes."""
     if value is None:
         command = step["undo_missing"].replace("{value}", str(old))
     else:

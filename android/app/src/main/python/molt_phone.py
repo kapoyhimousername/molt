@@ -39,6 +39,7 @@ class Running:
 
 
 class Lines:
+    """The lines of a running command, one by one, like the pipe of a process."""
     def __init__(self, stream, number):
         self.stream, self.number = stream, number
 
@@ -60,6 +61,7 @@ class Phone:
         self.host = host
 
     def run(self, args, timeout):
+        """Translates the arguments of adb. Commands about the connection have nothing to do here."""
         what = args[0]
         if what == "devices":
             return 0, b"List of devices attached\n" + (NAME.encode() + b"\tdevice\n" if self.host.connected() else b""), b""
@@ -78,6 +80,7 @@ class Phone:
         return self.shell(args[1], timeout)
 
     def shell(self, command, timeout):
+        """One command. When the connection broke, only a command that reads is sent again."""
         r = self.host.exec(command, int(timeout * 1000))
         if r.getCode() == -1:
             core.LOG.write("W", "molt", "The connection broke: " + bytes(r.getErr()).decode("utf-8", "replace"))
@@ -90,6 +93,7 @@ class Phone:
         return r.getCode(), bytes(r.getOut()), bytes(r.getErr())
 
     def push(self, source, target):
+        """Writes a file through the shell in pieces, because this connection has no file service."""
         with open(source, "rb") as f:
             data = base64.b64encode(f.read()).decode()
         part, size, sign = shlex.quote(target + ".part"), 48000, ">"
@@ -115,6 +119,7 @@ class PhoneEngine(engine.Engine):
     """What differs from the PC: no ADB to install, and a restart ends the app itself."""
 
     def do_boot(self):
+        """The start on the phone: program files, then Wireless debugging, then a run that the restart interrupted."""
         def step(name, state, text):
             self.emit("boot", {"name": name, "state": state, "text": text})
         step("files", "run", "Checking the program files")
@@ -165,6 +170,7 @@ class PhoneEngine(engine.Engine):
         return got
 
     def do_setup(self, brand="", sdk=0, locale="", rom=""):
+        """The steps for a device without a PC, in the order in which they are possible."""
         got = super().do_setup(brand, sdk, locale, rom)
         phone = {s["id"]: s for s in core.read_json(engine.SETUP_FILE)["phone"]}
         steps = [s for s in got["steps"] if s["id"] in ("unlock", "limits")]

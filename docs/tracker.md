@@ -4,6 +4,41 @@ This is the list of requirements, tasks and open questions. Update it in the sam
 
 Last update: 2026-12-30.
 
+## Open work
+
+Everything that is not finished, in the order of the work. The tables below hold the history.
+
+| Id | Task | State | Where to start |
+| --- | --- | --- | --- |
+| N1 | Release 2.0.0: sign, try, publish | waiting for the owner | [releasing.md](releasing.md) |
+| N2 | One run of the released apps on the OnePlus Pad Pro, with "Disable system optimization" on | waiting for the owner | manual, "Test a version" |
+| N3 | Use the export of the tablet: ROM build and date per catalog entry (C6), new refusals | after N2 | [improving-the-catalog.md](improving-the-catalog.md) |
+| N4 | vivo X300 Ultra, OriginOS 7: first export, catalog entries (C7), refusals, lock screen clock, extras | next release. The device is not at hand | [devices.md](devices.md) |
+| N5 | Xiaomi 14 and Redmi K70 Pro, HyperOS: the same | next release | [devices.md](devices.md) |
+| N6 | Wi-Fi on the real devices: pairing, a restart, `getprop ro.serialno` over Wi-Fi (D8) | next release | `src/molt/link.py` |
+| N7 | Extras on real devices: Circle to Search, gestures, refresh rate per app, frame rate (F5). On the OnePlus Pad Pro the touch screen is `touchpanel` | with N2 | `Helper.kt`, `Touch.kt` |
+| N8 | Long press of the power key and volume in steps of 1% (features.md) | open | [features.md](features.md) |
+| N9 | Fedora, see below | next release | |
+| N10 | Claude Project | only when the owner asks for it | [claude-project.md](claude-project.md) |
+
+### Fedora
+
+Fedora Workstation 44 or newer has to work as well as Windows. The package is built for every change on `main`, and the build server clicks through a whole run in the installed window.
+
+| Part | State |
+| --- | --- |
+| Package with window, command and icons | done |
+| Newest adb from Google, checked, in `~/.local/share/molt/platform-tools` | done, the same code as on Windows |
+| adb in every terminal | done, a link in `~/.local/bin`, tested by `tests/test_help.py` |
+| USB rights | Fedora 42 and newer has the rule for adb in systemd (`70-uaccess.rules`). No extra file is needed |
+| Rollback without Molt | done, `ROLLBACK_ALL.sh` |
+| Cable and Wi-Fi with a real device | open, needs the owner's Fedora laptop |
+| Wayland: window size, scaling at 125 and 150%, file dialogs, clipboard | open. The build server has X11 only |
+| Follow the theme and "Reduce animation" of GNOME while Molt runs | open, `src/molt/gui/app.py` |
+| Progress in the dock, and a notification at the end of a run | open. Windows has the taskbar button |
+| Molt.apk inside the package | open. `packaging/fedora/build.sh` takes `dist/Molt-android.apk` when it is there. The tool asks for the file until then |
+| Signed package | open. Needs a GPG key of the owner |
+
 ## Requirements of the owner
 
 | Id | Requirement | State |
@@ -19,7 +54,7 @@ Last update: 2026-12-30.
 | Q9 | Developer options are off after use. Both apps say so | done, 2026-12-30, both apps say so after each run |
 | Q10 | vivo, OPPO and OnePlus first, Chinese ROMs before global ones. Partial Xiaomi support | settled |
 | Q11 | Android app after the PC app is stable | built, 2026-12-30. The whole app runs on emulators with Android 12 and 16: pairing, a run with a restart, undo, tweaks, extras, and the signed release build |
-| Q12 | Android 17 uninstall helper as an opt-in | built, switched off at first. Needs a device test (D6) |
+| Q12 | Android 17 uninstall helper as an opt-in | built, switched off at first. works on the OnePlus Pad Pro, 2026-12-30 |
 | Q13 | Look: based on Resolvent, denser, more colorful and more fluid | done, 2026-12-30 |
 | Q14 | Signing as in Resolvent, with better instructions in the repository and the GUI | done, 2026-12-30, `releasing.md`. The owner has not signed a build yet |
 | Q15 | Molt downloads, sets up, checks and tests ADB. ADB is not bundled | done, 2026-12-30 |
@@ -47,7 +82,23 @@ Last update: 2026-12-30.
 | Q37 | About shows "by Vince Retutal" | done, 2026-12-30 |
 | Q38 | Setup with exact steps, links and checks, Wi-Fi as an optional part | done, 2026-12-30 |
 | Q39 | Molt on the device itself, without a PC | built, 2026-12-30. Same tests as Q11 |
-| Q40 | A light test version for the real devices before the release | built, 2026-12-30, `device-test.md`. Waiting for the owner to run it |
+| Q40 | A light test version for the real devices before the release | done, 2026-12-30. The owner ran it on the OnePlus Pad Pro, results in [devices.md](devices.md) |
+| Q41 | Liquid glass in the Android app and in the window, only where it helps: clear, frosted or solid by a rule | done, 2026-12-30, [window.md](window.md), "Glass" |
+| Q42 | Every operation and its documentation are inside the apps. The files are a backup | done, 2026-12-30. Page Help with the manual and tools, tooltips on the PC |
+| Q43 | Fedora works as well as Windows, may follow later, and its tasks are written down | list above |
+| Q44 | The user is told what to test, what to look for, what to collect and what to send, per platform, also in the repository | done, 2026-12-30, manual "Test a version", [testing.md](testing.md) |
+| Q45 | Limited data of a device is enough to go on, and more can arrive later | done, 2026-12-30, [devices.md](devices.md) |
+| Q46 | Data A: all data of the device, settings and apps, on every use and platform | done, 2026-12-30, `knowledge.collect`. Private values are left out |
+| Q47 | Data B: questions about unknown apps and the imported answers | done, 2026-12-30, `knowledge.keep_answer` |
+| Q48 | Export of A and B for an LLM, that can lead to new entries and new protection rules | done, 2026-12-30, Help, Tools, and `molt share` |
+| Q49 | Every part names the version of Molt and what differs from it | done, 2026-12-30, `knowledge.stamp`, `tools/read_export.py` |
+| Q50 | The Android app can be installed alone and from the PC | done, 2026-12-30. The release holds the APK, and the installer contains it |
+| Q51 | What a memory of an assistant knows is in the repository too, with where, when and how to continue | done, 2026-12-30, [continue.md](continue.md) |
+| Q52 | The project depends on no platform and no LLM provider. A final feature is in the repository and in the memory | done, 2026-12-30, rule in `AGENTS.md` |
+| Q53 | The window fits every aspect ratio, screen and size | done, 2026-12-30, layout check with 9 screens from 5:4 to 32:9 and portrait |
+| Q54 | The Android app fits phones, tablets and foldables | done, 2026-12-30: four forms, drawn at 8 window sizes, emulator with 3 more |
+| Q55 | All errors of the tests are fixed | done, 2026-12-30, [fixes.md](fixes.md) |
+| Q56 | Comments say what the code does and why, so that nobody undoes a fix | done, 2026-12-30. Functions and files have descriptions, and fixes name their cause |
 
 ## Phase 1: repository and core fixes
 
@@ -90,11 +141,11 @@ Each has a check in the self-test.
 | --- | --- | --- |
 | D1 | OnePlus Pad Pro, ColorOS 17 (`OPD2404_17.0.0.101(CN01)`): owner check | done, 2026-12-30. The tablet is not managed. The old check matched `Device Owner Type: -1`. The output is a test |
 | D2 | First snapshot of the tablet, `OPD2404_17.0.0.101(CN01)` | done, 2026-12-30. `doctor` and `snapshot` work on Windows 11 with Python 3.15 and adb 37.0.3. Limits were refused, because "Disable system optimization" was off |
-| D3 | First snapshot of the X300 Ultra, OriginOS 7 | waiting, comes with the device test |
-| D4 | Tests per ROM: uninstall, disable, suspend, app-ops, standby bucket, notification permission, each with undo | the device test covers it. Waiting for the owner |
-| D5 | `settings put` against `content insert` on OriginOS 7. Sources disagree | the device test covers it. Waiting for the owner |
-| D6 | Android 17 uninstall helper with one harmless app | the device test covers it. Waiting for the owner |
-| D7 | Does an app-op or a suspend survive a restart on each ROM | the device test covers it. Waiting for the owner |
+| D3 | First snapshot of the X300 Ultra, OriginOS 7 | open, see N4 |
+| D4 | Tests per ROM: uninstall, disable, suspend, app-ops, standby bucket, notification permission, each with undo | the device test covers it. OnePlus Pad Pro: done, 2026-12-30, [devices.md](devices.md). vivo: open |
+| D5 | `settings put` against `content insert` on OriginOS 7. Sources disagree | the device test covers it. OnePlus Pad Pro: done, 2026-12-30, [devices.md](devices.md). vivo: open |
+| D6 | Android 17 uninstall helper with one harmless app | the device test covers it. OnePlus Pad Pro: done, 2026-12-30, [devices.md](devices.md). vivo: open |
+| D7 | Does an app-op or a suspend survive a restart on each ROM | the device test covers it. OnePlus Pad Pro: done, 2026-12-30, [devices.md](devices.md). vivo: open |
 | D8 | Wi-Fi on the tablet and the X300 Ultra: pairing, `adb mdns services`, and what a restart does to Wireless debugging. Does `getprop ro.serialno` answer over Wi-Fi | open |
 
 ## Phase 3: catalog in place of an LLM
@@ -129,12 +180,12 @@ Each has a check in the self-test.
 | Id | Task | State |
 | --- | --- | --- |
 | F6 | Restart of the device: Android writes changes some seconds late, and `adb reboot` lost them. Found on the emulator, fixed with `Adb.restart` | done, 2026-12-30 |
-| F7 | GitHub does not start jobs any more: "recent account payments have failed or your spending limit needs to be increased". The last complete green runs are on `dev`, commit `1bc1a10` | blocked, the owner looks at **Settings**, **Billing & plans** |
+| F7 | GitHub does not start jobs any more: "recent account payments have failed or your spending limit needs to be increased". The last complete green runs are on `dev`, commit `1bc1a10` | solved, 2026-12-30. Expensive workflows run on `main` and by hand only |
 | F5 | Extras of the Android app on the real devices: Circle to Search, gestures, refresh rate per app, frame rate | open |
 | F1 | Tweaks and the installation of official apps, see `features.md` | done, 2026-12-30 |
 | F2 | Android app | built and tested on emulators, 2026-12-30. Open: the real devices |
 | F3 | Fedora package | done, 2026-12-30 |
-| F4 | Repository public, first release | after the device test. The repository stays private (decision 31) |
+| F4 | First release | ready to sign, see N1. The repository stays private (decision 31) |
 
 ## Questions for the owner
 

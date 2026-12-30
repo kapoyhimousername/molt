@@ -41,6 +41,8 @@ class Refused(Exception):
 
 
 class Engine:
+    """The part between a window and the core. A window calls call(name, number, **data). The worker thread runs do_<name>() and answers with
+    the event "reply". One thread does everything in order, so two commands never reach the device at once."""
     def __init__(self, emit, root=None, watch=True):
         self.ws = core.Workspace(root)
         self.ws.ensure()
@@ -73,6 +75,7 @@ class Engine:
         self.jobs.put((name, _id, data))
 
     def _work(self):
+        """The worker thread. Expected errors come back as a sentence, and a fault in Molt goes to the log with its traceback. The thread never ends."""
         while not self.stopped.is_set():
             job = self.jobs.get()
             if job is None:
@@ -109,6 +112,7 @@ class Engine:
             self.look()
 
     def look(self):
+        """Asks adb which devices are there and sends the event "connection" when that changed."""
         try:
             if core.TRANSPORT:
                 out = core.TRANSPORT.run(["devices", "-l"], 20)[1]
@@ -332,6 +336,7 @@ class Engine:
         folder = self.icon_dir()
 
         def look(pkg):
+            """Asks adb which devices are there and sends the event "connection" when that changed."""
             x = labels.get(pkg) or {}
             icon = x.get("icon") and os.path.join(folder, x["icon"])
             return x, icon if icon and os.path.isfile(icon) else ""
@@ -423,6 +428,7 @@ class Engine:
 
     # ---------------------------------------------------------------- repair
     def do_repair_check(self):
+        """What an update brought back, and which apps are new since the last run."""
         settings, adb, dev, did = self.context()
         desired = core.read_json(os.path.join(self.ws.device_dir(did), "desired_state.json"), default={})
         if not desired:
@@ -662,6 +668,7 @@ class Engine:
         return {"from": data.get("label"), "choices": take, "skipped": skip, "done": sum(1 for p in data["apps"] if (rows.get(p) or {}).get("group") == "done")}
 
     def do_logcat(self, on, package=""):
+        """Shows the log of the device live. The lines go out in blocks, because hundreds of events per second would stop the window."""
         self.stop_logcat()
         if not on:
             return False

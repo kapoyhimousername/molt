@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Effects
 
+// The left side: the device with its connection, the pages, theme and About. In a narrow window it shows pictures only.
 Item {
     id: b
     property bool rail: false

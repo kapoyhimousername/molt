@@ -1,6 +1,7 @@
 import QtQuick
 import "../parts"
 
+// The setup steps for the brand (data/setup.json). The other pages stay locked until the last one is done.
 Item {
     id: g
     property var opened: ({})                // steps that the user opened or closed

@@ -29,6 +29,8 @@ molt-cli.py ───────────────────┴> molt.c
 | `src/molt/keyboards.py` | Which keyboards start before the first unlock, and the test |
 | `src/molt/onphone.py`, `helper/` | A helper of 20 kB that runs on the device as the shell user: names, icons, uninstall on Android 17 |
 | `src/molt/official.py` | Download, signature check and installation of apps by other developers |
+| `src/molt/knowledge.py` | What Molt learned, with the version stamp, and the export for an LLM |
+| `src/molt/helptext.py`, `data/guide.md` | The manual inside the apps |
 | `src/molt/probe.py` | The device test, see [device-test.md](device-test.md) |
 | `src/molt/gui/` | The window: PySide6 and QML |
 | `android/` | The Android app: Kotlin, Compose and the same Python engine through Chaquopy |
@@ -59,10 +61,12 @@ When an uninstall is refused, the plan's `if_refused` choice decides what follow
 | `config/settings.json` | ADB path and registered devices (id, model, key, setup, last kind of connection) |
 | `config/catalog_user.json` | Entries from own research. Optional |
 | `config/protect_user.json` | The user's own rules, with the same keys as the shipped file. Optional |
+| `config/answers/` | Each question about unknown apps with the imported answer |
 | `logs/adb.log` | Every adb command and its answer, masked. A second file holds the older part |
 | `platform-tools/` | ADB from `adb-setup` |
 | `upstream/uad_lists.json` | Package list of UAD-ng, with earlier copies in `history/` |
 | `devices/<id>/desired_state.json` | Approved state for drift repair |
+| `devices/<id>/device_data.json` | Facts and settings of the last check, without private values |
 | `devices/<id>/runs/<run>/` | Snapshot, plan, results, log, rollback files and report |
 | `devices/<id>/ROLLBACK_ALL.bat`, `.sh` | Undo of every run, newest first |
 
@@ -78,7 +82,7 @@ Exit codes of a rollback file: 0 means every line worked, 2 means that some fail
 
 ## Linux
 
-The core, the window and the RPM are built and tested on Fedora by the build server. Fedora has ADB in the package `android-tools`, which brings the USB rules. Windows functions are only in `gui/winshell.py` and `gui/winfx.py`.
+The core, the window and the RPM are built and tested on Fedora by the build server. Fedora has ADB in the package `android-tools`, and systemd brings the USB rule since Fedora 42. Windows functions are only in `gui/winshell.py` and `gui/winfx.py`.
 
 ## Android app
 
@@ -92,4 +96,4 @@ The core, the window and the RPM are built and tested on Fedora by the build ser
 | `Extras.kt` | Rules, refresh rate per app, frame rate, tile and start after a restart |
 | `Helper.kt`, `Touch.kt` | The part of the extras that runs as the shell user. It listens on 127.0.0.1, and both sides prove that they know a key that was handed over by ADB |
 
-The app is built only on the build server, because the Android SDK needs the acceptance of Google's license. `tools/android_test.py` runs the whole app on emulators with Android 12 and 16: pairing, a run with a restart, undo, tweaks and extras.
+The app is built only on the build server, because the Android SDK needs the acceptance of Google's license. `tools/android_pictures/run.sh` compiles the code and draws the pages without that SDK. `tools/android_test.py` runs the whole app on emulators with Android 12 and 16: pairing, a run with a restart, undo, tweaks and extras.

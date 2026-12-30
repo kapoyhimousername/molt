@@ -1,61 +1,86 @@
 # Releasing
 
-The build server makes the program folder and an unsigned installer for every change. Signing happens on your PC, because the certificate never leaves it.
+The build server makes the program folder and the Android app for every change on `main`. Signing happens on your PC, because the certificate never leaves it. The whole page takes about 30 minutes the first time and 10 minutes later.
 
-## Before you start
+## Step 1: prepare the PC (once)
 
-1. Do the steps in [signing.md](signing.md) once. `Test-SigningSetup.ps1` has to end with `Ready to sign.`
-2. Set the version in `src/molt/__init__.py`, without `.dev0`, and move the entries of `CHANGELOG.md` under that version. Commit and push to `main`.
+Do [signing.md](signing.md). It ends when `Test-SigningSetup.ps1` prints `Ready to sign.`
 
-## Step 1: download the build
+## Step 2: download four files
 
-1. Open the repository on GitHub, choose **Actions**, then **Windows app** in the list on the left.
-2. Open the newest run of the branch `main`. It needs a green tick.
-3. Scroll down to **Artifacts** and click `molt-app-folder`. The browser saves `molt-app-folder.zip` in Downloads.
-4. Download the repository from the same commit: open its page, choose **Code**, then **Download ZIP**.
-5. Unpack both. This guide uses `Documents\molt` for the repository and `Downloads\molt-app-folder` for the build. `Molt.exe` lies directly in the second folder.
+All four have to come from the same commit of `main`.
 
-## Step 2: sign
+1. In the browser, open <https://github.com/kapoyhimousername/molt/actions/workflows/build.yml?query=branch%3Amain>.
+2. Click the newest run with a green tick. Scroll down to **Artifacts** and click `molt-app-folder`. If you want the Fedora package too, click `molt-fedora`.
+3. Open <https://github.com/kapoyhimousername/molt/actions/workflows/android.yml?query=branch%3Amain>, click the newest run with a green tick, scroll down to **Artifacts** and click `molt-android`.
+4. Open <https://github.com/kapoyhimousername/molt/tree/main>, click the green button **Code**, then **Download ZIP**. The file is called `molt-main.zip`.
 
-Open **Windows PowerShell** and paste:
+## Step 3: unpack
+
+In File Explorer, open **Downloads**. For each ZIP, right-click it, choose **Extract all**, keep the folder that Windows suggests, and click **Extract**.
+
+| ZIP | Folder afterwards | Look inside |
+| --- | --- | --- |
+| `molt-app-folder.zip` | `Downloads\molt-app-folder` | `Molt.exe` and `_internal` |
+| `molt-android.zip` | `Downloads\molt-android` | the folders `debug`, `release` and `signed-by-the-build-server` |
+| `molt-main.zip` | `Downloads\molt-main` | one more folder `molt-main`. Move that inner folder to **Documents** and rename it to `molt`. Replace an older one |
+
+`Documents\molt` then holds `README.md`, `docs` and `tools`.
+
+## Step 4: sign
+
+1. Press the Windows key, type `PowerShell` and press Enter. **Windows PowerShell** opens.
+2. Copy both lines, right-click into the window to paste them, and press Enter.
 
 ```powershell
 cd "$HOME\Documents\molt"
-powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\signing\Sign-Release.ps1 -BuildDir "$HOME\Downloads\molt-app-folder"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\signing\Sign-Release.ps1
 ```
 
-A good result ends with three lines that start with `OK`, the path of the signed installer and its SHA-256.
+The script signs the Android app, puts it into the program folder, signs the two programs and builds the signed installer. It takes about two minutes. If Windows asks for the password or the permission to use the key, allow it.
+
+A good result looks like this:
+
+```text
+OK   Molt-android.apk is signed by Vince Retutal
+...
+OK   Molt.exe  (Windows status: ...)
+OK   molt-cli.exe  (Windows status: ...)
+OK   Molt-2.0.0-setup.exe  (Windows status: ...)
+
+Signed app:       ...\Documents\molt\installer\output\signed\Molt-android.apk
+Signed installer: ...\Documents\molt\installer\output\signed\Molt-2.0.0-setup.exe
+SHA-256: ...
+```
 
 | Message | What to do |
 | --- | --- |
-| `The build is version ..., this copy of the repository is version ...` | Download both again from the same commit |
+| `The folder ... is missing` | Step 3. The folder has another name, or `molt-app-folder` lies inside a second folder of the same name |
+| `app-release-unsigned.apk is missing` | Step 3, second row |
+| `The build is version ..., this copy of the repository is version ...` | Step 2 again, all files from the same commit |
 | `The Molt signing certificate is not in your store` | [signing.md](signing.md), step 1 |
 | `Inno Setup 6 is not installed` | [signing.md](signing.md), step 2 |
-| `Could not sign ... with a timestamp` | Check the internet connection and run the command again |
+| `Could not sign ... with a timestamp` | Check the internet connection and run the two lines again |
 
-### Sign the Android app
+Android accepts an update only from the same certificate. Keep the backup of the `.pfx` file: without it, users have to remove the app before they can install the next version.
 
-1. On the page of the commit, open the run **Android app** and download `molt-android` under **Artifacts**. Unpack it in Downloads.
-2. In the same PowerShell window, paste:
+## Step 5: try it
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\signing\Sign-Apk.ps1 -Apk "$HOME\Downloads\molt-android\release\app-release-unsigned.apk" -Out "$HOME\Documents\molt\installer\output\signed\Molt-android.apk"
-```
+1. In File Explorer, open `Documents\molt\installer\output\signed`.
+2. Double-click `Molt-2.0.0-setup.exe`. Leave **Trust the publisher certificate on this PC** ticked. Press **Next**, **Install** and **Finish**.
+3. Molt opens. Connect the device, open **Help**, **Tools** and press **Install** beside "Install Molt on the device".
+4. Do the points of the manual, chapter **Test a version**. It says what to look for and what to send.
 
-A good result starts with `OK   Molt-android.apk is signed by Vince Retutal`. The script needs no Android tools. Android accepts an update only from the same certificate, so the backup of the `.pfx` file matters: without it, users have to remove the app before they can install the next version.
+## Step 6: publish
 
-## Step 3: try the installer
-
-1. Double-click `Documents\molt\installer\output\signed\Molt-...-setup.exe`.
-2. Leave **Trust the publisher certificate on this PC** ticked, press **Next**, **Install** and **Finish**.
-3. Molt opens. The loading screen shows three lines with a tick or a sign.
-4. Right-click the installer, choose **Properties**, then **Digital Signatures**. The list shows Vince Retutal.
-
-## Step 4: publish
-
-1. On the repository page, choose **Releases**, then **Draft a new release**.
-2. Type the version with a `v` as the new tag, for example `v2.0.0`.
-3. Add the installer, `Molt-android.apk`, the ZIP of the repository from step 1, and the line with the SHA-256.
-4. Press **Publish release**.
+1. Open <https://github.com/kapoyhimousername/molt/releases/new>.
+2. Click **Choose a tag**, type `v2.0.0` and click **Create new tag: v2.0.0 on publish**. Under **Target**, choose `main`.
+3. Title: `Molt 2.0.0`. Text: copy the section `2.0.0` of `CHANGELOG.md`, and add the line with the SHA-256.
+4. Drag these files into the field **Attach binaries**: `Molt-2.0.0-setup.exe` and `Molt-android.apk` from the folder `signed`, `molt-main.zip` from Downloads, and the `.rpm` file of `molt-fedora` when there is one.
+5. Press **Publish release**. The repository stays private, so only people with access see the page. Give the files to family and friends another way, for example Google Drive, together with `molt-main.zip`.
 
 The GPL asks for the source code of each version that someone receives. The ZIP of the same commit fulfills that, also while the repository is private.
+
+## Before the next version
+
+Set the version in `src/molt/__init__.py`, add a section to `CHANGELOG.md`, run the checks of [testing.md](testing.md), and merge `dev` into `main`. The build starts by itself.

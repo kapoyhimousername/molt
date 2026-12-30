@@ -40,6 +40,8 @@ def same(a, b):
 
 
 class Probe:
+    """The device test. Each part writes its results into one dictionary, and save() packs them. Every change is undone at once, and an interrupted test is
+    undone at the start of the next one."""
     def __init__(self, ws, say=print, ask=None):
         self.ws, self.say, self.ask = ws, say, ask or (lambda q: False)
         self.data = {"schema": "molt-device-test/1", "version": core.TOOL_VERSION, "stamp": knowledge.stamp(), "started": core.now_iso(), "pc": sys.platform, "steps": [], "actions": [], "tweaks": {}, "restart": None}
@@ -59,6 +61,7 @@ class Probe:
 
     # ---------------------------------------------------------------- reading
     def connect(self):
+        """Leads through the setup until one device answers."""
         self.settings, self.adb, self.dev, self.did = core.new_context(self.ws)
         self.folder = os.path.join(self.ws.device_dir(self.did), "device_test")
         os.makedirs(self.folder, exist_ok=True)
@@ -76,6 +79,7 @@ class Probe:
         self.files["commands.json"] = json.dumps(out, indent=1, ensure_ascii=False)
 
     def packages(self):
+        """All installed apps with version, state and size of the data. The apps for the tests come from this list."""
         dump = self.adb.shell("dumpsys package packages", timeout=300)
         facts = core.parse_package_dump(dump)
         paths = dict(core.parse_pm_list(self.adb.shell("pm list packages -f -u --user 0"), with_paths=True))
@@ -182,6 +186,7 @@ class Probe:
         return status, rec
 
     def undo(self, a):
+        """Undoes one change and reads the device back."""
         failed, stay = [], []
         for e in reversed(a.rollback):
             for line in e["lines"]:
@@ -254,6 +259,7 @@ class Probe:
 
     # ---------------------------------------------------------------- the file
     def save(self, folder):
+        """Packs the results. A folder that cannot be written is replaced by the home folder."""
         self.data["finished"] = core.now_iso()
         text = json.dumps(self.data, indent=1, ensure_ascii=False, default=str)
         self.files["result.json"] = text

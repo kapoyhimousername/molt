@@ -196,6 +196,7 @@ def _tidy(cache, used):
 # ---------------------------------------------------------------- Android 17
 
 def _one(device, command, package):
+    """One command of the helper for one package. The answer says whether the package service accepted it. The caller still reads the device back."""
     if not PACKAGE.match(package or ""):
         raise HelperError("Not a package name: %s" % package)
     push(device)

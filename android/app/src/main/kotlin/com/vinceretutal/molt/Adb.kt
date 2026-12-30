@@ -35,6 +35,7 @@ class Adb private constructor(private val socket: Socket) : Closeable {
     @Volatile var open = true
         private set
 
+    /** One message of the ADB protocol: command, two numbers and data. */
     private class Packet(val command: Int, val a: Int, val b: Int, val data: ByteArray)
 
     private fun send(command: Int, a: Int, b: Int, data: ByteArray = EMPTY, size: Int = data.size, at: Int = 0) {
@@ -45,6 +46,7 @@ class Adb private constructor(private val socket: Socket) : Closeable {
         synchronized(streams) { to.write(p.array()); to.flush() }
     }
 
+    /** Reads the next message, or fails when the connection ends. */
     private fun receive(): Packet {
         val head = ByteArray(24).also { from.readFully(it) }
         val h = ByteBuffer.wrap(head).order(ByteOrder.LITTLE_ENDIAN)
@@ -101,6 +103,7 @@ class Adb private constructor(private val socket: Socket) : Closeable {
         /** The next part of the answer, or null at the end. */
         fun read(): ByteArray? { while (true) { val p = parts.take(); if (p !== EMPTY) { if (p.isEmpty()) continue; return p }; parts.put(EMPTY); return null } }
 
+        /** Sends data and waits for the OKAY of the other side. Without the wait, the service closes the stream. */
         fun write(data: ByteArray) {
             var at = 0
             while (at < data.size) {
@@ -133,6 +136,7 @@ class Adb private constructor(private val socket: Socket) : Closeable {
         private const val MOST = 256 * 1024
         private val EMPTY = ByteArray(0)
 
+        /** Opens the encrypted connection. The service asks for the certificate that the pairing made known. */
         fun connect(host: String, port: Int, key: PrivateKey, cert: X509Certificate): Adb {
             val s = Socket().apply { tcpNoDelay = true; soTimeout = 4000; connect(InetSocketAddress(host, port), 3000) }
             try { return Adb(s).also { it.greet(key, cert) } } catch (e: Exception) { runCatching { s.close() }; throw e }

@@ -1,5 +1,6 @@
 import QtQuick
 
+// The dot of the connection. It pulses while a device is connected.
 Item {
     id: d
     property color tone: Theme.tx2

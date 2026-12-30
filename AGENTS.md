@@ -7,7 +7,10 @@ This file is the entry point for every contributor, human or LLM. Read it, then 
 1. This file.
 2. `docs/tracker.md`: what is done, what is next, what is open.
 3. `docs/decisions.md`: what is settled. Do not reopen a decision without new evidence.
-4. `docs/architecture.md`, and the source files that the task touches.
+4. `docs/fixes.md`: faults that happened, and the code that prevents them. Do not remove that code.
+5. `docs/architecture.md`, and the source files that the task touches.
+
+`docs/continue.md` lists every document, the wishes of the owner and the first steps on a new computer. These rules hold for every person and every LLM of any provider.
 
 ## Rules that no change may break
 
@@ -21,6 +24,8 @@ This file is the entry point for every contributor, human or LLM. Read it, then 
 8. Serial numbers, account names and owner names never reach a file or a log.
 9. Text from other projects never reaches a device by itself. A person merges it here first.
 10. A command that fails never reports success. This includes the rollback scripts.
+11. A fix keeps its comment. The comment names the cause, and `docs/fixes.md` has a row for it.
+12. An answer of an LLM that a user imports never unlocks a protected app.
 
 ## Before a commit
 
@@ -31,6 +36,8 @@ python molt-cli.py selftest
 ```
 
 The build server has a monthly limit of minutes for this private repository. `dev` runs the workflow Tests only. **Windows app** and **Android app** run on `main`, and by hand with **Run workflow**, which also starts the emulators. Collect changes before a push, and run the checks above locally first.
+
+`docs/testing.md` lists all checks with their time, also those for the window and the Android app. After a change of `docs/guide.md`, run `python tools/make_manual.py`.
 
 The self-test takes about three minutes and uses simulated devices. Every fixed defect gets a check in `scenario_regressions` in `src/molt/selftest.py`.
 
@@ -66,8 +73,10 @@ Each reuse gets a line in `THIRD_PARTY_NOTICES.md`.
 
 ## Writing
 
-Documents, UI text, comments and commit messages read like a service manual. Use short sentences with a subject and a verb, facts and numbers instead of adjectives, and sentence case in headings. Do not use em dashes, semicolons in prose, emojis, slogans or praise.
+Documents, UI text, comments and commit messages read like a service manual. Comments say what the code does and why it is that way, in more than one sentence where that helps the next reader. Use short sentences with a subject and a verb, facts and numbers instead of adjectives, and sentence case in headings. Do not use em dashes, semicolons in prose, emojis, slogans or praise.
 
 ## After a change
 
 Update `docs/tracker.md` in the same commit: the state of the item, the date and the evidence. Add a decision to `docs/decisions.md` when one was made.
+
+A feature is final only when the repository describes it: the manual when a user can see it, the changelog, and the tracker. If your program has a memory of its own, store a short note there as well that names the document. The repository is the source, and a memory only points to it. Knowledge that exists only in a chat or a memory counts as lost.

@@ -189,6 +189,7 @@ def _prepare(d):
 
 
 def layout(path, quick, pictures):
+    """Looks at every page at the sizes of common screens and Snap layouts."""
     os.environ["MOLT_MOTION"] = "0"
     d, found, seen = Desk(), [], 0
     _prepare(d)
@@ -256,6 +257,7 @@ def layout(path, quick, pictures):
 
 
 def uitest(path):
+    """Clicks through a whole run with the simulated tablet."""
     d, steps = Desk(), []
 
     def step(name, ok, detail=""):

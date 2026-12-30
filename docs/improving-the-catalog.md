@@ -59,6 +59,23 @@ This way sets every field of an entry, also the level.
 
 The entries are stored in `config/catalog_user.json`. An update of Molt does not touch them. Entries that proved right on a device can move into `src/molt/data/catalog.json` for everyone.
 
+## Work with an export
+
+A user sends a ZIP file from **Help**, **Tools**, **Export for an AI**, or from the command `share`. It holds what Molt read from the devices (all apps, settings, refusals, runs) and what other LLMs answered before. Each part names the version of Molt that wrote it.
+
+1. Unpack the ZIP outside of the repository and read its `START_HERE.md`.
+2. Compare it with the present source code. This prints only what is still unknown here:
+   ```
+   python tools/read_export.py "Molt export 2026-12-30.zip" --write ../work
+   ```
+3. Research the packages of `new_apps.csv`, 20 to 40 at a time, with the rules in [research/brief.md](research/brief.md). `answers.json` holds what is known already.
+4. Add the entries to `src/molt/data/catalog.json` with `tools/merge_research.py`. An entry that was tested on the device gets `proven-cn` and the build of the ROM as evidence.
+5. A wrong lock: change `src/molt/data/protect_rules.json` or the `tier` of the entry, with the proof in the commit message. This is the only way to unlock a protected app.
+6. A new refusal: extend `planner.expected_refusal`, and add the fact to [devices.md](devices.md).
+7. Run the checks of [testing.md](testing.md), update the tracker and the changelog.
+
+Never commit the export or a row with `own` = yes.
+
 ## Limits for every import
 
 - The protection rules win.

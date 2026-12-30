@@ -88,6 +88,7 @@ def check_notes(data):
 
 
 class Catalog:
+    """The shipped entries together with the own entries of the user. An own entry wins over a shipped one, but never over the protection rules."""
     def __init__(self, shipped, user=None):
         self.data = shipped
         self.notes = {n["package"].lower(): n for n in (user or {}).get("notes") or []}
@@ -324,6 +325,7 @@ def settings_for(brand):
 # ---------------------------------------------------------------- choice
 
 def expand_ids(text):
+    """Turns "A1-3,V2" into single ids."""
     ids = []
     for part in re.split(r"[,\s]+", text.strip()):
         m = re.match(r"^([A-Za-z])(\d+)-(?:([A-Za-z]))?(\d+)$", part)
@@ -422,6 +424,7 @@ def choose(found, level="none", code=None, add=(), skip=(), limit=(), turn_off=(
 
 
 def build_plan(found, chosen, summary, schema, policy, approval, unknown=None):
+    """The plan for the chosen ids, with the action, the fallback and the undo data of each item."""
     items = [{"id": i["id"], "package": i["package"], "action": i["action"], "group": "V" if i["group"] == "Y" else i["group"], "name": i["name"],
               "evidence": i["evidence"], "reason": i["does"], "network_block": False} for i in found["items"] if i["id"] in chosen]
     items += [{"id": u["id"], "package": u["package"], "action": UNKNOWN_ACTIONS[unknown[u["id"]]], "group": "U", "name": u["name"], "evidence": "unknown",
@@ -525,6 +528,7 @@ def applied_line(d):
 
 
 def page_data(found, summary, catalog):
+    """The data of the review page of the command line."""
     def item(i):
         def upper(text):
             return text[:1].upper() + text[1:]
@@ -573,6 +577,7 @@ def review_page(prompt_text, data, brand_folder):
 
 
 def review_text(found):
+    """The suggestions as a text."""
     lines = ["# Review", "", "| Id | App | Package | Action | What you lose | Evidence | Expected |", "|---|---|---|---|---|---|---|"]
     for i in found["items"]:
         lines.append("| %s | %s | `%s` | %s | %s | %s | %s |" % tuple(html.escape(str(x), quote=False).replace("|", "/") for x in (

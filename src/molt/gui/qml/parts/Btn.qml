@@ -1,5 +1,6 @@
 import QtQuick
 
+// A button: main (blue), plain or quiet. "busy" shows a ring and takes no press.
 Press {
     id: b
     property string text: ""

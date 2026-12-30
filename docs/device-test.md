@@ -1,5 +1,7 @@
 # Device test
 
+This program is for a ROM that nobody tested yet, see [devices.md](devices.md). To test a version of Molt, follow the manual, chapter "Test a version".
+
 A small program for Windows 11 that shows what a ROM allows. It needs no installation and no Python. It reads the device, tries each kind of change on a few harmless apps, undoes every change, and saves one ZIP file on the Desktop.
 
 ## Get the program

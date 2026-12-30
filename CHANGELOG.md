@@ -1,13 +1,23 @@
 # Changelog
 
-## Unreleased (2.0.0.dev0)
+## 2.0.0
+
+The first release. The device test ran on a OnePlus Pad Pro with ColorOS 17 (`OPD2404_17.0.0.101(CN01)`). The apps are tested with simulated devices and Android emulators.
 
 ### Added
+
+- Help inside both apps: the whole manual with a search, opened at the chapter for the page, and tools. On the PC, controls show a short explanation under the pointer.
+- **Export for an AI**: one ZIP file with what Molt learned about the devices, unknown apps, refusals and imported answers. Each part names the version of Molt, and private data is left out. `share` does the same on the command line.
+- Molt for Windows can install Molt for Android. The installer of a release contains the app.
+- **adb in every terminal** adds adb to the PATH of the user account.
+- Panes of glass in both apps: the bar, the header over the list, messages, menus and sheets show and bend the content below them. The Android app can use solid colors in place of them.
+- The Android app has layouts for phones, foldables, tablets, split screen and free windows. In a wide window the details of an app stand beside the list. The page stays when the device turns or folds.
+- The Android app can save and use an approved state, choose light or dark colors, and show the log of Android.
 
 - The window (`Molt.exe`): device page, setup, apps, review, repair, undo, tweaks and log, as approved in the mockup. A loading screen shows what is checked. The window fits every Snap layout, scaling and text size.
 - Names and icons come from the device itself through a small helper program that Molt starts over ADB and removes on request.
 - SolCube, otweak and OriginOS Toolkit can be installed from Molt. The download comes from the page of the developer, and Molt compares its signature.
-- A switch for Android 17 lets Molt uninstall system apps through the package service. It is off at first and tested on Google's Android only.
+- A switch for Android 17 lets Molt uninstall system apps through the package service. It is off at first. It works on a OnePlus Pad Pro with ColorOS 17.
 - An installer for Windows 11, a build for every change, and a script that signs a release.
 - The approved state of a device can be saved to a file and used on another device.
 - The Android app does the same without a PC, over Wireless debugging. The six digits of the pairing are typed into a notification.
@@ -40,6 +50,7 @@
 
 ### Changed
 
+- The levels are called None, Low, Medium and High everywhere.
 - Reading a device takes a few long commands in place of several hundred short ones.
 - The program is called Molt. The command is `molt`, or `molt-cli.py` in a repository copy.
 - User data is in `%LOCALAPPDATA%\Molt`, or `~/.local/share/molt` on Linux.
@@ -50,6 +61,8 @@
 
 ### Fixed
 
+- When a device disconnects during a run, Molt waits for it and goes on. ColorOS 17 disconnects once after the unlock that follows a restart.
+- When a ROM refuses every limit, Molt suspends the app.
 - The restart at the end of a run was a hard one. Android writes some seconds later which apps are off, so the last changes of a run could be lost. Molt waits now and asks Android for a normal restart.
 - 34 apps were locked without a reason, and name patterns locked apps that the user had installed.
 - `com.oplus.appdetail` was part of the level "recommended". On ColorOS 17 app installation is reported to break without it. It is locked now.

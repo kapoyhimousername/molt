@@ -1,6 +1,7 @@
 import QtQuick
 import "../parts"
 
+// What an update brought back, and new apps.
 Scroll {
     id: g
     readonly property var d: Store.drift

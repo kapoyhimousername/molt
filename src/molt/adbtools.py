@@ -43,6 +43,7 @@ def is_older(a, b):
 
 
 def _get(url, limit=64 * 1024 * 1024):
+    """Loads a file into memory, up to a size limit."""
     try:
         with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "molt"}), timeout=60) as r:
             data = r.read(limit + 1)
@@ -124,6 +125,7 @@ def path_state(folder):
 
 
 def add_to_path(folder):
+    """Makes "adb" work in new terminals of this user. A file of another program is never replaced."""
     if os.name == "nt":
         value, kind = _user_path()
         parts = [p for p in value.split(";") if p]

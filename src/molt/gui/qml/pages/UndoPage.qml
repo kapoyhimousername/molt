@@ -1,6 +1,7 @@
 import QtQuick
 import "../parts"
 
+// All runs with their changes, newest first.
 Scroll {
     id: g
     pad: Theme.px(width < 560 ? 14 : 26)

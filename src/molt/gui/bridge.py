@@ -16,6 +16,8 @@ UI_FILE = "window.json"
 
 
 class Backend(QObject):
+    """What QML can call as "backend". Answers of the engine arrive in its thread and go through a queued signal, because QML may only be touched
+    from the thread of the window."""
     replied = Signal(int, bool, str)
     happened = Signal(str, str)
     _raw = Signal(str, str)              # from the threads of the engine to the thread of the window
@@ -97,6 +99,7 @@ class Backend(QObject):
 
     @Slot(str)
     def openPath(self, path):  # noqa: N802
+        """Opens a file or folder of the workspace, or the list of licenses."""
         home = self.engine.ws.root
         if path == "licenses":
             base = getattr(sys, "_MEIPASS", None) or os.path.dirname(os.path.dirname(core.PACKAGE_DIR))
@@ -126,6 +129,7 @@ class Backend(QObject):
             winfx.flash(int(self.window.winId()))
 
     def _taskbar(self, kind, data):
+        """Shows the progress in the taskbar button of Windows."""
         if self.window is None or sys.platform != "win32":
             return
         if kind == "plan":

@@ -54,6 +54,7 @@ class Shell(private val context: Context) {
         override fun getDeviceName() = "Molt"
     }
 
+    /** Sends the six digits. Android then knows the certificate of Molt until the user revokes it. */
     fun pair(host: String, port: Int, code: String) = pairing.pair(host, port, code)
 
     /** Connects when Wireless debugging is on, and turns it on first when the app may do that. */
@@ -69,6 +70,7 @@ class Shell(private val context: Context) {
         return used().any { dial("127.0.0.1", it) }
     }
 
+    /** Tries one port. A port of another program answers wrong or not at all, and that is no error. */
     private fun dial(host: String, port: Int): Boolean = try {
         adb = Adb.connect(host, port, key, cert)
         true
@@ -80,6 +82,7 @@ class Shell(private val context: Context) {
     /** Ports of this device that a program listens on, in the range that Android uses for Wireless debugging. */
     fun used(): List<Int> = (30000..60999).filter { Finder.taken(it) }.also { Log.i("Molt", "${it.size} ports in use") }
 
+    /** Whether Wireless debugging is on. */
     fun debugging() = Settings.Global.getInt(context.contentResolver, "adb_wifi_enabled", 0) == 1
 
     /** Needs the permission WRITE_SECURE_SETTINGS, which the setup grants over ADB. */
@@ -91,6 +94,7 @@ class Shell(private val context: Context) {
         false
     }
 
+    /** What a command answered. */
     class Result(val code: Int, val out: ByteArray, val err: ByteArray)
 
     /** One command. The code is -1 when the connection is lost and -2 when the time is over. */
@@ -104,6 +108,7 @@ class Shell(private val context: Context) {
         return whole
     }
 
+    /** A command that keeps running. shell,v2 separates output, errors and the exit code. */
     fun open(command: String) = Running((adb ?: throw IOException("Not connected")).open("shell,v2,raw:$command"))
 
     /** The answer of the shell service: packets with a number (1 output, 2 errors, 3 exit code), a length and the data. */
@@ -144,6 +149,7 @@ class Shell(private val context: Context) {
             }
         }
 
+        /** Collects the data and cuts it into lines. While somebody reads line by line, the whole text is not kept, because logcat never ends. */
         private fun take(i: Int, data: ByteArray) {
             (if (i == 0) out else err).let { synchronized(it) { if (!byLine) it.write(data) } }
             var from = 0
@@ -156,6 +162,7 @@ class Shell(private val context: Context) {
             rest[i].write(data, from, data.size - from)
         }
 
+        /** Waits for the end of the command. */
         fun whole(millis: Long): Result {
             val over = ended.await(millis, TimeUnit.MILLISECONDS)
             return Result(if (!over) -2 else exit, synchronized(out) { out.toByteArray() }, if (over && exit == -1) why.toByteArray() else synchronized(err) { err.toByteArray() })
@@ -181,6 +188,7 @@ class Shell(private val context: Context) {
         private val nsd = context.getSystemService(NsdManager::class.java)
         private var listener: NsdManager.DiscoveryListener? = null
 
+        /** The first port that is announced, or null after this time. */
         fun first(millis: Long): Pair<String, Int>? {
             val got = LinkedBlockingQueue<Pair<String, Int>>()
             start { host, port -> got.offer(host to port) }

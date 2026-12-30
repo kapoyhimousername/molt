@@ -152,6 +152,7 @@ private fun Bars(dark: Boolean) {
     }
 }
 
+/** The page that is on the screen. A change moves in the direction of the order of the pages. */
 @Composable
 private fun Pages(s: Store, pair: () -> Unit, modifier: Modifier) = AnimatedContent(s.page, modifier, transitionSpec = {
     val dir = if (ORDER.indexOf(targetState) >= ORDER.indexOf(initialState)) 1 else -1
@@ -173,8 +174,10 @@ private fun Pages(s: Store, pair: () -> Unit, modifier: Modifier) = AnimatedCont
 }
 
 private val BAR = 62.dp
+/** The place of the page in the navigation, or -1 for pages that have none. */
 private fun place(s: Store) = PAGES.indexOfFirst { it.first == when (s.page) { "review" -> "apps"; "extras" -> "tweaks"; "help", "tools", "log" -> ""; else -> s.page } }
 
+/** The navigation at the bottom, a frosted pane that the page scrolls under. */
 @Composable
 private fun Bar(s: Store, modifier: Modifier) {
     val look = look
@@ -200,6 +203,7 @@ private fun Bar(s: Store, modifier: Modifier) {
     }
 }
 
+/** The navigation at the side. */
 @Composable
 private fun Rail(s: Store, width: Dp, words: Boolean, low: Boolean) {
     val look = look
@@ -220,6 +224,7 @@ private fun Rail(s: Store, width: Dp, words: Boolean, low: Boolean) {
     }
 }
 
+/** A short message on a clear pane. */
 @Composable
 private fun Toast(s: Store, modifier: Modifier) {
     var kept by remember { mutableStateOf("") }
@@ -232,6 +237,7 @@ private fun Toast(s: Store, modifier: Modifier) {
     }
 }
 
+/** The loading screen with its two checks. */
 @Composable
 private fun Opening(s: Store) = AnimatedVisibility(s.opening, Modifier.fillMaxSize(), fadeIn(tween(0)), fadeOut(tween(320)) + scaleOut(tween(320), 1.05f)) {
     Box(Modifier.fillMaxSize(), Alignment.Center) {
@@ -265,6 +271,7 @@ fun Page(title: String, modifier: Modifier = Modifier, scroll: Boolean = true, m
         }
     }
 
+/** The first page. */
 @Composable
 private fun DevicePage(s: Store) {
     val d = s.device
@@ -298,6 +305,7 @@ private fun DevicePage(s: Store) {
     } else Page("", most = 560.dp) { pic(Modifier.fillMaxWidth().height((room.height * .28f).coerceIn(110.dp, 380.dp))); words(Modifier.fillMaxWidth()) }
 }
 
+/** The commands of Molt, or the log of Android. */
 @Composable
 private fun LogPage(s: Store) {
     val context = LocalContext.current

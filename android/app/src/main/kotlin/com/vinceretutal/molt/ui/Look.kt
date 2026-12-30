@@ -36,12 +36,14 @@ class Look(val dev: Color, val k: Float) {
     val orange = two(Color(0xFFFF9A6E), Color(0xFFA8360B))
     val red = two(Color(0xFFFF8F8F), Color(0xFFA81E1E))
     val act = two(Color(0xFF3A69DB), Color(0xFF2451B4))
+    /** A color by its name. Blue: turn off and limit. Green: silent, done, connected. Orange: uninstall and warnings. */
     fun tone(name: String) = when (name) { "blue" -> blue; "green" -> green; "orange" -> orange; "red" -> red; else -> tx2 }
 }
 
 val LocalLook = compositionLocalOf { Look(Color(0xFF79A878), 1f) }
 val look @Composable get() = LocalLook.current
 
+/** The colors for this device and theme. Both change slowly. */
 @Composable
 fun rememberLook(dev: Color, dark: Boolean): Look {
     val d by animateColorAsState(dev, tween(700), label = "dev")
@@ -71,5 +73,6 @@ private val plain = FontFamily(flex(400, 0f), flex(500, 0f), flex(600, 0f), flex
 private val soft = FontFamily(flex(400, 60f), flex(600, 60f), flex(640, 60f))
 private val code = FontFamily(Font(R.font.code))
 
+/** Google Sans Flex, or Google Sans Code for logs. */
 fun type(size: Float, weight: Int = 400, mono: Boolean = false) = TextStyle(fontFamily = if (mono) code else if (size >= 17) soft else plain, fontWeight = FontWeight(weight), fontSize = size.sp,
     lineHeight = if (size >= 30) 1.12.em else 1.38.em, letterSpacing = if (size >= 30) (-0.02).em else 0.em)

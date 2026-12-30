@@ -5,6 +5,8 @@ import QtQuick.Shapes
 import "parts"
 import "pages"
 
+// The window: the light behind the device, the navigation, one page at a time, the panel or bar with the main button, the log, and what floats over them.
+// "rail" and "wide" decide the form. Everything is measured in Theme.px, which follows the text size of Windows.
 Window {
     id: win
     objectName: "win"

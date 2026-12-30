@@ -30,6 +30,7 @@ private val PRESETS = listOf(
     Rule(0, true, "wifi", "", "data", "off", true), Rule(0, true, "battery", "20", "saver", "on", true), Rule(0, true, "gesture", "down", "press", "120", false))
 
 private fun name(c: Context, pkg: String) = runCatching { c.packageManager.run { getApplicationLabel(getApplicationInfo(pkg, 0)).toString() } }.getOrDefault(pkg)
+/** The first half of a rule as a sentence. */
 private fun whenText(c: Context, r: Rule) = when (r.whenIs) {
     "gesture" -> GESTURES.firstOrNull { it.first == r.value }?.second ?: r.value
     "time" -> r.value.split("-").let { "From ${it[0]} to ${it.getOrElse(1) { "" }}" }
@@ -37,6 +38,7 @@ private fun whenText(c: Context, r: Rule) = when (r.whenIs) {
     "battery" -> "Battery below ${r.value}%"
     else -> WHEN.first { it.first == r.whenIs }.second
 }
+/** The second half of a rule as a sentence. */
 private fun doText(c: Context, r: Rule): String {
     val a = Actions.ALL.firstOrNull { it.first == r.todo } ?: return r.todo
     val to = a.third.firstOrNull { it.first == r.to }?.second
@@ -97,6 +99,7 @@ fun ExtrasPage(s: Store) {
     }
 }
 
+/** Makes or changes a rule. Save is possible when every part has a value. */
 @Composable
 private fun Editor(r: Rule, known: Boolean, change: (Rule) -> Unit, save: () -> Unit, remove: () -> Unit, close: () -> Unit) {
     Column(Modifier.background(look.up.copy(alpha = .35f)).padding(14.dp), Arrangement.spacedBy(11.dp)) {

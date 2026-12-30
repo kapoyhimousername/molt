@@ -1,5 +1,6 @@
 import QtQuick
 
+// A short message at the lower edge, on a clear pane of glass.
 Item {
     id: t
     property real base: 0

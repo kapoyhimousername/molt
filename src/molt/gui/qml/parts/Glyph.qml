@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 
+// A line drawing from Icons.qml.
 Item {
     id: g
     property string name: ""

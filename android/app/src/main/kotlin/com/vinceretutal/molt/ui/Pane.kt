@@ -51,6 +51,7 @@ import kotlin.math.ceil
 /** A picture of the content that panes float over. The content draws into "layer" once, and every pane reads that layer. */
 class Backdrop(val layer: GraphicsLayer) { var at by mutableStateOf(Offset.Zero) }
 
+/** One backdrop for as long as this part of the screen exists. */
 @Composable
 fun rememberBackdrop(): Backdrop { val l = rememberGraphicsLayer(); return remember(l) { Backdrop(l) } }
 

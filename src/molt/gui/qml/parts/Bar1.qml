@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 
+// The scroll bar.
 ScrollBar {
     id: b
     policy: ScrollBar.AsNeeded

@@ -7,9 +7,9 @@ Rules for the look and the behavior of the Windows app and the Android app. The 
 | Pages and parts of the Windows app | `src/molt/gui/qml`, with the light effects in `qml/shaders` |
 | State and texts | `qml/parts/Store.qml` |
 | Colors and sizes | `qml/parts/Theme.qml`, springs in `Motion.qml` |
-| The same for Android | `android/app/src/main/kotlin/com/vinceretutal/molt/ui`: `Look.kt`, `Glass.kt`, `Kit.kt`, `Window.kt`, `Pages.kt`, `ExtrasPage.kt` |
+| The same for Android | `android/app/src/main/kotlin/com/vinceretutal/molt/ui`: `Look.kt`, `Glass.kt`, `Pane.kt`, `Kit.kt`, `Window.kt`, `Pages.kt`, `ExtrasPage.kt`, `HelpPage.kt` |
 
-`python -m molt.gui.app --demo` opens the window with a simulated tablet. `--layout-check` measures every page in 353 combinations of size, scaling, theme and text size, and `--ui-test` clicks through a whole run.
+`python -m molt.gui.app --demo` opens the window with a simulated tablet. `--layout-check` measures every page in several hundred combinations of size, scaling, theme and text size, and `--ui-test` clicks through a whole run. `tools/android_pictures/run.sh` draws the pages of the Android app.
 
 ## Principles
 
@@ -31,6 +31,7 @@ Rules for the look and the behavior of the Windows app and the Android app. The 
 | Undo | Runs and single apps |
 | Tweaks | Settings of the device, sets of tweaks, apps by other developers |
 | Extras (Android) | What needs a program that runs all the time |
+| Help | The manual, opened at the chapter for the page, and tools: export for an AI, saved state, Molt on the device, adb in every terminal |
 | Log | Every adb command, and the log of the device |
 
 ## Look
@@ -40,7 +41,7 @@ Rules for the look and the behavior of the Windows app and the Android app. The 
 | Typeface | Google Sans Flex (OFL) for everything, one family with optical sizes. Google Sans Code only in the log. The PC app ships both files |
 | Window color | The background takes a tint from the color of the connected device. A green tablet gives a green-grey window, a white phone a cool grey one |
 | Place of the device | Always on the right. Apps, Review, Repair and Undo share one panel with a drawing of the device's screen. The list on the left changes, the panel stays |
-| Main button | Always at the lower right of that panel: Review, then Apply, or Repair. In a window below 1060 px the panel becomes a bar at the bottom |
+| Main button | Always at the lower right of that panel: Review, then Apply, or Repair. In a window below 1060 px the panel becomes a floating bar of glass at the bottom |
 | App icons | The icon of an app that is off, limited or silent peels at its corner like the logo, in the list and on the drawn screen |
 | Surfaces | Rows lie on one plain surface per group. No frames around frames, no outlined cards |
 | Row height | 40 px in a wide window with name and description on one line, 50 px in a narrow one with two lines |
@@ -85,8 +86,47 @@ The panel at the bottom shows every adb command and its answer while it runs, in
 | Done items | They peel off to the right and the list closes the gap |
 | Interruption | A new press starts from the current position. No animation blocks a press |
 | Reduced motion | Every animation is off, and every state is reached at once |
-| Qt | `SpringAnimation` or `NumberAnimation` with a custom curve on `x`, `scale` and `opacity` only. No blur over moving content |
+| Qt | `SpringAnimation` or `NumberAnimation` with a custom curve on `x`, `scale` and `opacity` only. A blur over moving content only in a small pane, at half the resolution |
 
+
+## Glass
+
+| Material | Where | Why |
+| --- | --- | --- |
+| Clear: 56 to 62% color over a light blur | The message at the lower edge, the pill with the number of changes | Few bold words, on the screen for a short time or in one place |
+| Frosted: 66 to 90% color over a blur | The bar at the bottom, the header over the list of apps, menus, sheets, the loading screen | Several words, and content moves below |
+| Solid | Rows, panels, text, buttons inside a page, the side navigation | People read there. Nothing lies below that would be worth seeing |
+
+- Glass shows the real content below it, bends it at the edge and splits its colors slightly. It is never a grey layer with a border.
+- A pane of glass never lies on another pane of the same page.
+- Text on glass keeps a contrast of 4.5:1 in both themes, over light and dark content.
+- Without a graphics card, with less motion, in the battery saver of Windows, on Android 11 and with **Solid** in About, a pane is a solid surface.
+
+The reason for these limits: Apple asks for glass in the layer of controls only and for the frosted form when there is more text ([guidelines](https://developer.apple.com/design/human-interface-guidelines/materials)), and the Nielsen Norman Group found controls and text on clear glass hard to see ([article](https://www.nngroup.com/articles/liquid-glass/)).
+
+| | Windows and Fedora | Android |
+| --- | --- | --- |
+| Pane | `qml/parts/GlassPane.qml`, `qml/shaders/pane.frag` | `ui/Pane.kt` |
+| Light that follows the finger | `Glass.qml`, `glass.frag` | `ui/Glass.kt` |
+
+After a change of a `.frag` file, run `python tools/build_shaders.py` and commit the `.qsb` files.
+
+## Forms
+
+The size of the window decides, and never the kind of device.
+
+| Android app | Form |
+| --- | --- |
+| Narrower than 600 dp | Bar at the bottom. The page scrolls under it |
+| 600 to 999 dp, such as an open foldable or a tablet that stands | Small rail with words |
+| Lower than 480 dp, such as a phone on its side | Small rail without words |
+| 1000 dp and more | Rail with words |
+| Page of 860 dp and more | The details of an app stand beside the list |
+| Page of 760 dp and more | Two columns in Tweaks |
+
+Text columns get no wider than 720 to 760 dp. The app does not start again when the device turns, folds or enters split screen.
+
+The window on the PC has a side panel from 1060 px and a floating bar below that. The layout check covers 16:9, 16:10, 3:2, 5:4, 21:9, 32:9 and portrait screens with their Snap layouts.
 
 ## Logo files
 

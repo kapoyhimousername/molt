@@ -89,6 +89,7 @@ class Log:
         self.secrets.update(v for v in values if v and len(v) > 3)
 
     def mask(self, text):
+        """Replaces serial numbers, addresses, account names and pairing codes. Every line passes here before it reaches a file or the window."""
         for s in sorted(self.secrets, key=len, reverse=True):
             text = text.replace(s, "[serial]")
         text = re.sub(r"\badb-[A-Za-z0-9]+-[A-Za-z0-9]+\b", "[serial]", text)
@@ -104,6 +105,7 @@ class Log:
         return "%s.%03d %5d %5d %s %-8s: %s" % (when.strftime("%m-%d %H:%M:%S"), when.microsecond // 1000, pid, tid, level, tag, text)
 
     def write(self, level, tag, text):
+        """One line in the format of "logcat -v threadtime", so that log viewers and web searches understand it."""
         if not self.path and not self.echo:
             return
         when, pid, tid = datetime.datetime.now(), os.getpid(), threading.get_native_id() % 100000

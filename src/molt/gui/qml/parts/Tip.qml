@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 
+// The text that appears when the pointer rests on a control.
 ToolTip {
     id: tip
     property bool shown: false

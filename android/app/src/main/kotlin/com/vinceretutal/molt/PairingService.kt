@@ -70,6 +70,7 @@ class PairingService : Service() {
         .setContentIntent(PendingIntent.getActivity(this, 1, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)).setAutoCancel(open)
         .apply { if (action != null) addAction(action) }.build()
 
+    /** The notification with the field for the digits. */
     private fun ask(host: String, port: Int, error: String = "") {
         val reply = PendingIntent.getService(this, 2, Intent(this, PairingService::class.java).setAction(REPLY).putExtra(HOST, host).putExtra(PORT, port),
             PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)

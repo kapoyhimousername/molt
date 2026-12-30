@@ -21,6 +21,7 @@ data class Item(val pkg: String, val name: String, val does: String, val lose: S
 
 /** What the screens show, and what they ask the engine to do. */
 class Store(private val app: App) {
+    /** What happens with the answer of a request. */
     class Wait(val done: (Any?) -> Unit, val wrong: (String) -> Unit, val name: String)
 
     private val waits = HashMap<Int, Wait>()
@@ -86,8 +87,10 @@ class Store(private val app: App) {
     val ready get() = connected && device?.optBoolean("ready") == true
     val kind get() = if (device?.text("form") == "tablet") "tablet" else "phone"
 
+    /** A short message at the lower edge. */
     fun say(text: String, bad: Boolean = false) { toast = text.lineSequence().first(); toastBad = bad }
 
+    /** Asks the engine. The answer arrives later in arrived(). */
     fun call(name: String, data: JSONObject = JSONObject(), wrong: ((String) -> Unit)? = null, done: (Any?) -> Unit = {}) {
         val id = next++
         waits[id] = Wait(done, wrong ?: { say(it, true) }, name)
@@ -95,6 +98,7 @@ class Store(private val app: App) {
         app.host.call(name, id, data.toString())
     }
 
+    /** Everything that the engine sends: answers, log lines, progress. */
     fun arrived(kind: String, text: String) {
         val d = JSONObject(text)
         when (kind) {
@@ -172,6 +176,7 @@ class Store(private val app: App) {
 
     fun paired() { app.mainExecutor.execute { say("Paired"); marked["pair"] = true; look() } }
 
+    /** The state of a setup step, read from the device where that is possible. */
     fun stepState(id: String): String = when (id) {
         "unlock" -> if (connected || debugging || Settings.Global.getInt(app.contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1) "done" else "open"
         "wireless" -> if (connected || debugging) "done" else "open"
@@ -196,6 +201,7 @@ class Store(private val app: App) {
 
     fun openSettings() { app.startActivity(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 
+    /** Opens a page and loads what it shows. Pages that need a device lead to Setup without one. */
     fun go(p: String) {
         if (run == "going" || run == "restart") { say("Molt is still working"); return }
         if (run == "wait") run = ""
@@ -243,6 +249,7 @@ class Store(private val app: App) {
     // ---------------------------------------------------------------- apps
     fun readApps() { page = "apps"; call("check") { takeApps(it as JSONObject) } }
 
+    /** Takes over a new list of apps and selects the low level. */
     fun takeApps(d: JSONObject) {
         apps = d.getJSONArray("apps").objects().map { a ->
             Item(a.getString("package"), a.getString("name"), a.text("does"), a.text("lose"), a.getString("group"), a.getInt("level"), a.text("action"), a.getJSONArray("options").strings(), a.text("careful"), a.text("needs"),
@@ -254,6 +261,7 @@ class Store(private val app: App) {
         pickLevel(1)
     }
 
+    /** Selects what belongs to a level. Apps with a warning, own apps and unknown apps are never part of it. */
     fun pickLevel(n: Int) {
         level = n
         val want = apps.filter { it.level in 1..n && it.options.isNotEmpty() && it.needs.isEmpty() && it.state == "on" }.associate { it.pkg to it.action }
@@ -261,6 +269,7 @@ class Store(private val app: App) {
         sel.putAll(want)
     }
 
+    /** One switch. The level then counts as an own choice. */
     fun choose(pkg: String, action: String?) { if (action == null) sel.remove(pkg) else sel[pkg] = action; level = -1 }
 
     // ---------------------------------------------------------------- the run
@@ -269,6 +278,7 @@ class Store(private val app: App) {
         call("review", JSONObject().put("choices", JSONObject(sel.toMap())), wrong = { page = "apps"; say(it, true) }) { review = it as JSONObject }
     }
 
+    /** Starts the run. The service keeps the app alive when the user leaves it. */
     fun apply() {
         val id = review!!.getString("run")
         run = "going"; total = review!!.getInt("total"); at = 0; phase = "changes"
@@ -276,8 +286,10 @@ class Store(private val app: App) {
         call("apply", JSONObject().put("run", id), wrong = { run = "stopped"; WorkService.stop(app); say(it, true) }) { run = "restart"; unfinished = id; restarted = false; WorkService.stop(app) }
     }
 
+    /** Ends the app too. begin() finds the run again and goes on. */
     fun restart() { restarted = true; call("restart") }
 
+    /** The check after the restart. */
     fun finish(id: String) {
         run = "going"; page = "review"; total = 1; at = 1; phase = "check"; review = JSONObject().put("run", id).put("items", JSONArray()).put("total", 1)
         call("finish", JSONObject().put("run", id), wrong = { run = "restart"; unfinished = id; say(it, true) }) {
@@ -286,6 +298,7 @@ class Store(private val app: App) {
         }
     }
 
+    /** Brings apps back. */
     fun undo(packages: List<String>) = call("undo", JSONObject().put("packages", JSONArray(packages))) {
         val d = it as JSONObject
         history = d.getJSONArray("history").objects(); apps = emptyList()
@@ -293,6 +306,7 @@ class Store(private val app: App) {
         if (failed.isNotEmpty()) say(failed[0].getString("why"), true) else say(if (packages.size == 1) "Undone" else "${packages.size} changes undone")
     }
 
+    /** Makes the approved changes again that an update undid. */
     fun repair() { run = "going"; page = "review"; total = drift!!.getJSONArray("items").length(); at = 0; phase = "changes"; review = JSONObject().put("run", "").put("items", JSONArray()).put("total", total)
         call("repair", wrong = { run = ""; page = "repair"; say(it, true) }) { unfinished = (it as JSONObject).getString("run"); if (unfinished.isEmpty()) { run = ""; page = "device" } else { restarted = false; run = "restart" } } }
 
@@ -313,6 +327,7 @@ class Store(private val app: App) {
     fun undoTweak(id: String) = call("tweak_undo", JSONObject().put("id", id)) { tweaks = (it as JSONObject).getJSONArray("tweaks").objects() }
 
     val getting = mutableStateMapOf<String, String>()
+    /** Loads an app of another developer. Its signature is checked before anything is installed. */
     fun getOfficial(id: String) {
         getting[id] = "Loading"
         call("official_get", JSONObject().put("id", id), wrong = { getting.remove(id); say(it, true) }) {

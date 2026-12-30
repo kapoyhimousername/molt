@@ -1,6 +1,7 @@
 import QtQuick
 import "../parts"
 
+// The first page: picture, facts and the next useful action.
 Item {
     id: g
     readonly property var d: Store.shown

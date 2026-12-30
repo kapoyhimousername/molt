@@ -56,6 +56,7 @@ def pkg_block(name, p):
 
 
 def handle_shell(st, cmd):
+    """Answers one shell command from the simulated state, with the exact words of a real device."""
     pk = st["packages"]
     if st.get("disconnect_on") and st["disconnect_on"] in cmd and not cmd.startswith(("pm list", "dumpsys", "cmd appops get", "am get")):
         return err("error: closed"), 255
@@ -441,6 +442,7 @@ def handle_shell(st, cmd):
 
 
 def reboot(st):
+    """Forgets what a real restart forgets."""
     if st.get("reset_buckets_on_boot"):
         for p in st["packages"].values():
             if p.get("bucket") == 45:
@@ -485,6 +487,7 @@ def hook_ota(st):
 
 
 def main(argv):
+    """Stands in for the adb program: the state of the device is a JSON file."""
     if len(argv) < 3 or argv[1] != "--state":
         err("usage: mock_adb.py --state STATE.json <adb args>")
         return 2

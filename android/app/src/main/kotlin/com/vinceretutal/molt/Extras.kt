@@ -73,6 +73,7 @@ class Extras(private val app: App) {
 
     private fun pairs(j: JSONObject?): Map<String, String> = j?.keys()?.asSequence()?.associateWith { j.getString(it) } ?: emptyMap()
 
+    /** Writes a second file first, so that an end of the app in the middle never leaves half a file. */
     @Synchronized
     fun save() {
         val part = File(file.path + ".part")
@@ -80,6 +81,7 @@ class Extras(private val app: App) {
         part.renameTo(file)
     }
 
+    /** The service runs only while at least one extra is on. */
     private fun changed() { save(); if (used) ExtrasService.start(app) else ExtrasService.stop(app) }
 
     fun useCounter(on: Boolean) { counter = on; changed() }
@@ -87,6 +89,7 @@ class Extras(private val app: App) {
     fun rate(pkg: String, hertz: String?) { rates = if (hertz == null) rates - pkg else rates + (pkg to hertz); changed() }
     fun put(r: Rule) { rules = if (rules.any { it.id == r.id }) rules.map { if (it.id == r.id) r else it } else rules + r; changed() }
     fun remove(r: Rule) { rules = rules.filter { it.id != r.id }; changed() }
+    /** The app-op TAKE_AUDIO_FOCUS decides whether an app may pause the sound of others. */
     fun playTogether(pkg: String, on: Boolean) {
         thread {
             val r = app.host.shell.let { if (it.reconnect()) it.exec("cmd appops set --user 0 $pkg TAKE_AUDIO_FOCUS ${if (on) "ignore" else "default"}", 20000) else null }
@@ -105,6 +108,7 @@ class HelperLink(private val app: App, private val heard: (JSONObject) -> Unit, 
     private val waits = ConcurrentHashMap<Int, java.util.concurrent.ArrayBlockingQueue<Pair<Int, String>>>()
     private var next = 1
 
+    /** The secret that both sides prove to know. It is made once and handed to the helper over ADB. */
     private fun key() = prefs.getString("key", null) ?: Key.sign(ByteArray(32).also { SecureRandom().nextBytes(it) }, "key").also { prefs.edit().putString("key", it).commit() }
 
     /** "on", "no wifi" or "failed". Called from a worker thread. */
@@ -124,6 +128,7 @@ class HelperLink(private val app: App, private val heard: (JSONObject) -> Unit, 
         return "failed"
     }
 
+    /** Connects to a helper that runs already. Both sides prove that they know the key before anything else is said, because every app can open this port. */
     private fun talk(port: Int): Boolean {
         if (port == 0) return false
         return try {
@@ -144,6 +149,7 @@ class HelperLink(private val app: App, private val heard: (JSONObject) -> Unit, 
 
     /** Android forbids network traffic on the main thread, also inside the device, so one thread writes everything in order. */
     private val writer = Executors.newSingleThreadExecutor()
+    /** Sends a request without waiting for an answer. */
     fun tell(o: JSONObject): Boolean {
         val t = out ?: return false
         writer.execute { runCatching { t.write((o.toString() + "\n").toByteArray()); t.flush() }.onFailure { Log.w("Molt", "helper link", it) } }
@@ -209,6 +215,7 @@ class ExtrasService : Service() {
         super.onDestroy()
     }
 
+    /** Tries to reach the helper, in the worker thread. */
     private fun connect() { work.execute(::reach) }
 
     private fun reach() {
@@ -237,6 +244,7 @@ class ExtrasService : Service() {
         }
     }
 
+    /** What the helper reports: the app on the screen, the frame rate, the temperature, a gesture. */
     private fun heard(d: JSONObject) {
         when {
             d.has("app") -> { front = d.getString("app"); val hertz = extras.rates[front]; work.execute { refresh(hertz) }; judge() }
@@ -247,6 +255,7 @@ class ExtrasService : Service() {
         }
     }
 
+    /** Opens Circle to Search. From the tile, the panel of the quick settings has to close first. */
     fun circle(panel: Boolean = false) {
         if (!panel) { link.tell(JSONObject().put("do", "circle")); return }
         work.execute { link.run("cmd statusbar collapse"); Thread.sleep(400); link.tell(JSONObject().put("do", "circle")) }
@@ -255,6 +264,7 @@ class ExtrasService : Service() {
     // ---------------------------------------------------------------- values that are remembered and restored
     private val places = mapOf("peak_refresh_rate" to "system", "min_refresh_rate" to "system", "camera_double_tap_power_gesture_disabled" to "secure", "assist_structure_enabled" to "secure", "assist_screenshot_enabled" to "secure")
 
+    /** Writes a value and remembers the one from before, once. A second change must not overwrite the first old value. */
     private fun change(key: String, value: String) {
         val ns = places.getValue(key)
         val now = link.run("settings get $ns $key")?.second?.trim() ?: return
@@ -263,6 +273,7 @@ class ExtrasService : Service() {
         link.run("settings put $ns $key $value")
     }
 
+    /** Writes the remembered value back and forgets it only after the device accepted it. */
     private fun restore(key: String) {
         val old = extras.old[key] ?: return
         val command = when {
@@ -274,8 +285,10 @@ class ExtrasService : Service() {
         if (link.run(command)?.first == 0) { extras.old.remove(key); extras.save() }
     }
 
+    /** The refresh rate for the app on the screen, or the old one. */
     private fun refresh(hertz: String?) { if (hertz == null) { restore("peak_refresh_rate"); restore("min_refresh_rate") } else { change("peak_refresh_rate", "$hertz.0"); change("min_refresh_rate", "$hertz.0") } }
 
+    /** Circle to Search needs the Google app as the assistant. */
     private fun assistant() {
         val google = "com.google.android.googlequicksearchbox"
         val now = link.run("cmd role get-role-holders --user 0 android.app.role.ASSISTANT")?.second?.trim() ?: return
@@ -301,6 +314,7 @@ class ExtrasService : Service() {
         override fun onLost(n: Network) { main.post { wifi = false; judge() } }
     }
 
+    /** Whether the state of a rule is true now. */
     private fun holds(r: Rule): Boolean = when (r.whenIs) {
         "app" -> front == r.value
         "charging" -> plugged
@@ -321,6 +335,7 @@ class ExtrasService : Service() {
         active.retainAll(extras.rules.map { it.id }.toSet())
     }
 
+    /** Does what a rule says, and notes the old value first when the rule goes back. */
     private fun act(r: Rule) {
         if (r.todo == "circle") { circle(); return }
         if (r.todo == "open") { packageManager.getLaunchIntentForPackage(r.to)?.component?.let { c -> work.execute { link.run("am start --user 0 -n '${c.flattenToString().replace("$", "\\$")}'") } }; return }

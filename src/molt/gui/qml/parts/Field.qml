@@ -1,5 +1,6 @@
 import QtQuick
 
+// A text field, with a clear button when it is a search.
 Item {
     id: f
     property alias text: input.text

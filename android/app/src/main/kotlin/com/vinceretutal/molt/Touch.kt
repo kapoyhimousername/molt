@@ -8,6 +8,7 @@ import kotlin.math.hypot
  * One finger always belongs to the app on the screen, so every gesture needs two or three fingers.
  */
 class Touch(private val maxX: Int, private val maxY: Int, private val found: (String) -> Unit) {
+    /** The way of one finger. */
     private class Finger(var x: Int = -1, var y: Int = -1, var x0: Int = -1, var y0: Int = -1, var down: Boolean = false)
 
     private val fingers = Array(16) { Finger() }

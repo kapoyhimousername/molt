@@ -9,6 +9,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import com.vinceretutal.molt.ui.Window
 
+/** The one screen of the app. Rotation, folding and split screen do not start it again (configChanges in the manifest). */
 class MainActivity : ComponentActivity() {
     private val ask = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { got ->
         if (got.values.any { !it }) molt.store.say("Molt needs both permissions to pair and to find the port", true)
