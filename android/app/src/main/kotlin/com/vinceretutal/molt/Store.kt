@@ -66,6 +66,7 @@ class Store(private val app: App) {
     var history by mutableStateOf<List<JSONObject>?>(null)
     var drift by mutableStateOf<JSONObject?>(null)
     var tweaks by mutableStateOf<List<JSONObject>>(emptyList())
+    var sets by mutableStateOf<List<JSONObject>>(emptyList())
     var official by mutableStateOf<List<JSONObject>>(emptyList())
     var boards by mutableStateOf<JSONObject?>(null)
     var trust by mutableStateOf<JSONObject?>(null)
@@ -177,7 +178,7 @@ class Store(private val app: App) {
             "apps" -> if (apps.isEmpty() && busy["check"] != true) readApps()
             "undo" -> { history = null; call("history") { history = (it as JSONArray).objects() } }
             "repair" -> { drift = null; call("repair_check") { drift = it as JSONObject } }
-            "tweaks" -> { if (tweaks.isEmpty()) call("tweaks") { tweaks = (it as JSONArray).objects() }; if (official.isEmpty()) call("official") { official = (it as JSONArray).objects() } }
+            "tweaks" -> { if (sets.isEmpty()) call("tweak_sets") { sets = (it as JSONArray).objects() }; if (tweaks.isEmpty()) call("tweaks") { tweaks = (it as JSONArray).objects() }; if (official.isEmpty()) call("official") { official = (it as JSONArray).objects() } }
         }
     }
 
@@ -242,6 +243,13 @@ class Store(private val app: App) {
         val d = it as JSONObject
         tweaks = tweaks.map { t -> if (t.getString("id") == id) JSONObject(t.toString()).put("now", d.opt("now")).put("mine", d.getString("status") == "done" || t.optBoolean("mine")) else t }
         if (d.getString("status") !in listOf("done", "already")) say(d.getJSONArray("notes").strings().firstOrNull() ?: "The device kept the old value", true)
+    }
+
+    fun useSet(s: JSONObject) = call("tweak_set", JSONObject().put("id", s.getString("id"))) {
+        val d = it as JSONObject
+        tweaks = d.getJSONArray("tweaks").objects()
+        val failed = d.getJSONArray("failed").strings(); val n = d.getJSONArray("done").length()
+        if (failed.isNotEmpty()) say("The $kind refused ${failed.joinToString(" and ")}", true) else say("${s.getString("name")}: " + if (n == 1) "1 tweak is set" else "$n tweaks are set")
     }
 
     fun undoTweak(id: String) = call("tweak_undo", JSONObject().put("id", id)) { tweaks = (it as JSONObject).getJSONArray("tweaks").objects() }

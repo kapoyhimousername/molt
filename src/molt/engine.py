@@ -500,6 +500,19 @@ class Engine:
         got = tweaks.apply(adb, entry, value, self.journal())
         return dict(got, now=tweaks.read(adb, [entry]).get(id))
 
+    def do_tweak_set(self, id):
+        """Sets several tweaks at once. What the ROM refuses is named, and everything can be undone."""
+        settings, adb, dev, did = self.context()
+        core.require_setup(settings, did)
+        data = tweaks.load()
+        wanted = next(s for s in data["sets"] if s["id"] == id)["tweaks"]
+        rows = [t for t in tweaks.available(data, planner.brand_of({"brand": dev.brand, "skin": dev.skin}), dev.sdk) if t["id"] in wanted and t["fits"] is True]
+        got = {t["name"]: tweaks.apply(adb, t, wanted[t["id"]], self.journal())["status"] for t in rows}
+        return {"done": [n for n, s in got.items() if s in ("done", "already")], "failed": [n for n, s in got.items() if s not in ("done", "already")], "tweaks": self.do_tweaks()}
+
+    def do_tweak_sets(self):
+        return tweaks.load()["sets"]
+
     def do_tweak_undo(self, id=None):
         _s, adb, _dev, _did = self.context()
         return dict(tweaks.undo(adb, id, self.journal()), tweaks=self.do_tweaks())

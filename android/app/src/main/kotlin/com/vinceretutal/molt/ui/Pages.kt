@@ -237,6 +237,13 @@ fun TweaksPage(s: Store, wide: Boolean) {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             listOf(half.first, half.second).filter { it.isNotEmpty() }.forEachIndexed { n, side ->
                 Column(Modifier.weight(1f), Arrangement.spacedBy(16.dp)) {
+                    if (n == 0 && s.sets.isNotEmpty() && s.tweaks.isNotEmpty() && q.isBlank()) Column {
+                        T("Several at once", 14.5f, 600, modifier = Modifier.padding(start = 12.dp, bottom = 8.dp))
+                        Panel { s.sets.forEachIndexed { i, o ->
+                            if (i > 0) Line(16.dp)
+                            Row(Modifier.fillMaxWidth().padding(16.dp, 11.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Column(Modifier.weight(1f)) { T(o.getString("name"), 15f, 600); T(o.getString("text"), 13f, tone = look.tx2) }; Btn("Use", tiny = true, busy = s.busy["tweak_set"] == true) { s.useSet(o) } }
+                        } }
+                    }
                     side.forEach { (g, list) -> Column { T(g, 14.5f, 600, modifier = Modifier.padding(start = 12.dp, bottom = 8.dp)); Panel { list.forEachIndexed { i, t -> if (i > 0) Line(16.dp); Tweak(s, t) } } } }
                     if (n == 0 && s.official.isNotEmpty() && q.isBlank()) Column {
                         T("Apps by other developers", 14.5f, 600, modifier = Modifier.padding(start = 12.dp, bottom = 8.dp))

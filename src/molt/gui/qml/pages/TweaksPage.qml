@@ -25,6 +25,18 @@ Scroll {
                     id: half
                     required property int index
                     width: g.two ? (parent.width - parent.spacing) / 2 : parent.width; spacing: Theme.px(18)
+                    Column {
+                        visible: half.index === 0 && Store.tweakSets.length > 0 && Store.tweaks.length > 0 && g.query === ""
+                        width: parent.width; spacing: Theme.px(6)
+                        T { x: Theme.px(12); text: "Several at once"; w: 600 }
+                        Panel { width: parent.width; Repeater { model: Store.tweakSets
+                            Item { id: st; required property var modelData; required property int index; width: parent.width; height: Math.max(Theme.px(58), sc.implicitHeight + Theme.px(16))
+                                Rectangle { visible: st.index > 0; x: Theme.px(16); width: parent.width - 2 * x; height: 1; color: Theme.line }
+                                Column { id: sc; x: Theme.px(16); width: parent.width - x - sb.width - Theme.px(26); anchors.verticalCenter: parent.verticalCenter
+                                    T { width: parent.width; text: st.modelData.name; w: 600; elide: Text.ElideRight }
+                                    T { width: parent.width; wrapMode: Text.Wrap; size: 13; tone: Theme.tx2; text: st.modelData.text } }
+                                Btn { id: sb; anchors { right: parent.right; rightMargin: Theme.px(12); verticalCenter: parent.verticalCenter } tiny: true; text: "Use"; busy: !!Store.busy["tweak_set"]; onClicked: Store.useSet(st.modelData) } } } }
+                    }
                     Repeater { model: g.split[half.index]
                         Column { id: grp; required property var modelData; width: parent.width; spacing: Theme.px(6)
                             T { x: Theme.px(12); text: grp.modelData.title; w: 600 }

@@ -122,7 +122,7 @@ def pair(sdk):
 
 def main():
     sdk = int(sh("getprop ro.build.version.sdk").strip())
-    print(adb("install", "-r", "-g", APK, timeout=300).strip()[-200:])
+    print(adb("install", "-r", APK, timeout=300).strip()[-200:])
     sh("logcat -c")
     sh("am start -n %s/.MainActivity" % APP)
     step("the app opens with Setup", until("^Set up Molt$", 120))

@@ -131,7 +131,7 @@ def test_every_entry(entry):
         assert not re.search("[;\u2013\u2014!]", text)
 
 
-@pytest.mark.parametrize("id", ["frame-interpolation", "super-resolution", "frame-rate-counter", "lock-clock", "blur-effects", "glass-widgets", "clock-seconds", "circle-to-search",
+@pytest.mark.parametrize("id", ["frame-interpolation", "super-resolution", "frame-rate-counter", "lock-clock-color", "lock-clock-shape", "blur-effects", "glass-widgets", "clock-seconds", "circle-to-search",
                                 "rotation-button", "refresh-rate-app", "wifi-scan-off", "bluetooth-scan-off", "animation-speed", "refresh-rate-max", "dark-mode", "font-size",
                                 "display-density", "private-dns", "lock-screen-notifications", "stay-awake", "mobile-data-standby-off", "haptics", "touch-sounds", "gesture-navigation",
                                 "battery-percentage"])
@@ -139,7 +139,7 @@ def test_the_approved_tweaks_exist(id):
     assert id in BY_ID
 
 
-@pytest.mark.parametrize("id", ["circle-to-search", "refresh-rate-app", "frame-rate-counter", "lock-clock"])
+@pytest.mark.parametrize("id", ["circle-to-search", "refresh-rate-app", "frame-rate-counter"])
 def test_what_needs_the_app_changes_nothing(id, journal):
     dev = Fake()
     assert BY_ID[id]["needs"] == "app" and tweaks.read(dev, [BY_ID[id]]) == {}
@@ -228,6 +228,8 @@ def test_every_value_goes_there_and_back(entry, mode, journal):
         for n, how in enumerate(entry["how"]):
             if "key" in how and n % 2:
                 dev.s[how["namespace"]][how["key"]] = "old value: 'x' \\ $(id) \"q\""
+            if "object" in how:
+                dev.s[how["namespace"]][how["key"]] = json.dumps(RECORD, separators=(",", ":"))
             if "key" in how and mode:
                 dev.ignore.add(how["key"])
         before = copy.deepcopy((dev.s, dev.night, dev.density, dev.nav))
@@ -426,3 +428,39 @@ def test_density_is_a_part_of_the_real_one(journal):
     assert dev.density == 432 and value(dev, "display-density") == "90 %"
     tweaks.undo(dev, None, journal)
     assert dev.density == 500
+
+
+RECORD = {"info_widget": {"slogan": "it's: mine"}, "time_view": {"style_id": "s1", "main_color": {"progress": 3, "type_id": -1}, "sub_color": {"type_id": -1}, "location": {"align": 1, "col_count": 4, "row_count": 2}}, "version": 3}
+
+
+@pytest.mark.parametrize("stubborn", [False, True])
+def test_a_record_changes_only_the_named_fields(journal, stubborn):
+    key = "lock_screen_theme_id_os"
+    dev = Fake(**{"secure__" + key: json.dumps(RECORD)})
+    if stubborn:
+        dev.ignore.add(key)  # as reported for OriginOS 7
+    now = lambda: json.loads(dev.s["secure"][key])  # noqa: E731
+    assert tweaks.apply(dev, BY_ID["lock-clock-color"], "Red", journal)["status"] == "done"
+    assert tweaks.read(dev, [BY_ID["lock-clock-color"]])["lock-clock-color"]["value"] == "Red"
+    want = copy.deepcopy(RECORD)
+    want["time_view"]["main_color"].update(type_id=-4, fixed_color="#ffff3b30")
+    assert now() == want
+    assert tweaks.apply(dev, BY_ID["lock-clock-shape"], "Tall, first style", journal)["status"] == "done"
+    want["time_view"]["style_id"] = "s8-2x5"
+    want["time_view"]["location"] = {"align": 0, "col_count": 2, "row_count": 5}
+    assert now() == want and tweaks.read(dev, [BY_ID["lock-clock-shape"]])["lock-clock-shape"]["value"] == "Tall, first style"
+    assert tweaks.undo(dev, "lock-clock-color", journal)["status"] == "done"
+    want["time_view"]["main_color"] = RECORD["time_view"]["main_color"]
+    assert now() == want
+    assert tweaks.undo(dev, None, journal)["status"] == "done" and now() == RECORD
+
+
+def test_a_missing_record_stays_missing(journal):
+    dev = Fake()
+    assert tweaks.read(dev, [BY_ID["lock-clock-color"]])["lock-clock-color"]["value"] == "unreadable"
+    assert tweaks.apply(dev, BY_ID["lock-clock-color"], "Red", journal)["status"] == "refused" and not dev.writes
+
+
+def test_the_sets_name_real_values():
+    assert [s["id"] for s in CATALOG["sets"]] == ["smooth", "battery", "private"]
+    assert tweaks.check(dict(CATALOG, sets=[{"id": "x", "tweaks": {"haptics": "loud"}}])) == ["The set x has a wrong value for haptics."]

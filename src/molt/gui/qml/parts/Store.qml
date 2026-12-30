@@ -69,6 +69,7 @@ QtObject {
     property var history: []
     property bool historyRead: false
     property var tweaks: []
+    property var tweakSets: []
     property var official: []
     property var guide: ({ steps: [], brands: [], after: [] })
     property string brand: "oplus"
@@ -250,11 +251,18 @@ QtObject {
             else say(d.done.length === 1 ? "Undone" : d.done.length + " changes undone")
         }, e => { undoing = ({}); say(e, true) })
     }
-    function loadTweaks() { if (!tweaks.length) call("tweaks", {}, d => { tweaks = d }); if (!official.length) call("official", {}, d => { official = d }) }
+    function loadTweaks() { if (!tweaks.length) { call("tweak_sets", {}, d => { tweakSets = d }); call("tweaks", {}, d => { tweaks = d }) } if (!official.length) call("official", {}, d => { official = d }) }
     function setTweak(id, value) {
         call("tweak", { id: id, value: value }, d => {
             tweaks = tweaks.map(t => t.id === id ? Object.assign({}, t, { now: d.now, mine: d.status === "done" || t.mine }) : t)
             if (d.status !== "done" && d.status !== "already") say(d.notes[0] || "The device kept the old value", true)
+        })
+    }
+    function useSet(s) {
+        call("tweak_set", { id: s.id }, d => {
+            tweaks = d.tweaks
+            if (d.failed.length) say("The " + kind + " refused " + d.failed.join(" and "), true)
+            else say(s.name + ": " + (d.done.length === 1 ? "1 tweak is set" : d.done.length + " tweaks are set"))
         })
     }
     function undoTweak(id) { call("tweak_undo", { id: id }, d => { tweaks = d.tweaks; if (d.status === "done") say("Undone"); else say((d.notes || [])[0] || "Not undone", true) }) }

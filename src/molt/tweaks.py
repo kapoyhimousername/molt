@@ -37,6 +37,9 @@ FORBIDDEN = re.compile(r"adb_.*|.*_adb|development_settings.*|.*development_show
 COMMAND = re.compile(r"cmd (?:uimode night|window density|overlay (?:list|enable-exclusive|disable))(?: [A-Za-z0-9._{}-]+)*")
 READS = ("cmd uimode night", "cmd window density", "cmd overlay list --user 0 android")
 PARTS = {"read", "write", "undo", "pattern", "undo_missing", "base"}
+# A record is a setting that holds JSON. Such a step changes a few fields of one object in it: "object" is the path, "set" the fields.
+RECORDS = {"lock_screen_theme_id_os": re.compile(r"time_view(\.(main_color|sub_color|location|unfold_location))?")}
+FIELD = re.compile(r"#?(\{value\}|[A-Za-z0-9-]{1,16})")
 
 
 class TweakError(Exception):
@@ -76,6 +79,9 @@ def check(data):
             if target and target in keys:
                 out.append("%s: %s is changed by %s too." % (name, target, keys[target]))
             keys[target] = name
+    entries = {e.get("id"): e for e in data["tweaks"] if isinstance(e, dict)}
+    for s in data.get("sets", []):
+        out += ["The set %s has a wrong value for %s." % (s.get("id"), i) for i, label in s.get("tweaks", {}).items() if i not in entries or entries[i].get("needs") or label not in dict(_labels(entries[i]))]
     return out
 
 
@@ -109,6 +115,14 @@ def _check_entry(e):
 
 def _check_step(step):
     """Used for the catalog and for the undo file, because both decide what reaches the shell."""
+    if "object" in step:
+        fits = RECORDS.get(step.get("key"))
+        if set(step) != {"namespace", "key", "object", "set"} or step["namespace"] not in NAMESPACES or not fits or not isinstance(step["object"], str) or not fits.fullmatch(step["object"]):
+            return ["this record or its object is not allowed."]
+        fields = step["set"]
+        if not isinstance(fields, dict) or not fields or not all(KEY.fullmatch(k) and (type(v) is int or isinstance(v, str) and FIELD.fullmatch(v)) for k, v in fields.items()):
+            return ["the fields of the record are wrong."]
+        return []
     if "key" in step or "namespace" in step:
         if set(step) != {"namespace", "key"}:
             return ["a step for a setting has a namespace and a key only."]
@@ -244,11 +258,34 @@ def _why(text):
 
 
 def _target(step):
+    if "object" in step:
+        return "%s/%s#%s %s" % (step.get("namespace"), step["key"], step["object"], ",".join(sorted(step["set"])))
     return "%s/%s" % (step.get("namespace"), step["key"]) if "key" in step else str(step.get("read", ""))
+
+
+def _record(device, step):
+    """The whole record, and the object in it that the step changes."""
+    rc, text = _ask(device, "settings get %s %s" % (step["namespace"], step["key"]))
+    try:
+        whole = part = json.loads(text)
+        for name in step["object"].split("."):
+            part = part[name]
+    except (ValueError, KeyError, TypeError):
+        raise _Unreadable(text)
+    if rc or not isinstance(part, dict):
+        raise _Unreadable(text)
+    return whole, part
+
+
+def _plain(part):
+    return json.dumps(part, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
 
 def _get(device, step):
     """(value, base). The value is None when the key does not exist. base is the number that percent values refer to."""
+    if "object" in step:
+        part = _record(device, step)[1]
+        return _plain({k: part.get(k) for k in step["set"]}), None
     if "key" in step:
         rc, text = _ask(device, "settings get %s %s" % (step["namespace"], step["key"]))
         text = text.strip("\n")
@@ -281,8 +318,14 @@ def _same(a, b):
     return x is not None and x == y
 
 
-def _wanted(value, base):
+def _wanted(value, base, step=None, old=None):
     """The text that the device will hold. None means no key."""
+    if step and "object" in step:
+        part = json.loads(old)
+        for k, v in step["set"].items():
+            v = v.replace("{value}", value) if isinstance(v, str) else v
+            part[k] = int(v) if isinstance(part.get(k), int) and isinstance(v, str) and v.isdigit() else v
+        return _plain(part)
     if value == DELETE:
         return None
     return str(int(round(base * int(value[:-1]) / 100.0))) if value.endswith("%") else value
@@ -307,7 +350,7 @@ def read(device, entries):
         raw = [v for v, _base in got]
         value = "missing" if all(v is None for v in raw) else "other"
         for label, _v in _labels(e):
-            if all(v == KEEP or _same(now, _wanted(v, base)) for v, (now, base) in zip(_row(e, label), got)):
+            if all(v == KEEP or _same(now, _wanted(v, base, s, now)) for s, v, (now, base) in zip(e["how"], _row(e, label), got)):
                 value = label
                 break
         out[e["id"]] = {"value": value, "raw": raw, "missing": all(v is None for v in raw)}
@@ -370,7 +413,15 @@ def _now():
 
 def _set_setting(device, step, value):
     """Writes or removes a key, and reads it back. (reached, value now, notes)"""
-    ns, key, notes = step["namespace"], step["key"], []
+    ns, key, notes, want = step["namespace"], step["key"], [], value
+    if "object" in step:  # the other parts of the record keep what they hold now
+        whole, part = _record(device, step)
+        for k, v in json.loads(value).items():
+            if v is None:
+                part.pop(k, None)
+            else:
+                part[k] = v
+        value = json.dumps(whole, ensure_ascii=False, separators=(",", ":"))
     if value is None:
         ways = ["settings delete %s %s" % (ns, key), 'content delete --uri content://settings/%s --where "name=\'%s\'"' % (ns, key)]
     else:
@@ -382,7 +433,7 @@ def _set_setting(device, step, value):
         rc, text = _ask(device, command)
         said = said or (text if _failed(rc, text) else "")
         now = _get(device, step)[0]
-        if _same(now, value):
+        if _same(now, want):
             return True, now, ["The usual command had no effect. The second way worked."] if n else []
     notes.append(_why(said) if said else "The ROM accepted the command and kept the old value.")
     return False, now, notes
@@ -415,7 +466,16 @@ def _usable_old(step, old):
     """An old value has to fit into the command that restores it."""
     if old is None:
         return "key" in step or bool(step.get("undo_missing"))
+    if "object" in step:
+        return _is_object(old)
     return len(old) <= 4000 and "\0" not in old and ("key" in step or bool(VALUE.fullmatch(old)))
+
+
+def _is_object(text):
+    try:
+        return isinstance(text, str) and len(text) <= 4000 and "\0" not in text and isinstance(json.loads(text), dict)
+    except ValueError:
+        return False
 
 
 def apply(device, entry, target, journal_path):
@@ -444,7 +504,7 @@ def apply(device, entry, target, journal_path):
             if value == KEEP:
                 continue
             old, base = _get(device, how)
-            new = _wanted(value, base)
+            new = _wanted(value, base, how, old)
             if not _same(old, new):
                 if not _usable_old(how, old):
                     return answer("refused", "The old value cannot be restored later, so nothing was changed.")
@@ -544,7 +604,7 @@ def undo(device, tweak_id, journal_path):
 def _undo_step(device, s):
     """"" after the old value was read back, or what went wrong."""
     how, old, new = s["how"], s["old"], s["new"]
-    if _check_step(how) or not _usable_old(how, old) or not (new is None or isinstance(new, str) and VALUE.fullmatch(new)):
+    if _check_step(how) or not _usable_old(how, old) or not (new is None or (_is_object(new) if "object" in how else isinstance(new, str) and bool(VALUE.fullmatch(new)))):
         return "The line in the undo file is damaged."
     try:
         if _same(_get(device, how)[0], old):

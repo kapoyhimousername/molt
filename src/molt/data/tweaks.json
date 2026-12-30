@@ -587,24 +587,267 @@
    "danger": ""
   },
   {
-   "id": "lock-clock",
+   "id": "lock-clock-color",
    "group": "Look",
-   "name": "Lock screen clocks",
-   "text": "Molt for Android sets more clock faces and colors on the lock screen.",
-   "note": "The clock is one part of a larger record of the lock screen, so only an app can change it safely.",
+   "name": "Color of the lock screen clock",
+   "text": "Sets a color that the lock screen editor of vivo does not offer.",
+   "note": "A new wallpaper or lock screen style replaces it.",
    "brands": [
     "vivo"
    ],
-   "min_sdk": 29,
+   "min_sdk": 35,
    "max_sdk": null,
    "kind": "choice",
-   "values": [],
-   "how": [],
-   "needs": "app",
+   "values": [
+    {
+     "label": "White",
+     "value": [
+      "ffffffff"
+     ]
+    },
+    {
+     "label": "Black",
+     "value": [
+      "ff000000"
+     ]
+    },
+    {
+     "label": "Red",
+     "value": [
+      "ffff3b30"
+     ]
+    },
+    {
+     "label": "Orange",
+     "value": [
+      "ffff9500"
+     ]
+    },
+    {
+     "label": "Yellow",
+     "value": [
+      "ffffe600"
+     ]
+    },
+    {
+     "label": "Green",
+     "value": [
+      "ff34c759"
+     ]
+    },
+    {
+     "label": "Cyan",
+     "value": [
+      "ff32ade6"
+     ]
+    },
+    {
+     "label": "Blue",
+     "value": [
+      "ff0a84ff"
+     ]
+    },
+    {
+     "label": "Purple",
+     "value": [
+      "ffaf52de"
+     ]
+    },
+    {
+     "label": "Pink",
+     "value": [
+      "ffff2d78"
+     ]
+    }
+   ],
+   "how": [
+    {
+     "namespace": "secure",
+     "key": "lock_screen_theme_id_os",
+     "object": "time_view.main_color",
+     "set": {
+      "fixed_color": "#{value}",
+      "type_id": -4
+     }
+    }
+   ],
+   "needs": "",
    "confidence": "reported",
    "source": "otweak TweakRepository.kt (secure lock_screen_theme_id_os)",
    "restart": false,
    "danger": ""
+  },
+  {
+   "id": "lock-clock-second-color",
+   "group": "Look",
+   "name": "Second color of the lock screen clock",
+   "text": "Sets the color of the second part of a clock with two colors.",
+   "note": "Clocks with one color do not change.",
+   "brands": [
+    "vivo"
+   ],
+   "min_sdk": 35,
+   "max_sdk": null,
+   "kind": "choice",
+   "values": [
+    {
+     "label": "White",
+     "value": [
+      "ffffffff"
+     ]
+    },
+    {
+     "label": "Black",
+     "value": [
+      "ff000000"
+     ]
+    },
+    {
+     "label": "Red",
+     "value": [
+      "ffff3b30"
+     ]
+    },
+    {
+     "label": "Orange",
+     "value": [
+      "ffff9500"
+     ]
+    },
+    {
+     "label": "Yellow",
+     "value": [
+      "ffffe600"
+     ]
+    },
+    {
+     "label": "Green",
+     "value": [
+      "ff34c759"
+     ]
+    },
+    {
+     "label": "Cyan",
+     "value": [
+      "ff32ade6"
+     ]
+    },
+    {
+     "label": "Blue",
+     "value": [
+      "ff0a84ff"
+     ]
+    },
+    {
+     "label": "Purple",
+     "value": [
+      "ffaf52de"
+     ]
+    },
+    {
+     "label": "Pink",
+     "value": [
+      "ffff2d78"
+     ]
+    }
+   ],
+   "how": [
+    {
+     "namespace": "secure",
+     "key": "lock_screen_theme_id_os",
+     "object": "time_view.sub_color",
+     "set": {
+      "fixed_color": "#{value}",
+      "type_id": -4
+     }
+    }
+   ],
+   "needs": "",
+   "confidence": "reported",
+   "source": "otweak TweakRepository.kt (secure lock_screen_theme_id_os)",
+   "restart": false,
+   "danger": ""
+  },
+  {
+   "id": "lock-clock-shape",
+   "group": "Look",
+   "name": "Shape of the lock screen clock",
+   "text": "Sets one of the large clocks that came with OriginOS 7.",
+   "note": "A new wallpaper or lock screen style replaces it.",
+   "brands": [
+    "vivo"
+   ],
+   "min_sdk": 35,
+   "max_sdk": null,
+   "kind": "choice",
+   "values": [
+    {
+     "label": "Across the screen",
+     "value": [
+      "s7-4x4",
+      "4",
+      "4",
+      "2"
+     ]
+    },
+    {
+     "label": "Tall, first style",
+     "value": [
+      "s8-2x5",
+      "2",
+      "5",
+      "0"
+     ]
+    },
+    {
+     "label": "Tall, second style",
+     "value": [
+      "s9-2x5",
+      "2",
+      "5",
+      "0"
+     ]
+    }
+   ],
+   "how": [
+    {
+     "namespace": "secure",
+     "key": "lock_screen_theme_id_os",
+     "object": "time_view",
+     "set": {
+      "style_id": "{value}"
+     }
+    },
+    {
+     "namespace": "secure",
+     "key": "lock_screen_theme_id_os",
+     "object": "time_view.location",
+     "set": {
+      "col_count": "{value}"
+     }
+    },
+    {
+     "namespace": "secure",
+     "key": "lock_screen_theme_id_os",
+     "object": "time_view.location",
+     "set": {
+      "row_count": "{value}"
+     }
+    },
+    {
+     "namespace": "secure",
+     "key": "lock_screen_theme_id_os",
+     "object": "time_view.location",
+     "set": {
+      "align": "{value}"
+     }
+    }
+   ],
+   "needs": "",
+   "confidence": "reported",
+   "source": "otweak TweakRepository.kt (secure lock_screen_theme_id_os)",
+   "restart": false,
+   "danger": "Molt has not tested this on OriginOS 7, so undo it if the lock screen looks wrong."
   },
   {
    "id": "blur-effects",
@@ -1566,6 +1809,39 @@
    "source": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/provider/Settings.java",
    "restart": false,
    "danger": ""
+  }
+ ],
+ "sets": [
+  {
+   "id": "smooth",
+   "name": "Smooth",
+   "text": "The highest refresh rate and shorter animations.",
+   "tweaks": {
+    "refresh-rate-max": "120 Hz",
+    "animation-speed": "Fast"
+   }
+  },
+  {
+   "id": "battery",
+   "name": "Save battery",
+   "text": "No scanning in the background, no always-on display, and mobile data turns off on Wi-Fi.",
+   "tweaks": {
+    "refresh-rate-max": "The device decides",
+    "always-on-display": "off",
+    "wifi-scan-off": "on",
+    "bluetooth-scan-off": "on",
+    "mobile-data-standby-off": "on"
+   }
+  },
+  {
+   "id": "private",
+   "name": "Private",
+   "text": "No scanning for networks, and the lock screen hides the text of notifications.",
+   "tweaks": {
+    "wifi-scan-off": "on",
+    "bluetooth-scan-off": "on",
+    "lock-screen-notifications": "Hide the content"
+   }
   }
  ]
 }
