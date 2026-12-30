@@ -376,7 +376,10 @@ def whole_run():
     if not tap("^Undo all$", 5):
         tap("^Bring back$")
     step("everything is undone", until("nothing to undo", 240))
-    step("the apps are on again on the device", not set(sh("pm list packages -d").split()) - before)
+    # The restart can also turn off an app that Molt never touched. Android does that itself, so only the apps of the run count.
+    still = set(sh("pm list packages -d").split()) - before
+    print("off after the undo:", sorted(still), "of these changed by Molt:", sorted(still & off))
+    step("the apps are on again on the device", not still & off)
     tap("^Tweaks$")
     step("the tweaks are read", until("^Display$", 90))
     tap("^Help for this page$", 10)
