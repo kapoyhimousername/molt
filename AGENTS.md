@@ -30,6 +30,8 @@ python -m pytest -q
 python molt-cli.py selftest
 ```
 
+The build server has a monthly limit of minutes for this private repository. `dev` runs the workflow Tests only. **Windows app** and **Android app** run on `main`, and by hand with **Run workflow**, which also starts the emulators. Collect changes before a push, and run the checks above locally first.
+
 The self-test takes about three minutes and uses simulated devices. Every fixed defect gets a check in `scenario_regressions` in `src/molt/selftest.py`.
 
 State in the commit or the reply which checks ran. Behavior on a real device counts as unverified until the tracker names the device, the ROM build and the date.

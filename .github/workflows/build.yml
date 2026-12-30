@@ -4,7 +4,7 @@ name: Windows app
 # layout at several scalings and text sizes, and uninstalls it. The result is not signed.
 on:
   push:
-    branches: [main, dev]
+    branches: [main]  # a private repository has a monthly limit of minutes, and Windows counts double
     paths: ["src/molt/**", "packaging/**", "installer/**", "molt.spec", "pyproject.toml", "tools/make_version_file.py", "tools/signing/**", ".github/workflows/build.yml"]
   workflow_dispatch:
 

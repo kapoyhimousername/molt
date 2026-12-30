@@ -3,7 +3,7 @@ name: Android app
 # Builds the app and tries it on an emulator. The APK is signed with a debug key of the build server.
 on:
   push:
-    branches: [main, dev]
+    branches: [main]  # a private repository has a monthly limit of minutes
     paths: ["android/**", "src/molt/**", "!src/molt/gui/**", "tools/android_test.py", "tools/signing/Sign-Apk.ps1", ".github/workflows/android.yml"]
   workflow_dispatch:
 
@@ -46,6 +46,7 @@ jobs:
   emulator:
     name: Android ${{ matrix.api }}
     needs: build
+    if: github.event_name == 'workflow_dispatch'  # 40 minutes of the monthly limit, so only on request
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
