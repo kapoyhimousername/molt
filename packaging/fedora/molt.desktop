@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Molt
-Comment=Turns off bloatware on Android devices, with undo
+Comment=Manage the preinstalled apps of Android devices
 Exec=molt-window
 Icon=molt
 Terminal=false

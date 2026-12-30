@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "molt-android"
-description = "Reversible Android debloating over ADB, without root, with drift repair after system updates."
+description = "Manages the preinstalled apps of Android phones and tablets over ADB, without root, with verified changes and an undo record."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "GPL-3.0-or-later"

@@ -1,6 +1,6 @@
 {
  "schema": "molt-pictures/1",
- "updated": "2026-12-30",
+ "updated": "2026-12-31",
  "note": "The makers own these pictures. They are not under the GPL. The repository stays private because of them, see docs/device-pictures.md.",
  "devices": [
   {
@@ -125,9 +125,12 @@
   },
   {
    "name": "Xiaomi 13",
-   "models": [],
+   "models": [
+    "2211133G",
+    "2211133C"
+   ],
    "form": "phone",
-   "rom": "China",
+   "rom": "China and global",
    "colors": [
     {
      "name": "Green",

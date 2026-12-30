@@ -77,9 +77,9 @@ Android accepts an update only from the same certificate. Keep the backup of the
 
 1. Open <https://github.com/kapoyhimousername/molt/releases/new>.
 2. Click **Choose a tag**, type `v2.0.0` and click **Create new tag: v2.0.0 on publish**. Under **Target**, choose `main`.
-3. Title: `Molt 2.0.0`. Text: copy the section `2.0.0` of `CHANGELOG.md`, and add the line with the SHA-256.
+3. Title: `Molt 2.0.0`. Text: the first paragraph of `README.md`, the table with the files from its section "Installation", the section `2.0.0` of `CHANGELOG.md`, and the line with the SHA-256.
 4. Drag these files into the field **Attach binaries**: `Molt-2.0.0-setup.exe` and `Molt-android.apk` from the folder `signed`, `molt-main.zip` from Downloads, the `.rpm` file from `molt-fedora.zip`, and the `.tar.gz` file from `molt-linux.zip`.
-5. Press **Publish release**. The repository stays private, so only people with access see the page. Give the files to family and friends another way, for example Google Drive, together with `molt-main.zip`.
+5. Press **Publish release**. While the repository is private, only people with access see the page. Give the files to family and friends another way, for example Google Drive, together with `molt-main.zip`.
 
 The GPL asks for the source code of each version that someone receives. The ZIP of the same commit fulfills that, also while the repository is private.
 
@@ -97,4 +97,4 @@ Apps of others change their versions and sometimes their certificate. Do this be
 
 ## Before the next version
 
-Set the version in `src/molt/__init__.py`, add a section to `CHANGELOG.md`, run the checks of [testing.md](testing.md), and merge `dev` into `main`. The build starts by itself.
+Set the version in `src/molt/__init__.py`, add a section to `CHANGELOG.md`, run the checks of [testing.md](testing.md), and push `dev` to `main`: `git push origin dev:main`. The build starts by itself. A push starts only the workflows whose files changed. Start the other one by hand on `main`, so that both have a run of the newest commit.

@@ -2,7 +2,7 @@
 
 This is the list of requirements, tasks and open questions. Update it in the same commit as the work. States: `done`, `next`, `open`, `blocked`, `waiting` (for the owner).
 
-Last update: 2026-12-30.
+Last update: 2026-12-31.
 
 ## Open work
 
@@ -13,13 +13,14 @@ Everything that is not finished, in the order of the work. The tables below hold
 | N1 | Device test on the OnePlus Pad Pro, with "Disable system optimization" on | done, 2026-12-30 | [devices.md](devices.md) |
 | N2 | Device test on the vivo X100s Pro | done, 2026-12-30 | [devices.md](devices.md) |
 | N3 | Device test on a Xiaomi device | done with a Xiaomi 13 global, 2026-12-30. Xiaomi 14 and Redmi K70 Pro: N10 | [devices.md](devices.md) |
-| N4 | Use the results | done, 2026-12-31: `data/roms.json`, 299 new entries, no unknown system app on the three devices. Build and date per entry (C6, C7) stay open | [improving-the-catalog.md](improving-the-catalog.md) |
+| N4 | Use the results | done, 2026-12-31: `data/roms.json`, 299 new entries, no unknown system app on the three devices. Build and date per entry (C6) and the X300 Ultra (C7) stay open | [improving-the-catalog.md](improving-the-catalog.md) |
 | N5 | Molt on Fedora 44 with a real device | done by cable, 2026-12-31. Wi-Fi: N8 | manual, "Test a version" |
 | N6 | Sign, try and publish 2.0.0 | next, by the owner | [releasing.md](releasing.md) |
 | N7 | Claude Project: title, description, instructions, handoff prompt | after the owner confirms the release | [claude-project.md](claude-project.md) |
 | N8 | Wi-Fi on the real devices: pairing, a restart, `getprop ro.serialno` over Wi-Fi (D8) | after the release | `src/molt/link.py` |
 | N9 | Molt for Android on real devices: setup, a run, the exchange with a PC, and the extras (F5) | with the signed app, before publishing if possible | manual, "Test a version" |
 | N10 | Device test on the vivo X300 Ultra, Xiaomi 14 and Redmi K70 Pro | when they are at hand | [device-test.md](device-test.md) |
+| N13 | Visibility of the repository | waiting, W4 | GitHub, **Settings**, **Danger Zone** |
 | N11 | Long press of the power key and volume in steps of 1% (features.md) | open | [features.md](features.md) |
 | N12 | Undo on the PC what the Android app changed, and the other way round | idea. Today each app undoes its own changes | `knowledge.export`, `runs.json` |
 
@@ -54,7 +55,7 @@ Linux is an equal part of the first release. The build server clicks through a w
 | Q5 | Reuse Resolvent and glass-guide where they fit | icons, signing and layout reused |
 | Q6 | Setup and guide inside the GUI, including ADB, Developer options and the managed-device case | done, 2026-12-30 |
 | Q7 | Claude Project with short instructions and a handoff prompt | text ready in `claude-project.md`. The owner creates the Project |
-| Q8 | Features of otweak, originos-toolkit and SolCube, written new. The official apps can be installed from Molt and from Molt's Android app | done as code, 2026-12-30. `features.md` names three parts that are left out. Not tested on the real devices |
+| Q8 | Features of otweak, originos-toolkit and SolCube, written new. The official apps can be installed from Molt and from Molt's Android app | done as code, 2026-12-30. `features.md` names two parts that are left out, and one that another program does. Not tested on the real devices |
 | Q9 | Developer options are off after use. Both apps say so | done, 2026-12-30, both apps say so after each run |
 | Q10 | vivo, OPPO and OnePlus first, Chinese ROMs before global ones. Partial Xiaomi support | settled |
 | Q11 | Android app after the PC app is stable | built, 2026-12-30. The whole app runs on emulators with Android 12 and 16: pairing, a run with a restart, undo, tweaks, extras, and the signed release build |
@@ -81,12 +82,12 @@ Linux is an equal part of the first release. The build server clicks through a w
 | Q32 | Setup page. Nothing works before the setup of this device is finished | done in the core and the mockup, 2026-12-30 |
 | Q33 | Molt works without a cable | done, 2026-12-30. The Android app was tested over Wireless debugging on an emulator |
 | Q34 | Protection that lets the user do more, with the choice of silence, limit, turn off or uninstall per app | done in the core, 2026-12-30 |
-| Q35 | Replace the preinstalled keyboard completely, only with a working replacement | done in the core, 2026-12-30 (`keyboard`). Needs a device test |
+| Q35 | Replace the preinstalled keyboard completely, only with a working replacement | done in the core, 2026-12-30 (`keyboard`). The keyboards are read on three devices. The test on the lock screen of a real device is open, N9 |
 | Q36 | Fluid motion and liquid glass in the whole window, a loading screen, every window size and Snap layout, a log panel that the page makes room for | done, 2026-12-30. 353 combinations measured, also on Windows at 100 to 200% |
 | Q37 | About shows "by Vince Retutal" | done, 2026-12-30 |
 | Q38 | Setup with exact steps, links and checks, Wi-Fi as an optional part | done, 2026-12-30 |
 | Q39 | Molt on the device itself, without a PC | built, 2026-12-30. Same tests as Q11 |
-| Q40 | A light test version for the real devices before the release | done, 2026-12-30. The owner ran it on the OnePlus Pad Pro, results in [devices.md](devices.md) |
+| Q40 | A light test version for the real devices before the release | done, 2026-12-30. The owner ran it on three devices, results in [devices.md](devices.md) |
 | Q41 | Liquid glass in the Android app and in the window, only where it helps: clear, frosted or solid by a rule | done, 2026-12-30, [window.md](window.md), "Glass" |
 | Q42 | Every operation and its documentation are inside the apps. The files are a backup | done, 2026-12-30. Page Help with the manual and tools, tooltips on the PC |
 | Q43 | Fedora works as well as Windows | replaced by Q66. List above |
@@ -108,7 +109,7 @@ Linux is an equal part of the first release. The build server clicks through a w
 | Q59 | Apps that the user installed belong to research and library | done, 2026-12-30, decision 48 |
 | Q60 | The export holds everything that was learned since a fresh installation, with all imports | done, 2026-12-30 |
 | Q61 | Exports can be imported on Windows, Linux and Android | done, 2026-12-30, `tests/test_sync.py` |
-| Q62 | The Android app synchronizes with the PC by itself, by cable and Wi-Fi | done, 2026-12-30, `sync.py`. Emulator test in `tools/android_test.py`. Real device: N1 |
+| Q62 | The Android app synchronizes with the PC by itself, by cable and Wi-Fi | done, 2026-12-30, `sync.py`. Emulator test in `tools/android_test.py`. Real device: N9 |
 | Q63 | Looser protection after a thorough look at the exported data | done, 2026-12-30, decisions 45 to 47. N4 goes on with the new tests |
 | Q64 | Apps of other developers and free replacements are downloaded and installed inside Molt | done, 2026-12-30, **Get apps** |
 | Q65 | The first release contains the results of the vivo device, the tablet and possibly the Xiaomi 14 | done, 2026-12-31, with a Xiaomi 13 in place of the Xiaomi 14 |
@@ -119,6 +120,12 @@ Linux is an equal part of the first release. The build server clicks through a w
 | Q70 | The device test is a part of Molt | done, 2026-12-30: **Help**, **Tools**, **Test this device** |
 | Q71 | A typical user needs no manual: every step and prerequisite is on the page where it is needed | done, 2026-12-31: where ADB comes from, its installation on Linux, what each level selects, what a ROM refuses, and what was done in another way |
 | Q72 | Setup says why ADB needs no installation when the PC has it | done, 2026-12-31, `Engine.adb_from` |
+| Q73 | All documents are current before the release, the files for assistants among them | done, 2026-12-31. Every `.md` file outside of the archive was read. The largest corrections: README, the knowledge files for assistants (they still said that OriginOS 7 refuses everything), features, icons, device pictures, commands |
+| Q74 | A description of the repository that sounds professional and is true | done, 2026-12-31. First paragraph of `README.md`, and the same text on GitHub |
+| Q75 | Every file and folder is named with its purpose, also those that are used rarely | done, 2026-12-31, [files.md](files.md), kept complete by `tests/test_files.py` |
+| Q76 | No dead files | done, 2026-12-31. Removed: 29 icon sizes that nothing read. Now used: `KNOWLEDGE_NETWORK.md`, which two files named and no code copied, and the picture of the Xiaomi 13, which had no model code |
+| Q77 | What the memory of the assistant knows and the repository did not | done, 2026-12-31, [continue.md](continue.md), "What the owner wants" |
+| Q78 | The release happens after Q73 to Q77 are in the repository, on one new build | N6 |
 
 ## Phase 1: repository and core fixes
 
@@ -161,11 +168,11 @@ Each has a check in the self-test.
 | --- | --- | --- |
 | D1 | OnePlus Pad Pro, ColorOS 17 (`OPD2404_17.0.0.101(CN01)`): owner check | done, 2026-12-30. The tablet is not managed. The old check matched `Device Owner Type: -1`. The output is a test |
 | D2 | First snapshot of the tablet, `OPD2404_17.0.0.101(CN01)` | done, 2026-12-30. `doctor` and `snapshot` work on Windows 11 with Python 3.15 and adb 37.0.3. Limits were refused, because "Disable system optimization" was off |
-| D3 | First snapshot of the X300 Ultra, OriginOS 7 | open, see N4 |
-| D4 | Tests per ROM: uninstall, disable, suspend, app-ops, standby bucket, notification permission, each with undo | the device test covers it. OnePlus Pad Pro: done, 2026-12-30, [devices.md](devices.md). vivo: open |
-| D5 | `settings put` against `content insert` on OriginOS 7. Sources disagree | the device test covers it. OnePlus Pad Pro: done, 2026-12-30, [devices.md](devices.md). vivo: open |
-| D6 | Android 17 uninstall helper with one harmless app | the device test covers it. OnePlus Pad Pro: done, 2026-12-30, [devices.md](devices.md). vivo: open |
-| D7 | Does an app-op or a suspend survive a restart on each ROM | the device test covers it. OnePlus Pad Pro: done, 2026-12-30, [devices.md](devices.md). vivo: open |
+| D3 | First snapshot of the X300 Ultra, OriginOS 7 | open, N10 |
+| D4 | Tests per ROM: uninstall, disable, suspend, app-ops, standby bucket, notification permission, each with undo | done, 2026-12-30, on ColorOS 17, OriginOS 7 and HyperOS 3, [devices.md](devices.md) |
+| D5 | `settings put` against `content insert` on OriginOS 7. Sources disagree | done, 2026-12-30. Both work on the X100s Pro and on the tablet |
+| D6 | Android 17 uninstall helper with one harmless app | works on the OnePlus Pad Pro, 2026-12-30. On the X100s Pro only `com.vivo.magazine` was tried, which the ROM protects from every way. The next test tries more apps |
+| D7 | Does an app-op or a suspend survive a restart on each ROM | done, 2026-12-30. Suspend survives on all three. HyperOS 3 lifts one app-op, and Molt sets it again |
 | D8 | Wi-Fi on the tablet and the X300 Ultra: pairing, `adb mdns services`, and what a restart does to Wireless debugging. Does `getprop ro.serialno` answer over Wi-Fi | open |
 
 ## Phase 3: catalog in place of an LLM
@@ -178,7 +185,7 @@ Each has a check in the self-test.
 | C4 | First catalog: 92 entries from the knowledge file and PROMPT.md | done. The entries have not been tested by this project |
 | C5 | Entries for ColorOS 17 from the real snapshot | done, 2026-12-30. All 327 system apps researched, 340 entries and 67 core apps. Not tested on the tablet itself |
 | C7 | Entries for OriginOS 7 from the X300 Ultra, with `docs/research/brief.md` and `tools/merge_research.py` | after D3 |
-| C6 | ROM range and test date per entry | after the device test |
+| C6 | ROM range and test date per entry | open. `data/roms.json` holds build and date per ROM |
 
 ## Phase 4: Windows app
 
@@ -201,12 +208,12 @@ Each has a check in the self-test.
 | --- | --- | --- |
 | F8 | Emulator test of 2.0.0 (Actions run 52746686220, 2026-12-30) | Android 16: all 37 steps passed, with the restart, undo, three window sizes, extras and the release build. Android 12: 25 steps passed, then the search hits for the refresh rate were behind the keyboard. Fixed afterwards in `AppList`, the rest of the extras on Android 12 passed in the run of commit `1bc1a10` |
 | F6 | Restart of the device: Android writes changes some seconds late, and `adb reboot` lost them. Found on the emulator, fixed with `Adb.restart` | done, 2026-12-30 |
-| F7 | GitHub does not start jobs any more: "recent account payments have failed or your spending limit needs to be increased". The last complete green runs are on `dev`, commit `1bc1a10` | solved, 2026-12-30. Expensive workflows run on `main` and by hand only |
+| F7 | GitHub does not start jobs any more: "recent account payments have failed or your spending limit needs to be increased". The last complete green runs are on `dev`, commit `1bc1a10` | solved, 2026-12-30. Expensive workflows run on `main` and by hand only. The repository is public since then, see W4 |
 | F5 | Extras of the Android app on the real devices: Circle to Search, gestures, refresh rate per app, frame rate | open |
 | F1 | Tweaks and the installation of official apps, see `features.md` | done, 2026-12-30 |
 | F2 | Android app | built and tested on emulators, 2026-12-30. Open: the real devices |
 | F3 | Fedora package | done, 2026-12-30 |
-| F4 | First release | ready to sign, see N1. The repository stays private (decision 31) |
+| F4 | First release | ready to sign, N6 |
 
 ## Questions for the owner
 
@@ -215,3 +222,4 @@ Each has a check in the self-test.
 | W1 | Rim on the small icons | answered 2026-12-30: yes. Done |
 | W2 | Square logo in the taskbar | answered 2026-12-30: yes, and all four are used in the tool |
 | W3 | Resolvent certificate for Molt | answered 2026-12-30: yes |
+| W4 | GitHub showed the repository as public on 2026-12-31. Decision 31 says private, because it holds pictures of the makers. Private again, or public without the pictures? | waiting. Private limits the minutes of the build server. Public needs the pictures removed from the files and from the history, see [device-pictures.md](device-pictures.md) |

@@ -70,7 +70,7 @@ Neither selects a downloaded app, because an uninstall deletes its data. `--add`
 
 ### Another action for one app
 
-`plan --action com.example.app=mute` chooses another action: `mute`, `limit`, `off` or `uninstall`. Several pairs are separated by commas. The review lists what is possible for each app. An app with a warning is never part of a ready selection.
+`plan --action com.example.app=mute` chooses another action: `mute`, `limit`, `off` or `uninstall`. Several pairs are separated by commas. `plan --if-refused` says what follows when the ROM refuses an action. The default `strongest` takes the strongest change that the ROM accepts. The review lists what is possible for each app. An app with a warning is never part of a ready selection.
 
 ### Replace the preinstalled keyboard
 
@@ -81,6 +81,24 @@ Neither selects a downloaded app, because an uninstall deletes its data. `--add`
 5. The preinstalled keyboard can now be selected in `plan`. Before a system update, or with another keyboard, the test is needed again.
 
 If no keyboard appears on the lock screen, connect a USB keyboard with an adapter, or run `restore --package <old keyboard>` over the cable. The research is in [research/keyboards.md](research/keyboards.md).
+
+### Other commands
+
+| Command | Use |
+| --- | --- |
+| `status` | Lists the devices and their runs |
+| `inspect --packages a,b` | Detailed facts about packages: identity, state, what depends on them |
+| `set-keep --package <name>` | Molt never changes this app on this device again |
+| `restore` | See "Undo" below |
+| `owners` | Names the app that manages the device, see [managed-device.md](managed-device.md) |
+| `catalog` | Shows the library. `catalog --add-file FILE` adds researched packages |
+| `save-plan --file plan.json` | Checks and saves a plan that was written elsewhere, for example by an LLM from the folder `review_bundle` |
+| `upstream` | Loads the newest package list of UAD-ng |
+| `init` | Checks Python, ADB and the workspace without a device |
+| `shizuku-start` | Starts Shizuku over the cable. Only for network profile B |
+| `selftest` | Whole runs with simulated devices |
+
+`--home FOLDER` before a command selects another workspace, and `-v` shows every adb command.
 
 ## 5. Turn Developer options off
 

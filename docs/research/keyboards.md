@@ -1,8 +1,8 @@
 # Can Molt turn off the preinstalled Chinese keyboards?
 
-Yes, when a tested replacement exists. Android does not demand a system keyboard on the lock screen. It demands a keyboard whose service has `directBootAware=true`. Gboard and stable SwiftKey have it. SwiftKey Beta is not confirmed. The secure keyboards are a separate matter, and vivo's should stay.
+Yes, when a tested replacement exists. Android does not demand a system keyboard on the lock screen. It demands a keyboard whose service has `directBootAware=true`. Gboard, SwiftKey and SwiftKey Beta have it. The secure keyboards are a separate matter, and vivo's should stay.
 
-Basis: Android 17 source, older vendor sources, dumps and user reports. Nothing was run on a device.
+Basis: Android 17 source, older vendor sources, dumps and user reports, collected on 2026-12-30 before the device tests. The tests showed later which keyboards start before the first unlock: Gboard and SwiftKey Beta on the OnePlus Pad Pro, and vivo Keyboard Pro, Baidu and Gboard on the vivo X100s Pro ([devices.md](../devices.md)). Turning a preinstalled keyboard off was not tried on a device.
 
 ## 1. How Android picks the keyboard before the first unlock
 
@@ -21,7 +21,7 @@ A Fairphone 3 owner had this lockout. Gboard was disabled, other keyboards did n
 | --- | --- | --- |
 | Gboard | yes | [Dump from Android 17 (API 37)](https://github.com/SloopWorks/DroidBridge/blob/a7e9bd2dcff1723eae8b9dc8f4b0e55b00fff9c0/verification/hidden-ime/qa/final-api37-on/panel-on-1-input-method.txt) |
 | SwiftKey | yes | [Manifest of 8.10.20.3](https://github.com/Windows81/SwiftKey-Decompilation/blob/95a5e8136b6b428e00976cc51ff4a254caaf249f/resources/AndroidManifest.xml), an old version |
-| SwiftKey Beta | unknown | Probably the same, no dump found |
+| SwiftKey Beta | yes | Device test on the OnePlus Pad Pro, 2026-12-30 |
 
 I found no official statement from Google or Microsoft. The value belongs to the app, so a downloaded Gboard keeps it. The dump shows a preinstalled Gboard. The difference for a downloaded one is that Android prefers system keyboards when it has to choose.
 

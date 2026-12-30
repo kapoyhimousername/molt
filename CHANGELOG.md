@@ -12,6 +12,8 @@ The first release. The device test ran on a OnePlus Pad Pro with ColorOS 17, a v
 - A PC and the Android app exchange what they learned when the device is connected. The switch is under Help, Tools.
 - Molt knows what ColorOS 17, OriginOS 7 and HyperOS 3 refuse. It does not offer such an action, says why, and uses the strongest one that works. The result page names each app that was changed in another way.
 - For the lock-screen poster of vivo and the page left of the home screen, which OriginOS 7 protects, Molt opens the switch of vivo on the phone.
+- The picture of the Xiaomi 13 appears for its global and its Chinese version.
+- The files for an assistant in `review_bundle` hold the results of the device tests, and the notes about Private DNS and blocking per app.
 - The library grew from 340 to 1569 entries: vivo, iQOO, MediaTek, Xiaomi, Qualcomm, Google, OPPO and OnePlus apps, and 227 common apps with their names from Google Play. No system app of the three tested devices is unknown.
 - Setup says where ADB comes from, and explains its installation on Linux.
 - 99 of 145 locks became warnings after a second research. A lock that is only a guess can be lifted for one app with **Allow**.
@@ -72,7 +74,7 @@ The first release. The device test ran on a OnePlus Pad Pro with ColorOS 17, a v
 ### Fixed
 
 - When a device disconnects during a run, Molt waits for it and goes on. ColorOS 17 disconnects once after the unlock that follows a restart.
-- When a ROM refuses every limit, Molt suspends the app.
+- After a refused change, Molt goes on with the strongest one that the ROM accepts: suspended with a limit, then limited.
 - The restart at the end of a run was a hard one. Android writes some seconds later which apps are off, so the last changes of a run could be lost. Molt waits now and asks Android for a normal restart.
 - 34 apps were locked without a reason, and name patterns locked apps that the user had installed.
 - `com.oplus.appdetail` was part of the level "recommended". On ColorOS 17 app installation is reported to break without it. It is locked now.

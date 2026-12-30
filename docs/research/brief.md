@@ -1,5 +1,7 @@
 # Research brief: system apps of the OnePlus Pad Pro (OPD2404), ColorOS 17.0, Android 17, China version
 
+This is the text that the research of 2026-12-30 followed. For another device, change the first heading and the search words, and keep the fields, because `tools/merge_research.py` reads them. [improving-the-catalog.md](../improving-the-catalog.md) describes the whole way.
+
 The device is not rooted and its bootloader is locked. Molt can turn an app off for the main user (`pm disable-user --user 0`), silence it or limit its background work.
 Every change can be undone over ADB while the device still starts and accepts USB debugging. A device that no longer starts needs a factory reset. That is the only damage that cannot be undone, and the tiers below rest on it.
 

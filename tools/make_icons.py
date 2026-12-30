@@ -9,8 +9,12 @@ Input (each a transparent square PNG, 2048 x 2048):
 Output:
     assets/icons/Molt.ico              app, taskbar, Start menu, installer: the square logo
     assets/icons/Molt-phone.ico        the phone-shaped logo, for places that have room for a tall mark
-    assets/icons/png/<shape>-<N>.png   the same sizes as PNG, plus 512 and 1024 for the window
+    assets/icons/png/square-256.png    README
+    assets/icons/png/square-1024.png   source of tools/make_installer_images.py
+    assets/icons/png/phone-1024.png    source of tools/make_android_icons.py
     assets/brand/icon-preview.png      every size on light and dark backgrounds, for a visual check
+    src/molt/data/brand/app/molt-<N>.png   the icon of the window and of the Linux menu
+    src/molt/data/brand/square-simple.png, phone-detailed.png   the logos inside the window and the review page
 
 Sizes up to 48 px use the simple logo and larger ones the detailed logo, because grooves, screws and the
 speaker mesh blur below 60 px. Sizes up to 64 px also get a light sharpening. Sizes up to 96 px get a thin grey
@@ -21,7 +25,6 @@ Needs: python -m pip install pillow numpy
 """
 
 import io
-import shutil
 import struct
 import sys
 from collections import deque
@@ -36,6 +39,9 @@ except ImportError:
 # Every size that Windows 11 asks for at 100 to 400% scaling, so it never has to scale the taskbar icon itself.
 ICO_SIZES = [16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 256]
 EXTRA_PNG_SIZES = [512, 1024]
+# Only these are written as PNG. Every other size is inside the .ico files, and a copy that nothing reads would be a dead file.
+KEPT_PNG = {"square": (256, 1024), "phone": (1024,)}
+WINDOW_SIZES = [16, 20, 24, 32, 40, 48, 64, 96, 256, 512]     # gui/app.py loads the folder, and the Fedora package names most of them
 SIMPLE_UP_TO = 48
 ROOT = Path(__file__).resolve().parent.parent
 ALPHA_VISIBLE = 10          # alpha above this counts as visible artwork when trimming
@@ -318,21 +324,22 @@ def build(shape, ico_name):
         if size <= RIM_UP_TO:
             im = add_rim(im)
             print(f"  {name} {size:>3} px: outline at 3:1 or better: {edge_share(im, (32, 32, 32)):4.0%} on dark, {edge_share(im, (243, 243, 243)):4.0%} on light")
-        im.save(out / "png" / f"{name}-{size}.png", optimize=True)
-        if size in ICO_SIZES:
-            images[size] = im
-    write_ico(out / ico_name, images)
+        if size in KEPT_PNG[name]:
+            im.save(out / "png" / f"{name}-{size}.png", optimize=True)
+        images[size] = im
+    write_ico(out / ico_name, {n: images[n] for n in ICO_SIZES})
     found, count = verify_ico(out / ico_name, ICO_SIZES)
     print(f"{ico_name}: {', '.join(str(x) for x in sorted(found))} px, {count / 1024:.0f} KB")
     return images
 
 
 def main():
-    sheets = []
+    sheets, made = [], []
     for shape, ico in (("square_", "Molt.ico"), ("", "Molt-phone.ico")):
         path = ROOT / "build" / f"preview-{ico}.png"
         path.parent.mkdir(exist_ok=True)
-        preview_sheet(build(shape, ico), path)
+        made.append(build(shape, ico))
+        preview_sheet({n: made[-1][n] for n in ICO_SIZES}, path)
         sheets.append(Image.open(path).convert("RGB"))
     sheet = Image.new("RGB", (max(x.width for x in sheets), sum(x.height for x in sheets)))
     y = 0
@@ -340,11 +347,13 @@ def main():
         sheet.paste(x, (0, y))
         y += x.height
     sheet.save(ROOT / "assets" / "brand" / "icon-preview.png", optimize=True)
-    # Pictures for the review page, which works without a network and without the assets folder.
+    # Pictures for the window and the review page. They ship with the program, which has no assets folder.
     data = ROOT / "src" / "molt" / "data" / "brand"
-    data.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(ROOT / "assets" / "icons" / "png" / "square-32.png", data / "square-simple.png")
-    phone = Image.open(ROOT / "assets" / "icons" / "png" / "phone-256.png")
+    (data / "app").mkdir(parents=True, exist_ok=True)
+    square, phone = made[0], made[1][256]
+    for size in WINDOW_SIZES:
+        square[size].save(data / "app" / f"molt-{size}.png", optimize=True)
+    square[32].save(data / "square-simple.png", optimize=True)
     phone.crop(phone.getchannel("A").point(lambda v: 255 if v > ALPHA_VISIBLE else 0).getbbox()).save(data / "phone-detailed.png", optimize=True)
 
 

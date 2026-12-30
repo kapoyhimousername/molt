@@ -1,15 +1,15 @@
 # Icons and logos
 
-`python tools/make_icons.py` builds every icon from four files in `assets/brand/source` and prints the measured contrast.
+`python tools/make_icons.py` builds every icon from four files in `assets/brand/source` and prints the measured contrast. Then `make_android_icons.py` and `make_installer_images.py` in the same folder make the launcher icon and the pictures of the installer.
 
 ## The four logos and where each is used
 
-| Logo | Used now | Planned in the app |
+| Logo | In files | In the apps |
 | --- | --- | --- |
-| `Molt_square_simple` | `Molt.ico` up to 48 px (taskbar, title bar, Start list), tab icon of the review page | Lists, tips, tray, notification icon |
-| `Molt_square_detailed` | `Molt.ico` from 60 px, README | Start tiles, installer page, about page, app cards |
-| `Molt_simple` | `Molt-phone.ico` up to 48 px | Device list (one phone per device), step marks of the setup wizard, empty states |
-| `Molt_detailed` | `Molt-phone.ico` from 60 px, head of the review page | Start screen, setup welcome, run screen with moving sliders, installer side picture |
+| `Molt_square_simple` | `Molt.ico` up to 48 px (taskbar, title bar, Start list), Linux menu | Messages at the lower edge, tab icon of the review page |
+| `Molt_square_detailed` | `Molt.ico` from 60 px, README | Icon of the window from 60 px, small picture of the installer |
+| `Molt_simple` | `Molt-phone.ico` up to 48 px | Icon of `Molt-device-test.exe` in small sizes |
+| `Molt_detailed` | `Molt-phone.ico` from 60 px, launcher icon for Android | Loading screen, sidebar, About, Setup, Device without a connection, review page, side picture of the installer |
 
 Rule: the square one goes where the frame is square, and the phone goes where height is free or a device is meant. The simple one goes below 60 px, and the detailed one from 60 px.
 
@@ -43,4 +43,4 @@ On the light taskbar the half-transparent rim pixels count as misses. The dark b
 
 ## Sizes
 
-Windows 11 shows the taskbar icon at 24, 30, 36, 48, 60, 72 or 96 px, depending on the scaling, and the title bar icon at 16 to 64 px. It takes an exact size first and otherwise scales a larger one down ([source](https://learn.microsoft.com/en-us/windows/apps/design/iconography/app-icon-construction)). `Molt.ico` holds all of these: 16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96 and 256 px.
+Windows 11 shows the taskbar icon at 24, 30, 36, 48, 60, 72 or 96 px, depending on the scaling, and the title bar icon at 16 to 64 px. It takes an exact size first and otherwise scales a larger one down ([source](https://learn.microsoft.com/en-us/windows/apps/design/iconography/app-icon-construction)). `Molt.ico` holds all of these: 16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96 and 256 px. As single PNG files the repository keeps only what something reads: three in `assets/icons/png` and ten for the window in `src/molt/data/brand/app`.

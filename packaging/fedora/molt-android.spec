@@ -6,7 +6,7 @@
 Name:           molt-android
 Version:        %{molt_version}
 Release:        1
-Summary:        Turns off bloatware on Android devices over ADB, with undo
+Summary:        Manage the preinstalled apps of Android devices
 License:        GPL-3.0-or-later AND OFL-1.1 AND MIT
 URL:            https://github.com/kapoyhimousername/molt
 Source0:        molt.tar.gz
@@ -24,7 +24,7 @@ Recommends:     qt6-qtwayland
 Recommends:     libnotify
 
 %description
-Molt turns off, silences, limits or uninstalls preinstalled apps on Android phones and tablets without root.
+Molt removes, disables, silences or limits preinstalled apps on Android phones and tablets without root.
 Every change has an undo line on the disk before it is made.
 
 %prep

@@ -1,6 +1,6 @@
 # Claude Project
 
-Optional, and only when the owner asks for it. [continue.md](continue.md) works with every LLM.
+Optional, and only after the release, when the owner has confirmed it. [continue.md](continue.md) works with every LLM.
 
 This page is about developing Molt. Nobody needs Claude to use it.
 
@@ -16,9 +16,9 @@ The repository holds the knowledge. The Project only points to it, so nothing is
 ## Project instructions
 
 ```text
-This Project develops Molt, a reversible Android debloater without root. The repository github.com/kapoyhimousername/molt is the only source of truth.
+This Project develops Molt, which manages the preinstalled apps of Android phones and tablets without root and with an undo record. The repository github.com/kapoyhimousername/molt is the only source of truth.
 
-At the start of a chat, read AGENTS.md, then docs/tracker.md, then docs/decisions.md. Follow the rules in AGENTS.md.
+At the start of a chat, read AGENTS.md, then docs/tracker.md, docs/decisions.md and docs/fixes.md. docs/files.md says what each file is for. Follow the rules in AGENTS.md.
 
 Do not repeat settled decisions as questions. Ask only when the answer changes the result.
 Do not call something tested on a device unless the tracker names the device, the build and the date.

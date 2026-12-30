@@ -1,18 +1,22 @@
-# KNOWLEDGE_PACKAGES: CN-ROM package intelligence and safety (OriginOS 6/7 China, ColorOS China)
+# KNOWLEDGE_PACKAGES: package intelligence and safety for Chinese ROMs (OriginOS 6/7, ColorOS)
 
-Research cut-off 2026-11-28. Every row names its sources. Evidence levels: VERIFIED (source shows it), LIKELY (strong indirect evidence), UNVERIFIED (claim without a source), REFUTED (a source contradicts it). Source keys are at the end.
+Research cut-off 2026-11-28, corrected on 2026-12-31 with the device tests of this project (source key MT). Where a test and a report disagree, the test counts for its device and build. The program itself uses `roms.json` for this. Every row names its sources. Evidence levels: VERIFIED (source shows it), LIKELY (strong indirect evidence), UNVERIFIED (claim without a source), REFUTED (a source contradicts it). Source keys are at the end.
 
 ## 1. What each ROM lets ADB do (read this first)
 
 | ROM | uninstall --user 0 of OEM system apps | disable-user | pm suspend | app-ops / standby bucket | Evidence |
 |---|---|---|---|---|---|
-| vivo OriginOS 7 (Android 17), e.g. X300 Ultra V2547A, build PD2547*_A_17.x | REFUSED: `Failure [only root can delete system app for a particular user]` | REFUSED: `Cannot disable <pkg> no root permission` | REFUSED: `Cannot suspend <pkg>, no root permission` | Not documented for OriginOS 7 (the toolkit reads every result back and reports refusals) | AC (V2547A, 2026-10-25), SZ (2026-11-04), TC user feedback (21 samples): VERIFIED |
+| vivo OriginOS 7 (Android 17), X100s Pro V2324HA, build CP2A.260605.016 | REFUSED for com.vivo.magazine, others not tried | Works for 36 of 46 system apps without an icon. REFUSED (`no root permission`) for com.vivo.hiboard, com.vivo.magazine, com.vivo.hybrid, com.vivo.fuelsummary, com.vivo.iotserver, com.vivo.voicewakeup, com.android.bbkcrontab, com.bbk.iqoo.logsystem, com.debug.loggerui, com.vivo.devicereg | Works for com.vivo.space, also after a restart. REFUSED for com.vivo.magazine | Works. The system keeps the bucket of some of its apps | MT 2026-12-30: VERIFIED |
+| The same ROM on X300 Ultra V2547A, build PD2547*_A_17.x (reports of others) | REFUSED: `Failure [only root can delete system app for a particular user]` | REFUSED: `Cannot disable <pkg> no root permission` | REFUSED: `Cannot suspend <pkg>, no root permission` | Not documented for this device | AC (V2547A, 2026-10-25), SZ (2026-11-04), TC user feedback (21 samples): VERIFIED for the packages they tried. The test on the X100s Pro shows that this does not hold for all system apps |
 | vivo OriginOS 6 / vOS (Android 16) (evidence partly from vivo global/India vOS phones) | Many vivo apps refused (`DELETE_FAILED_USER_RESTRICTED`); others work (weather, browser, easyshare, compass, widgets) | Many work (e.g. com.vivo.magazine); some refused ("no root permission") | Refused on vOS 7 tests | Worked on all 18 refused apps in upstream tests (RUN_ANY_IN_BACKGROUND, RUN_IN_BACKGROUND, bucket) | Upstream PROMPT.md + issue #2: VERIFIED |
-| ColorOS 16 China (OPPO/OnePlus), Pad Pro likely here today | Protected HeyTap/oplus apps refused (`DELETE_FAILED_INTERNAL_ERROR`); `/my_stock/del-app`, `/my_preload` apps uninstall | Protected packages silently refused (`new state: enabled` or `new state: default`); others work | Works, but may reset at restart | Writes refused: `uid 2000 does not have android.permission.MANAGE_APP_OPS_MODES` (shell can read only); `pm revoke` of the notification permission is not verified on ColorOS 16 China (the toolkit reads it back and reports the result) | LCZ, AC, AIY: VERIFIED |
-| ColorOS 17 (Android 17) | System apps refused (Android 17 rule); † apps uninstall | Worked for 29 of 33 on OPPO K14 | Works (AC) | May be refused (MANAGE_APP_OPS_MODES) | Upstream PROMPT.md (OPPO K14), AC: VERIFIED |
+| ColorOS 16 China (OPPO/OnePlus) | Protected HeyTap/oplus apps refused (`DELETE_FAILED_INTERNAL_ERROR`); `/my_stock/del-app`, `/my_preload` apps uninstall | Protected packages silently refused (`new state: enabled` or `new state: default`); others work | Works, but may reset at restart | Writes refused: `uid 2000 does not have android.permission.MANAGE_APP_OPS_MODES` (shell can read only); `pm revoke` of the notification permission is not verified on ColorOS 16 China (the toolkit reads it back and reports the result) | LCZ, AC, AIY: VERIFIED |
+| ColorOS 17 (Android 17), OnePlus Pad Pro OPD2404, build OPD2404_17.0.0.101(CN01) | System apps refused by `pm` (Android 17 rule). The opt-in helper works. † apps uninstall | Works for 61 of 63 system apps without an icon. REFUSED (`new state: default`) for com.oplus.pay, com.oplus.gleanerservice and com.heytap.browser. Worked for 29 of 33 on OPPO K14 | Works, also after a restart | Works when "Disable system optimization" (禁用系统优化) is on in Developer options, otherwise refused (MANAGE_APP_OPS_MODES) | MT 2026-12-30 and 2026-12-31, upstream PROMPT.md (OPPO K14), AC: VERIFIED |
+| HyperOS 3 (Android 16), Xiaomi 13 global 2211133G, build OS3.0.307.0.WMCMIXM | Works for apps in /data/app. Others report that it works for most system apps | REFUSED for all 60 system apps: `Cannot disable system packages` | Works, also after a restart | Works. The restart sets RUN_ANY_IN_BACKGROUND back to allow and keeps RUN_IN_BACKGROUND | MT 2026-12-30: VERIFIED |
 
 Consequences for planning:
-- On OriginOS 7 the realistic levers are: uninstall † partner preloads; background-restrict/mute if the ROM accepts it; the vivo Quick App switch (`secure switch_quick_app_service` 0); the in-app switches in section 6; DNS-level blocking (the home router's DNS filtering, or the optional Private DNS) and the optional ShizuWall layer (KNOWLEDGE_NETWORK). Tell the user this plainly before the review.
+- On OriginOS 7 the realistic levers are: disable, except for the packages listed above; uninstall † partner preloads; suspend, background-restrict or mute for what refuses disable; the vivo Quick App switch (`secure switch_quick_app_service` 0); the in-app switches in section 6; DNS-level blocking (the home router's DNS filtering, or the optional Private DNS) and the optional ShizuWall layer (`13_KNOWLEDGE_NETWORK.md`). Name the refused packages before the review.
+- On HyperOS 3 plan `suspend` for system apps, and uninstall for apps in /data/app. Never plan `disable` for a system app.
+- On ColorOS 17 the levers are: disable for nearly all system apps, suspend for the three that refuse it, and mute or background-restrict with "Disable system optimization" on.
 - On ColorOS 16 China the realistic levers are: disable for non-protected packages, `pm suspend` for protected ad/promo packages (not on the never-suspend list), `pm revoke` notification mute for stores, uninstall of † apps, in-app switches.
 - Disabled state can display wrongly after a restart on ColorOS (pm list shows enabled, dumpsys shows enabled=3); the toolkit checks dumpsys before retrying.
 - Root-only or device-owner-only routes (KernelSU, Dhizuku) are out of scope: they need an unlocked bootloader or removing all accounts to set a device owner.
@@ -45,22 +49,22 @@ Consequences for planning:
 | com.vivo.multinlp | location services (CN + Google NLP) | location | UAD (Expert): LIKELY |
 | com.vivo.secime.service | secure PIN keypad used by UPI/payment apps | payments | upstream issue #6: VERIFIED |
 | com.volte.config, com.mediatek.wfo.impl, *ims*, *volte*, *iwlan* | VoLTE / Wi-Fi calling | calls | upstream issue #6: VERIFIED |
-| com.vivo.ai.ime.nex | AI input method (name) | protected as an input method (token "ime"); the earlier claim "removing it cripples the camera" is UNVERIFIED (only source lists it as removable) | DW |
+| com.vivo.ai.ime.nex | AI input method (name) | protected while it is the only tested keyboard. Molt offers it after Gboard or SwiftKey worked on the lock screen; the earlier claim "removing it cripples the camera" is UNVERIFIED (only source lists it as removable) | DW |
 | com.bbk.account | vivo account stub | CN settings/security hooks | MR. (com.vivo.account is also blocked defensively; no source shows it exists.) |
 
 Caution (not hard-blocked; propose at most `bg_restrict`/`mute`, explain the trade-off, never pre-select):
-- com.vivo.pushservice (vPush): the user uses no CN ecosystem apps, so restricting it is acceptable, but some vivo apps' notifications stop (CYM). Refuses uninstall/disable on OriginOS 6/vOS. System UID? Check `uid` in packages.csv before proposing network_block.
+- com.vivo.pushservice (vPush): restricting it is acceptable for a user without Chinese apps, but the notifications of some vivo apps stop (CYM). Refuses uninstall/disable on OriginOS 6/vOS. System UID? Check `uid` in packages.csv before proposing network_block.
 - com.vivo.appstore / com.bbk.appstore (V-Appstore): `mute` only (updates for camera/gallery may come from it). Refuses uninstall on OriginOS 6.
 - com.vivo.hiboard (-1 screen), com.vivo.assistant (Jovi Home service engine), com.vivo.agent, com.vivo.ai.agent ("GPT Agent"), com.vivo.ai.aie: BlueLM/Jovi stack; no risk data. Prefer the in-app recommendation switches; Advanced at most.
 - com.vivo.gamecube (Game Cube / frame interpolation, reads thermal sysfs): Expert; keep if games are played.
 - com.baidu.map.location: CN network location; only after confirming Google network location works.
 - com.vivo.hybrid (Quick Apps): refused on OriginOS 7; use the setting `secure switch_quick_app_service` = 0 (S item).
 
-Commonly safe on OriginOS 6 (verify on the live device; on OriginOS 7 most will be refused):
+Commonly safe on OriginOS 6 and 7 (on OriginOS 7 the packages listed in section 1 refuse disable):
 | Package | What | Suggested action | Evidence |
 |---|---|---|---|
-| com.vivo.magazine | lock-screen poster / magazine (A1) | disable (uninstall refused) | upstream, TC, UAD: VERIFIED |
-| com.bbk.iqoo.logsystem | BBKLOG logs + app-time upload; persistent | disable (refused on vOS 7 -> bg_restrict); NOTE: breaks the beta/trial OTA channel | TC, UAD: VERIFIED |
+| com.vivo.magazine | lock-screen poster / magazine (A1) | disable on OriginOS 6. OriginOS 7 refuses every way: turn off *Magazine lock screen* (阅图锁屏) in its own settings, which Molt opens | upstream, TC, UAD, MT: VERIFIED |
+| com.bbk.iqoo.logsystem | BBKLOG logs + app-time upload; persistent | disable on OriginOS 6 (refused on OriginOS 7, then suspend or bg_restrict); NOTE: breaks the beta/trial OTA channel | TC, UAD: VERIFIED |
 | com.vivo.networkimprove | cell-tower / foreground-app sampling | disable | TC, UAD: VERIFIED |
 | com.vivo.nps | experience-survey telemetry | disable | TC, UAD: VERIFIED |
 | com.vivo.epm | Exception Policy Manager (crash/perf reports) | disable (earlier "keep" advice was over-cautious; TC's report rates it safe to disable; no documented disable test) | TC, UAD: LIKELY |
@@ -151,6 +155,7 @@ ColorOS 16/17 China (AC; ColorOS 17 menus differ: use Settings search):
 10. Long-press home > home-screen settings: app suggestions off; remove sponsored "Apps"/"Games"/"Hot apps" tiles by long-press > Remove.
 
 ## 7. Sources
+- MT: device tests of Molt on 2026-12-30 and 2026-12-31 (vivo X100s Pro, OnePlus Pad Pro, Xiaomi 13 global), `docs/devices.md` in the repository of Molt
 - AC: github.com/rddmwmddr/android-ad-cleaner (docs/清单/vivo-OriginOS.md, OPPO-ColorOS.md; real-device tests incl. X300 Ultra V2547A OriginOS 7)
 - TC: github.com/Eynnzerr/TelemetryCleaner (docs/reports, user-feedback.md, issue #7)
 - FO: github.com/hmascs/FuckOrigin (docs: OriginOS 6 reverse engineering; not a debloater)

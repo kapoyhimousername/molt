@@ -24,12 +24,13 @@ Rules for the look and the behavior of the Windows app and the Android app. The 
 | --- | --- |
 | Loading | Program files, ADB and device. The window behind it is blurred |
 | Device | Picture, state, last run, next useful action |
-| Setup | Exact steps per brand from `data/setup.json`. The other pages open after the last step |
-| Apps | Search, levels, a row per app with its real icon. Details with all actions |
-| Review | Every change, what the ROM is expected to refuse, progress and result |
+| Setup | Exact steps per brand from `data/setup.json`. The other pages open after the last step. **Help** is always open, and **Get apps** too in the Android app, because Android can install an app without ADB |
+| Apps | Search, levels with a line that says what each one selects, a row per app with its real icon. Details with all actions, and the line **On this ROM** when the ROM refuses one. Without data, the page offers **Check for bloat** |
+| Review | Every change, progress and result. **Done in another way** lists what the ROM refused and what Molt did in its place |
 | Repair | What an update brought back, and new apps |
 | Undo | Runs and single apps |
 | Tweaks | Settings of the device, sets of tweaks, apps by other developers |
+| Get apps | Apps by other developers and free replacements, with **Install** and **Update** |
 | Extras (Android) | What needs a program that runs all the time |
 | Help | The manual, opened at the chapter for the page, and tools: export for an AI, saved state, Molt on the device, adb in every terminal |
 | Log | Every adb command, and the log of the device |
@@ -38,7 +39,7 @@ Rules for the look and the behavior of the Windows app and the Android app. The 
 
 | Part | Rule |
 | --- | --- |
-| Typeface | Google Sans Flex (OFL) for everything, one family with optical sizes. Google Sans Code only in the log. The PC app ships both files |
+| Typeface | Google Sans Flex (OFL) for everything, one family with optical sizes. Google Sans Code only in the log. Both apps ship the files |
 | Window color | The background takes a tint from the color of the connected device. A green tablet gives a green-grey window, a white phone a cool grey one |
 | Place of the device | Always on the right. Apps, Review, Repair and Undo share one panel with a drawing of the device's screen. The list on the left changes, the panel stays |
 | Main button | Always at the lower right of that panel: Review, then Apply, or Repair. In a window below 1060 px the panel becomes a floating bar of glass at the bottom |
@@ -56,7 +57,7 @@ A switch shows what is on the device, never only what Molt did. `snapshot` reads
 | --- | --- | --- |
 | Not changed | On | off |
 | Selected | Will turn off, Will be limited, Will be silenced, Will be uninstalled | on |
-| Already changed | Off, Limited, Silent. The details name Molt with the date, or "changed outside Molt" | on |
+| Already changed | Off, Suspended, Limited, Silent. The details name Molt with the date, or "changed outside Molt" | on |
 | Already changed, switch moved back | Will turn on again | off |
 | Brought back by an update | On. The details say so, and Repair lists it | off |
 | Does not apply | Not installed, or Only on vivo | grey, locked |
@@ -67,7 +68,7 @@ The device tile at the upper left shows the picture, the name, the ROM and one o
 
 ### Setup lock
 
-Setup has five steps and is stored for each device. Apps, Tweaks, Repair and Undo stay locked until the last step is done for the connected device. The core enforces the same rule (`require_setup`). `restore` and the rollback files are never locked.
+Setup has the steps that the brand needs and is stored for each device. Apps, Tweaks, Repair and Undo stay locked until the last step is done for the connected device. The core enforces the same rule (`require_setup`). `restore` and the rollback files are never locked.
 
 ### Log
 

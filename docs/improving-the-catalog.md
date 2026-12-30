@@ -10,7 +10,7 @@ Research makes the suggestions better. It can come from a person or from any LLM
 | --- | --- |
 | Known brand, new model | Same catalog, same rules |
 | New brand | Name patterns for feeds, the UAD-ng list and the protection rules |
-| New Android version | It tries the approved action, reads the result, and uses the next allowed limit when the ROM refuses |
+| New Android version | It tries the approved action, reads the result, and uses the strongest change that the ROM accepts |
 | No internet | The package list that ships with Molt |
 | Unknown package | Never suggested. The user can keep it, limit it or turn it off, see below |
 
@@ -72,10 +72,10 @@ A user sends a ZIP file from **Help**, **Tools**, **Export for an AI**, or from 
 4. Add the entries to `src/molt/data/catalog.json` with `tools/merge_research.py`. An entry that was tested on the device gets `proven-cn` and the build of the ROM as evidence.
 5. A wrong lock: change `src/molt/data/protect_rules.json` or the `tier` of the entry, with the proof in the commit message. A user can lift only a lock that is a guess, for his own device. `rules.json` in the export shows which ones he lifted, and `runs.json` what happened then.
 6. A new refusal: add it to `src/molt/data/roms.json` with the device, the build and the date, and add the fact to [devices.md](devices.md).
-7. Run the checks of [testing.md](testing.md), update the tracker and the changelog.
-
-8. Read `devices/<id>/tests`. `refusals` shows for each app whether this ROM lets Molt turn it off, `ways` which way to uninstall works, and `restart` what survives.
-9. Do the same for each folder under `imported`.
+7. Read `devices/<id>/tests`. `refusals` shows for each app whether this ROM lets Molt turn it off, `ways` which way to uninstall works, and `restart` what survives.
+8. Do the same for each folder under `imported`.
+9. Correct `KNOWLEDGE_PACKAGES.md` and `PLANNER_PROMPT.md` in `src/molt/data/assistant` when a result differs from them.
+10. Run the checks of [testing.md](testing.md), update the tracker and the changelog.
 
 Never commit the export or the list of apps with `own` = yes. An entry about such an app may go into the catalog when it describes the app for everybody and names a source that was opened. `tools/third_party_apps.txt` and `tools/look_up_apps.py` do this with Google Play.
 

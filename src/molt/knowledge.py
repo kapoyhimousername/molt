@@ -291,7 +291,7 @@ def _library(ws):
 
 START = """# Read this first
 
-This ZIP was made by Molt %(version)s (commit %(commit)s, %(platform)s) on %(at)s. It holds %(kind)s. Molt turns off bloatware on Android devices over ADB, without root. Its source code is in the repository `molt`.
+This ZIP was made by Molt %(version)s (commit %(commit)s, %(platform)s) on %(at)s. It holds %(kind)s. Molt manages the preinstalled apps of Android devices over ADB, without root. Its source code is in the repository `molt`.
 
 Molt for Windows, Linux and Android and the device test write this same form, and each of them can import it (Help, Tools, Import).
 

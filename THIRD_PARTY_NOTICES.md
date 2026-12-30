@@ -8,14 +8,15 @@
 | `src/molt/data/tweaks.json`: the choice of settings keys and values is based on `catalog/tweaks.json`, commit 0425460. The texts are new | [originos-toolkit](https://github.com/cameleonnbss/originos-toolkit) | MIT, text below |
 | `helper/src/molt/helper/Remover.java`, its stub, and `src/molt/data/helper/molt-helper.jar`: the call of the package service on Android 17 | [android-17-uninstall](https://github.com/CHerSun/android-17-uninstall) | MIT, Copyright (c) 2026 Alexander Chernyshev, text in `helper/LICENSE-android-17-uninstall` and in the jar |
 | `helper/src/molt/helper/Env.java` follows the idea of `Workarounds.java`. No file was copied | [scrcpy](https://github.com/Genymobile/scrcpy) | Apache-2.0 |
-| `src/molt/gui/fonts`: Google Sans Flex and Google Sans Code | [Google Fonts](https://github.com/google/fonts) | SIL Open Font License 1.1, text beside the files |
+| `src/molt/data/pictures`: pictures of devices by vivo, OnePlus and Xiaomi. Not under the GPL. `fallback-phone.webp` and `fallback-tablet.webp` are own drawings | Addresses in [docs/device-pictures.md](docs/device-pictures.md) | They belong to the makers |
+| `src/molt/gui/fonts`, and the same two files in `android/app/src/main/res/font`: Google Sans Flex and Google Sans Code | [Google Fonts](https://github.com/google/fonts) | SIL Open Font License 1.1, text in `src/molt/gui/fonts` |
 | Shaders and window code in `src/molt/gui/winfx.py` and `winshell.py` | Resolvent by the same author | GPL-3.0-or-later with this repository |
 
-## Part of the Windows program folder
+## Part of the program folder for Windows and Linux
 
 | Program | Source | License |
 | --- | --- | --- |
-| Qt 6 and PySide6 | [The Qt Company](https://code.qt.io) | LGPL-3.0. The libraries are separate files in `_internal/PySide6` and can be replaced |
+| Qt 6 and PySide6 | [The Qt Company](https://code.qt.io) | LGPL-3.0. The libraries are separate files in `_internal/PySide6` and can be replaced. The Fedora package uses the PySide6 of Fedora |
 | Python | [Python Software Foundation](https://www.python.org) | PSF License |
 
 ## Part of the Android app

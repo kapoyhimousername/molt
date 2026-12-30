@@ -16,7 +16,7 @@ Read at commit `9426375` of 2026-12-22.
 | Disabled and uninstalled apps shown separately, with recovery | "Already changed" in Apps, and the page Undo | done |
 | Suggestions of free replacement apps | `data/replacements.json`, 13 kinds of apps. The page of F-Droid opens on the device | done |
 | Confidence badges | The evidence label becomes a badge: proven on a Chinese ROM, proven elsewhere, unverified | done, line "Evidence" in the details |
-| Real app icons on the PC | A helper of 20 kB draws them on the device, with a cache on the PC | done |
+| Real app icons on the PC | A helper of 28 kB draws them on the device, with a cache on the PC | done |
 | Offline copy of the package list | The last good copy is used. A copy ships with the installer | done |
 | Multi-user support | Molt stays on user 0. A second user is only shown | settled |
 | Themes | Light and dark. The window takes its tint from the device | done |
@@ -26,7 +26,7 @@ Read at commit `9426375` of 2026-12-22.
 | Feature | State |
 | --- | --- |
 | Catalog for Chinese ROMs | 1569 entries and 85 core apps. `data/roms.json` holds what device tests measured |
-| Limits when removal is refused | Test per ROM which limit survives a restart (D7), then choose the strongest one that lasts |
+| Limits when removal is refused | done, decision 55. The device test shows which limit survives a restart, and Molt uses the strongest change that the ROM accepts |
 | Drift repair of limits and settings | done. The page Device names an update, and Repair compares |
 | Health check after the restart | The report names packages with crashes, and "Something broke" opens Undo |
 | Setup steps with Chinese labels | done for five groups of brands |
@@ -60,7 +60,7 @@ Code and catalog can be used with a notice. `data/tweaks.json` has 47 tweaks.
 
 Molt installs SolCube, otweak and originos-toolkit from their own release pages. For each app:
 
-1. Read the newest release from the project's page.
+1. Read the newest release from the project's page. Shizuku and 31 free apps from F-Droid work the same way.
 2. Show the name, version, size, source and what the app may do.
 3. Download, compare the certificate of the APK with the known one, and stop on a difference.
 4. Install with `adb install` after the user confirms. Nothing is stored in Molt's repository or installer.

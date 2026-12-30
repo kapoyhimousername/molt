@@ -219,7 +219,7 @@ def scenario_vivo(env):
     rd = env.run_dir(did)
     b = os.path.join(rd, "review_bundle")
     files = sorted(os.listdir(b))
-    check("00_README_FIRST.md" in files and "02_packages.csv" in files and "06_PLANNER_PROMPT.md" in files, "review bundle has README, packages.csv and the planner prompt")
+    check("00_README_FIRST.md" in files and "02_packages.csv" in files and "06_PLANNER_PROMPT.md" in files and "13_KNOWLEDGE_NETWORK.md" in files, "review bundle has README, packages.csv, the planner prompt and the network knowledge")
     check("09_drift_report.md" not in files, "first run has no drift report")
     summ = json.load(open(os.path.join(rd, "snapshot", "device_summary.json"), encoding="utf-8"))
     check(summ["counts"]["installed_user0"] == 22, "package count read correctly (%s)" % summ["counts"]["installed_user0"])

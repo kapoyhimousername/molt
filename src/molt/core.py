@@ -1518,6 +1518,8 @@ def build_bundle(ws, did, run_dir, summary, drift):
         (os.path.join(DATA_DIR, "assistant", "PLANNER_PROMPT.md"), "06_PLANNER_PROMPT.md"),
         (os.path.join(DATA_DIR, "assistant", "KNOWLEDGE_PACKAGES.md"), "07_KNOWLEDGE_PACKAGES.md"),
         (os.path.join(DATA_DIR, "assistant", "WORKFLOW.md"), "08_WORKFLOW.md"),
+        # The two files above point to it. 12 belongs to "inspect", which writes into the same folder.
+        (os.path.join(DATA_DIR, "assistant", "KNOWLEDGE_NETWORK.md"), "13_KNOWLEDGE_NETWORK.md"),
         (os.path.join(run_dir, "drift_report.md"), "09_drift_report.md"),
         (os.path.join(ws.device_dir(did), "desired_state.json"), "10_desired_state.json"),
         (os.path.join(ws.device_dir(did), "run_history.json"), "11_run_history.json"),
@@ -1549,8 +1551,9 @@ def build_bundle(ws, did, run_dir, summary, drift):
         "03_appops_display_over_apps.txt": "apps allowed to display over other apps (Group A3 input)",
         "04_top_before.txt": "CPU snapshot", "05_thermal_before.txt": "thermal status",
         "06_PLANNER_PROMPT.md": "how to build the plan, with the review page template. Follow this file",
-        "07_KNOWLEDGE_PACKAGES.md": "what is known about packages on Chinese vivo, OPPO and OnePlus ROMs",
+        "07_KNOWLEDGE_PACKAGES.md": "what is known about packages on Chinese vivo, OPPO and OnePlus ROMs, and what device tests measured",
         "08_WORKFLOW.md": "the plan.json schema, the state files and the drift classes",
+        "13_KNOWLEDGE_NETWORK.md": "Private DNS, blocking per app (network profile B) and the tools for it",
         "09_drift_report.md": "re-runs only: REGRESSED / NEW_SINCE_LAST_RUN / REMOVED_BY_OTA / COMPLIANT",
         "10_desired_state.json": "re-runs only: what was approved before", "11_run_history.json": "re-runs only: every earlier run",
     }
@@ -3937,7 +3940,7 @@ def cmd_selftest(ws, args):
 
 def build_parser():
     """The command line. The engine of the window uses the same commands through Engine.run()."""
-    ap = argparse.ArgumentParser(prog="molt", description="Reversible Android debloating over ADB, with drift repair after system updates.")
+    ap = argparse.ArgumentParser(prog="molt", description="Manages the preinstalled apps of Android devices over ADB: removes, disables or limits them, verifies each change, and keeps an undo record.")
     ap.add_argument("--version", action="version", version="Molt " + TOOL_VERSION)
     ap.add_argument("--home", help="workspace folder (default: MOLT_HOME, else the per-user data folder)")
     ap.add_argument("-v", "--verbose", action="store_true", help="show every adb command and its answer, in the format of logcat")

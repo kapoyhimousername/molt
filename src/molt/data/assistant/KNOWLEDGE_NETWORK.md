@@ -1,8 +1,8 @@
 # KNOWLEDGE_NETWORK: network blocking, REJECT vs DROP, Shizuku / ShizuWall / Canta / Hail / Repel
 
-Research cut-off 2026-11-28. Sources at the end.
+Research cut-off 2026-11-28, section 6 corrected on 2026-12-31. Sources at the end. In a review bundle this file is `13_KNOWLEDGE_NETWORK.md`. It is needed for the optional Private DNS item and for network profile B only.
 
-## 1. The user's goal and the honest answer
+## 1. Goal and what is possible
 Goal: block domains with REJECT semantics (fast failure, no retry storms), no root, no VPN slot, no always-running third-party app, persistent across reboots.
 No single mechanism on an unrooted phone meets all five. The design uses layers:
 
@@ -22,7 +22,7 @@ Facts that matter:
 
 ## 2. Private DNS settings (OPTIONAL, both profiles)
 - Private DNS is optional: always present it as optional, never as a required step. It is general domain blocking (ads, trackers, telemetry on the provider's lists), not tied to the packages the toolkit changes (uninstalled or disabled apps cannot connect anyway).
-- A provider hostname sends every lookup to that provider on every network. At home this bypasses router-level DNS filtering (this user runs AdGuard Home on OpenWrt with REJECT rules). If the user filters DNS on the router, recommend 自动 (Automatic), which uses each network's own DNS. If the provider is unreachable, Android resolves nothing.
+- A provider hostname sends every lookup to that provider on every network. At home this bypasses router-level DNS filtering (for example AdGuard Home on OpenWrt). If the user filters DNS on the router, recommend 自动 (Automatic), which uses each network's own DNS. If the provider is unreachable, Android resolves nothing.
 - Simple: hostname `dns.adguard-dns.com` (AdGuard DNS default filter; blocked names answer 0.0.0.0).
 - Custom lists (recommended for CN telemetry): a free AdGuard DNS private server (adguard-dns.io) with the blocklists "HaGeZi's Multi PRO" and "HaGeZi's Native Tracker" (AdGuard offers HaGeZi's native trackers as ONE combined list that includes vivo and OPPO/realme), and "Respond to blocked domains" = NXDOMAIN. Alternative: NextDNS with "HaGeZi - Multi PRO" (NextDNS always answers 0.0.0.0, which also fails fast; its "Native Tracking Protection" has no vivo or OPPO entry). Neither service accepts a custom list URL, so HaGeZi's separate native.vivo / native.oppo-realme files can only be used on your own router (AdGuard Home / Pi-hole).
 - Every DNS lookup then goes to that provider; mention this privacy trade-off. Test after setting it: web pages load, Play Store / app updates work, and the vivo/OnePlus system update check still works (if an update check breaks, allow its domain in the provider's allowlist).
@@ -52,12 +52,12 @@ Facts that matter:
 | Hail (aistra0528/Hail v1.11.0) | freezer via Shizuku/Dhizuku/root (disable, suspend; hide needs root/owner) | Not needed. Freezes persist without Hail running unless its optional auto-freeze service is enabled. "An app frozen by Hail must be unfrozen by the same mode" |
 | ShizuWall | per-app network block | Optional Layer 3 (profile B) only |
 | Repel (app.llcloud.repel v1.3.2, closed source) | DNS filter = local VPN (takes the VPN slot); app firewall via its own wireless-debugging helper (Android 13+); one-tap Private DNS | Skip the DNS filter (VPN). Its Private DNS mode equals Layer 2. Its firewall internals are undocumented; not used |
-| cameleonnbss/originos-toolkit | OriginOS 5-focused tweak/debloat app + CLI with journaled revert; 4 vivo debloat entries; OriginOS 6 only "expected to work"; no CN build mention | Adopt the ideas (journal before write, disable-first). Do NOT use its `settings put` performance tweaks. Its Shizuku advice about "Disable permission monitoring" is contradictory |
+| cameleonnbss/originos-toolkit | OriginOS 5-focused tweak/debloat app + CLI with journaled revert; 4 vivo debloat entries; OriginOS 6 only "expected to work"; no CN build mention | Adopt the ideas (journal before write, disable-first). Its settings keys are the base of the tweaks in Molt, with new texts, read-back and undo. Its Shizuku advice about "Disable permission monitoring" is contradictory |
 | Dhizuku / device owner | owner-level privileges without root | Out of scope: setting a device owner needs all accounts removed first; uninstall of com.oplus.olc via Dhizuku was shown on ColorOS only |
 
 ## 6. Developer-option facts
-- ColorOS / OxygenOS: "Disable permission monitoring" (禁止权限监控) ON is needed for ADB permission/app-op changes. VERIFIED.
-- vivo: no verified equivalent switch. Do not instruct one. (originos-toolkit mentions toggling "Disable permission monitoring" only for wireless pairing problems, inconsistently.)
+- ColorOS / OxygenOS up to 15: "Disable permission monitoring" (禁止权限监控) ON is needed for ADB permission/app-op changes. On ColorOS 16 and 17 the switch is called "Disable system optimization" (禁用系统优化). VERIFIED on the OnePlus Pad Pro with ColorOS 17, 2026-12-30.
+- vivo: no switch is needed. App-op changes worked on the X100s Pro with OriginOS 7, 2026-12-30. (originos-toolkit mentions toggling "Disable permission monitoring" only for wireless pairing problems, inconsistently.)
 - Banking/payment apps often refuse to run while Developer options is on: that is their own check, not damage.
 
 ## 7. Sources

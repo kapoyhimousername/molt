@@ -6,7 +6,7 @@ Commands the user runs, always as `py -3 molt-cli.py <command>`:
 | Command | Changes the device? | What it does |
 |---|---|---|
 | `init` / `doctor` | no | checks Python, adb, rules; doctor also checks the device (managed?, app-ops readable?, Play Store, Shizuku, chain3) |
-| `snapshot --profile A|B` | no | refreshes the UAD-ng list (earlier copy kept); reads the device; writes `devices\<id>\runs\<run_id>\review_bundle\` (files 00..08 on a first run; 00..11 on re-runs) |
+| `snapshot --profile A|B` | no | refreshes the UAD-ng list (earlier copy kept); reads the device; writes `devices\<id>\runs\<run_id>\review_bundle\` (files 00..08 and 13 on a first run; 09..11 in addition on re-runs) |
 | `inspect --packages a,b` | no | uid, shared user, path, flags, enabled/suspended state, notification permission, launcher activity, UAD-ng entry, its manifest queries (`queriesPackages=` / `queriesIntents=` lines of `dumpsys package <pkg>`), lines of `dumpsys package queries` that mention it, granted permissions. Writes 12_inspect_*.md into the upload folder |
 | `save-plan --clipboard` or `--file plan.json` | no | validates the plan against the snapshot and the local denylist; saves plan.json or writes plan_errors.txt |
 | `apply` | no (dry run) | shows exactly what would happen |
@@ -40,14 +40,14 @@ Local hard rules the toolkit enforces (a plan breaking them is rejected or the i
 ```
 - `action`: uninstall | disable | suspend | mute | restrict_overlay | bg_restrict | keep.
 - `group`: A1 (lock-screen feeds), A2 (ad services), A3 (display-over-apps pop-ups: only `restrict_overlay`), A4 (non-Google app stores), R (Recommended), V (Advanced), E (Expert: disable/suspend/bg_restrict only), C (keep but stop in background: `bg_restrict`), X (extra round).
-- `if_refused`: restrict (background-restrict anything that refuses removal/disable), disable (try disable first, then restrict), suspend (restrict, and if app-ops are refused, suspend), leave (log only), ask (log only; list them so the user can approve a follow-up round). App stores (A4) are always muted when removal is refused.
+- `if_refused`: strongest (the strongest change that the ROM accepts: off, then suspended with a limit, then limited. Both apps use it), restrict (background-restrict anything that refuses removal/disable), disable (try disable first, then restrict), suspend (restrict, and if app-ops are refused, suspend), leave (log only), ask (log only; list them so the user can approve a follow-up round). App stores (A4) are always muted when removal is refused.
 - `network_block: true` only when profile is B and packages.csv says chain3_blockable = yes. The toolkit adds it to shizuwall_targets.txt only if the app is still runnable after the pass.
 - Settings allowlist: global wifi_scan_always_enabled 0; global ble_scan_always_enabled 0; secure switch_quick_app_service 0 (vivo).
 - `optimize.bg_dexopt: true` runs `cmd package bg-dexopt-job` after the restart (5-20 min, phone warm). Launch-time benchmarks are not run by the toolkit; say so.
 - Approval mapping: every id in the user's code -> one item with the proposed action from your review. The review page's "Restrict" section uses ids C1..Cn (not v2's B ids). Settings S1.., Optimize O1 (-> optimize.bg_dexopt). "If refused: restrict|ask|leave" -> if_refused; if the user types "if refused: disable" or "suspend", use that.
 
 ## 3. Snapshot bundle files
-00_README_FIRST.md (ids, hashes, platform notes, schema); 01_device_summary.json (props summary, counts, protected_roles, measurements, platform_notes, google_play_installed); 02_packages.csv (package, state, downloaded_type, system, path, uid, shared_user, chain3_blockable, local_protect, uad_list, uad_removal, uad_description, uad_needed_by, uad_dependencies, pss_before_mb, bucket_before, run_any_bg_before); 03_appops_display_over_apps.txt; 04_top_before.txt; 05_thermal_before.txt; 06_PLANNER_PROMPT.md; 07_KNOWLEDGE_PACKAGES.md; 08_WORKFLOW.md; re-runs also 09_drift_report.md, 10_desired_state.json, 11_run_history.json; optional 12_inspect_*.md.
+00_README_FIRST.md (ids, hashes, platform notes, schema); 01_device_summary.json (props summary, counts, protected_roles, measurements, platform_notes, google_play_installed); 02_packages.csv (package, state, downloaded_type, system, path, uid, shared_user, chain3_blockable, local_protect, uad_list, uad_removal, uad_description, uad_needed_by, uad_dependencies, pss_before_mb, bucket_before, run_any_bg_before); 03_appops_display_over_apps.txt; 04_top_before.txt; 05_thermal_before.txt; 06_PLANNER_PROMPT.md; 07_KNOWLEDGE_PACKAGES.md; 08_WORKFLOW.md; 13_KNOWLEDGE_NETWORK.md; re-runs also 09_drift_report.md, 10_desired_state.json, 11_run_history.json; optional 12_inspect_*.md.
 - downloaded_type = yes means † (uninstall deletes it completely; only an app store reinstalls it). It includes /system/custom/app on vivo.
 - state: enabled / disabled (already off before the session) / removed_for_user0 (already removed).
 
@@ -57,7 +57,7 @@ Use the REVIEW PAGE TEMPLATE from 06_PLANNER_PROMPT.md unchanged except the DATA
 - sections in order: remove (code "Remove", refusePolicy true), restrict (code "Restrict"), settings (code "Settings"), optimize (code "Optimize"), manual (no code).
 - groups inside remove: "Lock-screen feeds (A1)", "Ads and promo installers (A2)", "Pop-ups over other apps (A3)", "App stores (A4)", "Recommended", "Advanced", "Expert (disable / suspend / restrict only)", "Apps you may use". A3 items go in remove with their A ids.
 - item fields: `id`; `name`; `summary` (<= 12 words); `does`; `lose`; `affects` (side effects incl. heat/battery); `pkg` = the package name; `risk` = safe | use | data (data for every † app); `refuse` = true when this ROM usually refuses (KNOWLEDGE_PACKAGES section 1); `level` = 1 for Group A items, 2 for Recommended items that are safe, 0 for everything else (Advanced, Expert, Apps you may use, Restrict, Settings, Optimize unless you are confident); `action` = a short string shown under the summary, ALWAYS in this form: "<action> · Evidence: <PROVEN-CN|PROVEN-GLOBAL|UNVERIFIED> · Heat risk: <low|medium|high>" (example "disable · Evidence: PROVEN-CN · Heat risk: low"). Put already-done items in the section's `done` list.
-- manual section: the "Do it yourself" switches from KNOWLEDGE_PACKAGES section 6 for this ROM, plus the optional Private DNS item (KNOWLEDGE_NETWORK section 2), each `{id: "M1", name, path}`.
+- manual section: the "Do it yourself" switches from KNOWLEDGE_PACKAGES section 6 for this ROM, plus the optional Private DNS item (`13_KNOWLEDGE_NETWORK.md` section 2), each `{id: "M1", name, path}`.
 - The page's Copy button produces e.g. `Remove: A1-A4, R1-R9 | Restrict: C1-C3 | Settings: S1 | Optimize: O1 | If refused: restrict`.
 - When the page cannot reach the clipboard, the user selects the code line at the bottom and copies it by hand.
 

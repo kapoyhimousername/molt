@@ -1,5 +1,7 @@
 # Architecture
 
+This page shows how the parts work together. [files.md](files.md) names every file.
+
 ## Modules
 
 ```
@@ -23,11 +25,11 @@ molt-cli.py ───────────────────┴> molt.c
 | `src/molt/planner.py` | Catalog check, suggestions, choice, plan and review page. No LLM, no network |
 | `src/molt/present.py` | Compares the wanted action with the state of an app, tells phone from tablet, finds the picture entry |
 | `src/molt/link.py` | Lists of adb, addresses and codes, the log and its masking |
-| `src/molt/data/device_pictures.json`, `data/pictures/` | Addresses of device pictures, and two own drawings |
+| `src/molt/data/device_pictures.json`, `data/pictures/` | Pictures of known devices by model code, and two own drawings for all others |
 | `src/molt/engine.py` | What the windows call: one worker thread, numbered requests, progress events |
 | `src/molt/tweaks.py`, `data/tweaks.json` | Settings with read-back, undo file and sets |
 | `src/molt/keyboards.py` | Which keyboards start before the first unlock, and the test |
-| `src/molt/onphone.py`, `helper/` | A helper of 20 kB that runs on the device as the shell user: names, icons, two ways to uninstall |
+| `src/molt/onphone.py`, `helper/` | A helper of 28 kB that runs on the device as the shell user: names, icons, two ways to uninstall |
 | `src/molt/official.py`, `Installer.kt` | Download, signature check and installation of apps from GitHub and F-Droid. Without ADB the Android app uses the installer of Android |
 | `src/molt/knowledge.py` | What Molt learned, with the version stamp, the export for an LLM, and the import |
 | `src/molt/sync.py`, `SyncProvider.kt` | The exchange between a PC and the Android app over ADB |
@@ -37,9 +39,11 @@ molt-cli.py ───────────────────┴> molt.c
 | `android/` | The Android app: Kotlin, Compose and the same Python engine through Chaquopy |
 | `src/molt/mock_adb.py`, `selftest.py` | Simulated devices and the end-to-end test |
 | `src/molt/data/protect_rules.json` | Shipped protection rules |
+| `src/molt/data/roms.json` | What ROMs refused in device tests |
+| `src/molt/data/keyboards.json`, `setup.json`, `official.json`, `replacements.json` | Keyboards, setup steps per brand, apps by others with their certificates |
 | `src/molt/data/catalog.json` | Researched packages, name patterns and manual steps |
 | `src/molt/data/uad_lists.json` | Copy of the UAD-ng list for use without a network |
-| `src/molt/data/assistant/` | Optional prompt and knowledge files for an assistant. They also hold the page template |
+| `src/molt/data/assistant/` | Optional prompt and knowledge files for an assistant. `snapshot` copies them into `review_bundle` of the run. The prompt also holds the template of the review page |
 | `archive/cndebloat-1.0.1/` | The prototype, byte for byte, with its manuals |
 | `reference/upstream/` | Unchanged copies of merged texts, with notes |
 
@@ -83,7 +87,7 @@ Exit codes of a rollback file: 0 means every line worked, 2 means that some fail
 
 ## Linux
 
-The core, the window and the RPM are built and tested on Fedora by the build server. Fedora has ADB in the package `android-tools`, and systemd brings the USB rule since Fedora 42. Windows functions are only in `gui/winshell.py` and `gui/winfx.py`.
+The core, the window and the RPM are built and tested on Fedora by the build server. One package without native code works on Fedora 44 and 45, because the program lies in `/usr/share/molt` and in no folder of one Python version. Other distributions get a folder with its own Python and Qt. Fedora has ADB in the package `android-tools`, and systemd brings the USB rule since Fedora 42. Windows functions are only in `gui/winshell.py` and `gui/winfx.py`, and those for GNOME and KDE in `gui/linuxfx.py`.
 
 ## Android app
 

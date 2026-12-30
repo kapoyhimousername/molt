@@ -52,7 +52,7 @@ ROMs refuse some actions. Molt does not offer an action that a test on this ROM 
 
 | ROM | What the device tests showed |
 | --- | --- |
-| ColorOS 17 | Turn off works for most system apps. The OPPO browser can only be suspended. Uninstalling needs the switch for Android 17 |
+| ColorOS 17 | Turn off works for most system apps. Three refuse it and can only be suspended: the OPPO browser, `com.oplus.pay` and `com.oplus.gleanerservice`. Uninstalling needs the switch for Android 17 |
 | OriginOS 7 | Turn off works for most system apps. vivo protects some, such as the lock-screen poster `com.vivo.magazine`. For this one, open its row and press **Open the switch**. It opens the switch of vivo on the phone |
 | HyperOS 3 | The ROM refuses to turn system apps off. Molt suspends or uninstalls them. A limit is lifted in part at each restart |
 

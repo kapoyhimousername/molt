@@ -1,10 +1,10 @@
 # Device pictures
 
-The window shows a picture of the connected device. The owner decided on 2026-12-30 that the pictures are part of the repository, and that the repository stays private for that reason. The makers own these pictures. They are not under the GPL, and they must be removed, together with the history that holds them, before the repository becomes public.
+The window shows a picture of the connected device. The owner decided on 2026-12-30 that the pictures are part of the repository, and that the repository stays private for that reason (decision 31). The makers own these pictures. They are not under the GPL, and they must be removed, together with the history that holds them, before the repository becomes public.
 
 ## How Molt gets a picture (task G8)
 
-1. The model code selects the entry in `src/molt/data/device_pictures.json`. Only the exact code counts. The codes there belong to the Chinese versions.
+1. The model code selects the entry in `src/molt/data/device_pictures.json`. Only the exact code counts. They belong to the Chinese versions. The Xiaomi 13 also has the code of its global version, which has the same body.
 2. The entry names the file in `src/molt/data/pictures`, the color of the device and the color of the light behind it.
 3. Without an entry, Molt shows one of two own drawings, `fallback-phone.webp` or `fallback-tablet.webp` in `src/molt/data/pictures`. Their sources are the SVG files in `tools/device_pictures`.
 4. The user can choose the color. ADB does not report it reliably.
@@ -28,7 +28,9 @@ The window shows a picture of the connected device. The owner decided on 2026-12
 | OnePlus Pad Pro, space grey | `https://oasis.opstatics.com/content/dam/oasis/page/2024/global/product/rainbow/specgrey.png` | Published for the OnePlus Pad 2, the global version of the same tablet. Transparent already |
 | Xiaomi 13, green | the product page of Xiaomi 13 on `mi.com`, folder `mi-com-product/fly-birds/xiaomi-13/pc` | Turned view with water drops |
 
-The address of a JD picture is `https://img14.360buyimg.com/pop/` and the path. The folder `n0` in place of `pop` adds a watermark. Pictures of review sites carry watermarks and are not used. The codes of the X100s Pro and the Xiaomi 13 are not confirmed, so these two have no entry in the table.
+The address of a JD picture is `https://img14.360buyimg.com/pop/` and the path. The folder `n0` in place of `pop` adds a watermark. Pictures of review sites carry watermarks and are not used.
+
+The device tests confirmed the codes OPD2404, V2324HA and 2211133G. 2211133C, the Chinese Xiaomi 13, comes from [GSMArena](https://www.gsmarena.com/xiaomi_13-12013.php).
 
 ## Rules
 
