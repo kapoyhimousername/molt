@@ -187,7 +187,7 @@ def main():
     sdk = int(sh("getprop ro.build.version.sdk").strip())
     print(adb("install", "-r", APK, timeout=300).strip()[-200:])
     # Fewer pixels, because the processor draws them here, and no windows about slow programs in the way of the test.
-    sh("settings put global hide_error_dialogs 1; wm size 720x1600; wm density 280")
+    sh("settings put global hide_error_dialogs 1; settings put global animator_duration_scale 0; wm size 720x1600; wm density 280")
     for _ in range(20):  # a fresh emulator is busy with itself for some minutes
         load = float(sh("cat /proc/loadavg").split()[0])
         print("load", load, flush=True)
@@ -253,6 +253,9 @@ def main():
         step("the signed release build can be installed", "Success" in said)
         sh("am start -n %s/.MainActivity" % APP)
         step("the release build starts", until("^Set up Molt$", 120))
+        sh("settings put global animator_duration_scale 1; am force-stop %s; logcat -c -b crash; am start -n %s/.MainActivity" % (APP, APP))
+        time.sleep(40)
+        step("it draws with light and motion", APP not in adb("logcat", "-d", "-b", "crash"))
     return finish()
 
 

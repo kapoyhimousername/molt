@@ -55,6 +55,9 @@ half4 main(float2 p) {
 }
 """
 
+/** The user turned animations off in the settings of Android. The light and the blur stay off then too. */
+fun calm() = !android.animation.ValueAnimator.areAnimatorsEnabled()
+
 /** Light on a glass control. It gathers under the finger, and each touch sends a ring through the glass. The control gives way a little. */
 @Composable
 fun Modifier.glass(radius: Dp, tint: Color = Color.Transparent, idle: Float = 0f, spot: Float = .16f, give: Float = .965f, enabled: Boolean = true): Modifier {
@@ -65,7 +68,7 @@ fun Modifier.glass(radius: Dp, tint: Color = Color.Transparent, idle: Float = 0f
     val press = remember { Animatable(1f) }
     val at = remember { mutableStateOf(Offset.Zero) }
     val from = remember { mutableStateOf(Offset.Zero) }
-    val shader = remember { if (Build.VERSION.SDK_INT >= 33) RuntimeShader(LIGHT) else null }
+    val shader = remember { if (Build.VERSION.SDK_INT >= 33 && !calm()) RuntimeShader(LIGHT) else null }
     val touch = if (!enabled) Modifier else Modifier.pointerInput(Unit) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)

@@ -76,7 +76,7 @@ fun Window(s: Store, pair: () -> Unit) {
             val glow by animateFloatAsState(if (s.page == "device" || s.run == "done" || s.opening) 1f else 0f, tween(600), label = "glow")
             Box(Modifier.fillMaxSize().drawBehind {
                 if (glow > 0) drawRect(Brush.radialGradient(0f to look.dev.copy(alpha = (.40f + .14f * (1 - look.k)) * glow), .55f to look.dev.copy(alpha = .15f * glow), 1f to look.dev.copy(alpha = 0f), center = Offset(size.width * if (wide) .75f else .5f, size.height * if (wide) .42f else .26f), radius = maxOf(size.width * .6f, size.height * .42f)))
-            }.then(if (veil > .01f) Modifier.blur((18 * veil).dp) else Modifier)) {
+            }.then(if (veil > .01f && !calm()) Modifier.blur((18 * veil).dp) else Modifier)) {
                 val pages: @Composable (Modifier) -> Unit = { m ->
                     AnimatedContent(s.page, m, transitionSpec = {
                         val names = listOf("device", "apps", "review", "tweaks", "extras", "repair", "undo", "setup", "log")
