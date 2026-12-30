@@ -130,7 +130,7 @@ class Store(private val app: App) {
     /** Goes on with a run that the restart interrupted. */
     private fun resume(): Boolean {
         if (unfinished.isEmpty()) return false
-        if (!restarted) { run = "restart"; page = "review"; review = JSONObject().put("run", unfinished).put("items", JSONArray()).put("total", 1) } else if (connected) finish(unfinished) else { run = "wait"; page = "review"; review = null }
+        if (!restarted) { run = "restart"; page = "review"; review = JSONObject().put("run", unfinished).put("items", JSONArray()).put("total", 1) } else if (connected) finish(unfinished) else { turnOn = 4; run = "wait"; page = "review"; review = null }
         return true
     }
 
@@ -149,7 +149,11 @@ class Store(private val app: App) {
         if (opening || run == "going" || looking) return
         looking = true
         Thread {
-            val on = app.host.shell.debugging() && app.host.reconnect()
+            val shell = app.host.shell
+            // The restart turns Wireless debugging off, and Android ignores the switch until Wi-Fi is connected. So it is switched on here again,
+            // with a pause that leaves time to answer the question of Android, and only a few times, so that a refusal counts.
+            if (!shell.debugging() && turnOn > 0 && onWifi() && System.currentTimeMillis() - turned > 25_000) { turnOn--; turned = System.currentTimeMillis(); shell.allowWifiDebugging() }
+            val on = shell.debugging() && app.host.reconnect()
             app.mainExecutor.execute {
                 looking = false
                 debugging = app.host.shell.debugging()
@@ -159,6 +163,13 @@ class Store(private val app: App) {
             }
         }.start()
     }
+    private var turnOn = 0          // how often look() may still turn Wireless debugging on
+    private var turned = 0L
+    private fun onWifi(): Boolean { val c = app.getSystemService(android.net.ConnectivityManager::class.java); @Suppress("DEPRECATION") return c.allNetworks.any { c.getNetworkCapabilities(it)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) == true } }
+
+    /** The buttons Connect and Connect again. */
+    fun connectNow() { turnOn = 4; turned = 0; if (!onWifi()) say("Connect to Wi-Fi first", true); watch(true) }
+
     var debugging by mutableStateOf(false)
     private var looking = false
     private var again = 0

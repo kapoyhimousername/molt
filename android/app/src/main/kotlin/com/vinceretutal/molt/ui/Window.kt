@@ -293,7 +293,7 @@ private fun DevicePage(s: Store) {
             } else {
                 P(if (s.connected) listOf("This ${s.kind} is not set up yet.") else listOf("Molt has no connection to Wireless debugging.", "It needs a Wi-Fi network."))
                 Btn(if (s.device == null) "Start setup" else "Continue setup", Modifier.fillMaxWidth(), main = true) { s.go("setup") }
-                if (!s.connected && s.device != null) Btn("Connect again", Modifier.fillMaxWidth()) { s.look() }
+                if (!s.connected && s.device != null) Btn("Connect again", Modifier.fillMaxWidth()) { s.connectNow() }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Btn("Tools", tiny = true, quiet = true, tone = look.tx2) { s.tools() }; Btn("Log", tiny = true, quiet = true, tone = look.tx2) { s.page = "log" }; Btn("About Molt", tiny = true, quiet = true, tone = look.tx2) { s.sheet = "about" } }
         }

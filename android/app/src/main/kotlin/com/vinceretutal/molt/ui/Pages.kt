@@ -206,7 +206,7 @@ fun ReviewPage(s: Store) {
         Column(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 720.dp).fillMaxWidth().padding(horizontal = 16.dp).padding(top = 10.dp, bottom = 6.dp + LocalBelow.current), Arrangement.spacedBy(12.dp)) {
             when (s.run) {
                 "going" -> { Row { T(if (s.phase == "check" || s.phase == "measure" || s.at >= s.total) "Checking the result" else "Change ${s.at + 1} of ${s.total}", 15f, 600, modifier = Modifier.weight(1f)) }; Track(if (s.phase == "check") null else s.at / (s.total + 1f), Modifier.fillMaxWidth()) }
-                "wait" -> { Btn("Connect", Modifier.fillMaxWidth(), main = true) { s.watch(true) }; Btn("Open Setup", Modifier.fillMaxWidth(), quiet = true, tone = look.tx2) { s.go("setup") } }
+                "wait" -> { Btn("Connect", Modifier.fillMaxWidth(), main = true) { s.connectNow() }; Btn("Open Setup", Modifier.fillMaxWidth(), quiet = true, tone = look.tx2) { s.go("setup") } }
                 "restart" -> { Btn("Restart now", Modifier.fillMaxWidth(), main = true, busy = s.busy["restart"] == true) { s.restart() }; Btn("Check without a restart", Modifier.fillMaxWidth(), quiet = true, tone = look.tx2) { s.finish(s.unfinished) } }
                 else -> if (rv != null) { P(listOf("The ${s.kind} has to restart once at the end.", "Molt asks you before."), size = 13.5f); Btn(if (s.run == "stopped") "Try again" else "Apply", Modifier.fillMaxWidth(), main = true, enabled = rv.getInt("total") > 0) { s.apply() } }
             }
@@ -353,7 +353,7 @@ fun SetupPage(s: Store, pair: () -> Unit) = Page(if (s.ready) "${s.device?.text(
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { when (id) {
                         "unlock" -> Btn("Open Settings", tiny = true, main = true) { s.openSettings() }
                         "wireless" -> Btn("Open Developer options", tiny = true, main = true) { s.openDeveloperOptions() }
-                        "pair" -> { Btn("Start pairing", tiny = true, main = true, onClick = pair); Btn("Connect", tiny = true) { s.look() } }
+                        "pair" -> { Btn("Start pairing", tiny = true, main = true, onClick = pair); Btn("Connect", tiny = true) { s.connectNow() } }
                         "limits" -> { Btn("Open Developer options", tiny = true, main = true) { s.openDeveloperOptions() }; if (s.connected) Btn("Test it now", tiny = true, busy = s.busy["doctor"] == true) { s.doctor() } else Btn("Next step", tiny = true) { s.marked["limits"] = true } }
                         "read" -> Btn(if (state == "done") "Check again" else "Check the device", tiny = true, main = true, busy = s.busy["doctor"] == true, enabled = s.connected) { s.doctor() }
                     } }

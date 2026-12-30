@@ -22,7 +22,7 @@ Each row is a fault that happened. Read the row before you change the code it na
 | The release build stopped at the first command, the debug build worked | R8 renamed `Shell$Result` and `Shell$Running`, which Python calls by name | Rules in `proguard.pro` | emulator, step "release build" |
 | The extras stopped the app | Android forbids network traffic on the main thread, also inside the device | One writer thread in `HelperLink` | emulator |
 | Android 12 did not find the port of Wireless debugging | It does not always announce the port | `Shell.used`: tries the ports in use from 30000 to 60999 | emulator, API 31 |
-| After a restart the app said "Not connected" | Wi-Fi needs some seconds | `Store.watch` tries again, and `run == "wait"` explains it | emulator |
+| After a restart the app said "Not connected" or waited without an end | The restart turns Wireless debugging off. Android ignores the switch until Wi-Fi is connected, which needs some seconds | `Store.look` turns it on again when Wi-Fi is there, up to four times with 25 s between, and `run == "wait"` explains it | emulator, API 31 |
 | The first rows of the list were behind the header | The header gets its height after the first layout | The estimate and `scrollToItem(0)` in `AppsPage` | pictures |
 | A control under the floating bar got no tap | The page scrolls under the bar | `LocalBelow` keeps free space after the last element | pictures, emulator |
 | The keyboard covered the list | Missing inset | `imePadding` in `Window.kt` | emulator |

@@ -319,15 +319,18 @@ def main():
     step("the tweaks are read", until("^Display$", 90))
     tap("^Help for this page$", 10)
     step("the manual opens at the chapter of the page", until("^Several at once|Each switch shows", 20))
+    for _ in range(3):  # the page moved to the chapter, and the tabs are at its top
+        sh("input swipe 360 500 360 1200 200")
     tap("^Tools$", 10)
-    step("the tools are there", until("^Export for an AI$", 10))
+    step("the tools are there", until("^Include the names", 10))
     for name, size in (("tablet", "2000x1400"), ("foldable", "1330x1210"), ("low", "1600x720")):  # the page stays while the window changes
         sh("wm size " + size)
         time.sleep(4)
-        step("the page stays in the window size " + name, until("^Export for an AI$", 20))
+        step("the page stays in the window size " + name, until("^Export for an AI$", 20) and until("^(Export|Save)$", 5))
     sh("wm size 720x1600")
     time.sleep(4)
     tap("^Tweaks$", 10)
+    until("^Display$", 60)
     extras(sdk)
     step("no crash", APP not in "".join(x for x in adb("logcat", "-d", "-b", "crash").split("\n\n")), stop=False)
     if len(sys.argv) > 3:  # the small release build, which has other names inside
