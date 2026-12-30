@@ -140,9 +140,9 @@
   {
    "id": "pair", "title": "Pair Molt with this device", "action": "pair",
    "lines": [
-    "Press Start pairing here and allow notifications. Molt shows a notification that waits for the code.",
+    "Press *Start pairing* here and allow notifications. Molt shows a notification that waits for the code.",
     "Android opens the Developer options. Tap the words [[Wireless debugging|无线调试]], then [[Pair device with pairing code|使用配对码配对设备]]. A window shows six digits.",
-    "Leave that window open. Pull down the notifications, tap Type the code on the notification of Molt, enter the six digits and send them.",
+    "Leave that window open. Pull down the notifications, tap *Type the code* on the notification of Molt, enter the six digits and send them.",
     "Come back to Molt."
    ],
    "check": "The notification says Paired, and this step turns green."

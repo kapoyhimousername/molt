@@ -17,6 +17,7 @@ class App : Application() {
         private set
     lateinit var store: Store
         private set
+    val extras by lazy { Extras(this) }
 
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
@@ -29,6 +30,7 @@ class App : Application() {
         store = Store(this)
         host = Host(this)
         host.start()
+        if (extras.used) ExtrasService.start(this)
     }
 }
 

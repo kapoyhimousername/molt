@@ -52,4 +52,5 @@ dependencies {
     implementation("androidx.core:core-ktx:1.20.0")
     implementation("com.github.MuntashirAkon:libadb-android:3.1.1")
     implementation("org.lsposed.hiddenapibypass:hiddenapibypass:6.2")
+    testImplementation("junit:junit:4.13.2")
 }

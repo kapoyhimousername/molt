@@ -70,7 +70,7 @@ fun Window(s: Store, pair: () -> Unit) {
         val look = look
         val veiled = s.opening || s.sheet.isNotEmpty()
         val veil by animateFloatAsState(if (veiled) 1f else 0f, tween(if (veiled) 260 else 400), label = "veil")
-        BackHandler(s.sheet.isNotEmpty() || (s.page != "device" && s.run != "going")) { if (s.sheet.isNotEmpty()) s.sheet = "" else if (s.page == "review" && s.run == "") s.page = "apps" else if (s.run != "restart") s.go("device") }
+        BackHandler(s.sheet.isNotEmpty() || (s.page != "device" && s.run != "going")) { if (s.sheet.isNotEmpty()) s.sheet = "" else if (s.page == "extras") s.page = "tweaks" else if (s.page == "review" && s.run == "") s.page = "apps" else if (s.run != "restart") s.go("device") }
         BoxWithConstraints(Modifier.fillMaxSize().background(look.bg)) {
             val wide = maxWidth >= 700.dp
             val glow by animateFloatAsState(if (s.page == "device" || s.run == "done" || s.opening) 1f else 0f, tween(600), label = "glow")
@@ -79,7 +79,7 @@ fun Window(s: Store, pair: () -> Unit) {
             }.then(if (veil > .01f) Modifier.blur((18 * veil).dp) else Modifier)) {
                 val pages: @Composable (Modifier) -> Unit = { m ->
                     AnimatedContent(s.page, m, transitionSpec = {
-                        val names = listOf("device", "apps", "review", "tweaks", "repair", "undo", "setup", "log")
+                        val names = listOf("device", "apps", "review", "tweaks", "extras", "repair", "undo", "setup", "log")
                         val dir = if (names.indexOf(targetState) >= names.indexOf(initialState)) 1 else -1
                         (fadeIn(tween(280)) + slideInVertically(spring(.8f, 300f)) { dir * it / 14 } + scaleIn(tween(320), .985f)) togetherWith (fadeOut(tween(110)) + scaleOut(tween(160), .99f)) using SizeTransform(false)
                     }, label = "page") { page ->
@@ -88,6 +88,7 @@ fun Window(s: Store, pair: () -> Unit) {
                             "apps" -> AppsPage(s)
                             "review" -> ReviewPage(s)
                             "tweaks" -> TweaksPage(s, wide)
+                            "extras" -> ExtrasPage(s)
                             "repair" -> RepairPage(s)
                             "undo" -> UndoPage(s)
                             "log" -> LogPage(s)
@@ -109,7 +110,7 @@ fun Window(s: Store, pair: () -> Unit) {
 @Composable
 private fun Bar(s: Store) {
     val look = look
-    val cur = PAGES.indexOfFirst { it.first == if (s.page == "review") "apps" else s.page }
+    val cur = PAGES.indexOfFirst { it.first == when (s.page) { "review" -> "apps"; "extras" -> "tweaks"; else -> s.page } }
     val x by animateFloatAsState(cur.coerceAtLeast(0).toFloat(), spring(.62f, 320f), label = "bar")
     val away = kotlin.math.abs(x - cur).coerceAtMost(1f)
     Box(Modifier.background(look.bg).navigationBarsPadding().padding(horizontal = 10.dp, vertical = 6.dp)) {
@@ -134,7 +135,7 @@ private fun Bar(s: Store) {
 @Composable
 private fun Rail(s: Store) {
     val look = look
-    val cur = PAGES.indexOfFirst { it.first == if (s.page == "review") "apps" else s.page }
+    val cur = PAGES.indexOfFirst { it.first == when (s.page) { "review" -> "apps"; "extras" -> "tweaks"; else -> s.page } }
     val y by animateFloatAsState(cur.coerceAtLeast(0).toFloat(), spring(.62f, 320f), label = "rail")
     Column(Modifier.width(190.dp).fillMaxHeight().padding(12.dp)) {
         Column(Modifier.drawBehind {

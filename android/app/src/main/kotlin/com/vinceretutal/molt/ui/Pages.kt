@@ -231,6 +231,7 @@ fun TweaksPage(s: Store, wide: Boolean) {
     var q by remember { mutableStateOf("") }
     Page("", scroll = true) {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { T("Tweaks", 27f, 640); Field(q, "Search", Modifier.weight(1f), "find") { q = it } }
+        if (q.isBlank()) Row(Modifier.fillMaxWidth().glass(20.dp, idle = .4f).clip(RoundedCornerShape(20.dp)).background(look.pane).press("Extras") { s.page = "extras" }.padding(16.dp, 13.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Glyph("tweaks", 24.dp, look.orange); Column(Modifier.weight(1f)) { T("Extras", 16f, 600); T("Circle to Search, gestures, rules, refresh rate per app, frame rate", 13f, tone = look.tx2) }; Glyph("back", 18.dp, look.tx2, modifier = Modifier.rotate(180f)) }
         if (s.tweaks.isEmpty()) Track(null, Modifier.fillMaxWidth())
         val groups = listOf("Display", "Games", "Look", "Controls", "Battery", "Privacy", "System").map { g -> g to s.tweaks.filter { it.getString("group") == g && it.opt("fits") == true && (q.isBlank() || q.lowercase() in (it.getString("name") + it.getString("text")).lowercase()) } }.filter { it.second.isNotEmpty() }
         val half = if (wide) { var left = 0; var right = 0; groups.partition { if (left <= right) { left += it.second.size + 1; true } else { right += it.second.size + 1; false } } } else groups to emptyList()
@@ -263,7 +264,11 @@ fun TweaksPage(s: Store, wide: Boolean) {
 private fun Tweak(s: Store, t: JSONObject) {
     val id = t.getString("id")
     val now = t.optJSONObject("now")?.text("value") ?: ""
-    val dead = t.text("needs") == "app" || now == "unreadable"
+    if (t.text("needs") == "app") {
+        Row(Modifier.fillMaxWidth().padding(16.dp, 11.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Column(Modifier.weight(1f)) { T(t.getString("name"), 15f, 600); T(t.text("note").ifEmpty { t.getString("text") }, 13f, tone = look.tx2) }; Btn("Open", tiny = true) { s.page = "extras" } }
+        return
+    }
+    val dead = now == "unreadable"
     val danger = t.text("danger")
     var open by remember(id) { mutableStateOf(false) }
     var asked by remember(id) { mutableStateOf<String?>(null) }
