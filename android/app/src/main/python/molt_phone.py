@@ -70,7 +70,7 @@ class Phone:
         if what == "wait-for-device":
             return 0, b"", b""
         if what == "reboot":
-            return self.shell("sync; reboot", timeout)
+            return self.shell("reboot", timeout)
         if what == "push":
             return self.push(args[1], args[2])
         if what == "install":
@@ -192,7 +192,7 @@ class PhoneEngine(engine.Engine):
         return self.applied(os.path.basename(folder)) if folder else {"run": "", "restarted": True}
 
     def do_restart(self):
-        core.TRANSPORT.run(["reboot"], 30)
+        self.context()[1].restart()
         return True
 
     def do_finish(self, run):

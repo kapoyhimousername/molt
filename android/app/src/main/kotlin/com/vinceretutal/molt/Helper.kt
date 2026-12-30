@@ -43,7 +43,7 @@ object Helper {
         val apk = java.io.File(System.getenv("CLASSPATH") ?: "")
         val server = ServerSocket(args[0].toInt(), 1, InetAddress.getByName("127.0.0.1"))
         println("ready")
-        Executors.newSingleThreadScheduledExecutor().scheduleWithFixedDelay({ runCatching { look(); if (!apk.exists()) exitProcess(0) } }, 500, 700, TimeUnit.MILLISECONDS)
+        Executors.newSingleThreadScheduledExecutor().scheduleWithFixedDelay({ runCatching { if (!apk.exists()) exitProcess(0); look() }.onFailure { complain("open app", it) } }, 500, 700, TimeUnit.MILLISECONDS)
         while (true) runCatching {
             server.accept().use { s ->
                 s.soTimeout = 5000
@@ -60,6 +60,10 @@ object Helper {
             out = null; watch = JSONObject(); fps.follow(-1); Buttons.wanted(emptySet(), false)
         }
     }
+
+    /** Each kind of fault goes into the log once. The methods of Android's services are looked up in the public interface, because the class behind it is hidden. */
+    private val told = HashSet<String>()
+    private fun complain(what: String, e: Throwable) { val text = "$what: ${e.cause ?: e}"; if (synchronized(told) { told.add(text) }) println(text) }
 
     private fun tell(o: JSONObject) { val t = out ?: return; synchronized(this) { runCatching { t.write((o.toString() + "\n").toByteArray()); t.flush() } } }
 
@@ -95,7 +99,7 @@ object Helper {
 
     private val tasks by lazy { service("activity_task", "android.app.IActivityTaskManager") }
     private fun top(): Pair<String, Int>? {
-        val m = tasks.javaClass.methods.firstOrNull { it.name == "getFocusedRootTaskInfo" || it.name == "getFocusedStackInfo" } ?: return null
+        val m = Class.forName("android.app.IActivityTaskManager").methods.firstOrNull { it.name == "getFocusedRootTaskInfo" || it.name == "getFocusedStackInfo" } ?: return null
         val info = m.invoke(tasks) ?: return null
         val name = info.javaClass.getField("topActivity").get(info) as? android.content.ComponentName ?: return null
         val id = runCatching { info.javaClass.getField("taskId").getInt(info) }.getOrDefault(-1)
@@ -108,11 +112,11 @@ object Helper {
     /** Opens Circle to Search of the Google app: the assistant session, with the entry that Google's own launcher uses. */
     private fun circle(): Boolean = runCatching {
         val s = service("voiceinteraction", "com.android.internal.app.IVoiceInteractionManagerService")
-        val m = s.javaClass.methods.first { it.name == "showSessionFromSession" }
+        val m = Class.forName("com.android.internal.app.IVoiceInteractionManagerService").methods.first { it.name == "showSessionFromSession" }
         val args = Bundle().apply { putLong("invocation_time_ms", SystemClock.elapsedRealtime()); putInt("omni.entry_point", 1) }
         val values = m.parameterTypes.mapIndexed { i, t -> when { t == Bundle::class.java -> args; t == Int::class.javaPrimitiveType -> 7; t == String::class.java && i > 0 -> "com.android.shell"; else -> null } }
         m.invoke(s, *values.toTypedArray()) as? Boolean ?: true
-    }.getOrDefault(false)
+    }.onFailure { complain("circle", it) }.getOrDefault(false)
 
     /** The frame rate that Android itself counts for one task (Android 13 and newer). */
     private class Fps {
@@ -123,7 +127,7 @@ object Helper {
 
         fun follow(task: Int) {
             val type = type ?: return
-            runCatching { now?.let { n -> windows.javaClass.getMethod("unregisterTaskFpsCallback", type).invoke(windows, n) } }
+            runCatching { now?.let { n -> Class.forName("android.view.IWindowManager").getMethod("unregisterTaskFpsCallback", type).invoke(windows, n) } }
             now = null; value = null
             if (task < 0) return
             val binder = object : Binder() {
@@ -135,7 +139,7 @@ object Helper {
                 }
             }
             val face = Proxy.newProxyInstance(type.classLoader, arrayOf(type)) { _, m, _ -> if (m.name == "asBinder") binder else null }
-            runCatching { windows.javaClass.getMethod("registerTaskFpsCallback", Int::class.javaPrimitiveType, type).invoke(windows, task, face); now = face }.onFailure { println("frame rate: ${it.cause ?: it}") }
+            runCatching { Class.forName("android.view.IWindowManager").getMethod("registerTaskFpsCallback", Int::class.javaPrimitiveType, type).invoke(windows, task, face); now = face }.onFailure { complain("frame rate", it) }
         }
     }
 

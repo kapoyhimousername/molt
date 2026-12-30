@@ -237,7 +237,7 @@ class Probe:
         lock = keyboards.lock_type(self.adb.shell("dumpsys lock_settings"))
         self.say("       The device restarts now. Do NOT unlock it until the next message.")
         wireless = self.adb.wireless
-        self.adb.run(["reboot"], timeout=60)
+        self.adb.restart()
         if wireless:
             self.say("       Unlock it now and turn Wireless debugging on again.")
         self.adb.sleep(10)

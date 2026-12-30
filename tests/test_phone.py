@@ -60,3 +60,16 @@ def test_a_broken_read_is_tried_once_more():
     assert phone.Phone(h).shell("dumpsys user", 5) == (0, b"text", b"why") and len(h.said) == 2
     h = Host(-1)
     assert phone.Phone(h).shell("pm disable-user --user 0 a.b", 5)[0] == 1 and len(h.said) == 1
+
+
+def test_the_restart_lets_android_save_first():
+    from molt import core
+    from molt.gui import demo
+    env = demo.workspace()
+    _s, adb, _dev, _did = core.new_context(core.Workspace(env.root))
+    adb.shell("pm disable-user --user 0 com.heytap.browser")
+    adb.restart()
+    assert "com.heytap.browser" in adb.shell("pm list packages --user 0 -d")
+    env.patch(lambda s: s.update(no_svc=True))
+    adb.restart()  # a ROM without that command still restarts
+    assert env.dev()["boots"] == 2

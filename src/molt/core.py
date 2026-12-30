@@ -429,6 +429,17 @@ class Adb(object):
             serial = self.serial or ""
         return hashlib.sha256(("molt-device:" + serial).encode("utf-8")).hexdigest()[:16]
 
+    def restart(self):
+        """Android writes to its storage up to 10 seconds later which apps are off, and "adb reboot" does not wait for that.
+        So Molt waits first and asks Android for a normal restart, which saves everything."""
+        self.sleep(11)
+        try:
+            code, out, err = self.run(["shell", "svc power reboot"], timeout=90)
+        except ToolError:
+            return  # the restart itself ended the command
+        if code and re.search(r"not found|exception|usage|unknown", out + err, re.I):
+            self.run(["reboot"], timeout=60)
+
     def sleep(self, seconds):
         if self.fast:
             return
@@ -2517,14 +2528,14 @@ def write_rollback_files(run_dir, entries, model, label, run_id, adb_path):
             'if %OK% EQU 0 goto none_ok',
             'echo %OK% undone, %BAD% failed, on %date% %time%> "%~dp0ROLLED_BACK_PARTLY.txt"',
             "echo Rollback finished with errors: %OK% undone, %BAD% failed. The failed lines are listed above.",
-            "echo Restart the device once now with: adb reboot",
+            "echo Restart the device once now with its power menu",
             'if "%~1"=="" pause', "exit /b 2",
             ":none_ok",
             "echo Rollback FAILED: none of the %BAD% lines worked. Check the cable and the USB debugging prompt, then run this again.",
             'if "%~1"=="" pause', "exit /b 1",
             ":all_ok",
             'echo Rolled back on %date% %time%> "%~dp0ROLLED_BACK.txt"',
-            "echo Rollback finished: %OK% undone. Restart the device once now with: adb reboot",
+            "echo Rollback finished: %OK% undone. Restart the device once now with its power menu",
             'if "%~1"=="" pause', "exit /b 0",
             ":undo",
             'call adb shell %1 1>"%MOLT_OUT%" 2>&1',
@@ -2533,12 +2544,12 @@ def write_rollback_files(run_dir, entries, model, label, run_id, adb_path):
             'if "%RC%"=="0" (set /a OK+=1 >nul) else (set /a BAD+=1 >nul & echo FAILED: %~1& type "%MOLT_OUT%")',
             "exit /b 0"]
     sh += ['if [ "$BAD" -eq 0 ]; then',
-           '  date > "$HERE/ROLLED_BACK.txt"; echo "Rollback finished: $OK undone. Restart the device once now with: adb reboot"; exit 0',
+           '  date > "$HERE/ROLLED_BACK.txt"; echo "Rollback finished: $OK undone. Restart the device once now with its power menu"; exit 0',
            'elif [ "$OK" -eq 0 ]; then',
            '  echo "Rollback FAILED: none of the $BAD lines worked. Check the cable and the USB debugging prompt, then run this again."; exit 1',
            "fi",
            'echo "$OK undone, $BAD failed" > "$HERE/ROLLED_BACK_PARTLY.txt"',
-           'echo "Rollback finished with errors: $OK undone, $BAD failed. The failed lines are listed above. Restart the device once now with: adb reboot"',
+           'echo "Rollback finished with errors: $OK undone, $BAD failed. The failed lines are listed above. Restart the device once now with its power menu"',
            "exit 2"]
     write_text(os.path.join(run_dir, "rollback.bat"), "\n".join(bat) + "\n", crlf=True)
     write_text(os.path.join(run_dir, "rollback.sh"), "\n".join(sh) + "\n")
@@ -2682,7 +2693,7 @@ def cmd_finish(ws, args):
         say("  The device restarts now (once)." + (" " + link.wireless_note(dev.sdk) if adb.wireless else " Do not unplug it."))
         old_bid = read_boot_id(adb)
         EVENT("phase", name="restart")
-        adb.run(["reboot"], timeout=60)
+        adb.restart()
         if adb.wireless:
             adb.run(["disconnect", adb.serial], use_serial=False, timeout=30)  # the old port would stay in the list as offline
         adb.sleep(10)
@@ -2722,11 +2733,14 @@ def cmd_finish(ws, args):
             return bool(parse_package_dump(adb.shell("dumpsys package " + pkg)).get(pkg, {}).get("user0_suspended"))
         return pkg not in parse_pm_list(adb.shell("pm list packages --user 0 " + pkg))
     verbs = {"disable": "pm disable-user --user 0 ", "uninstall": "pm uninstall --user 0 ", "suspend": "pm suspend --user 0 "}
+    said = {}
     for rec in reverted:
         say("  %s was undone by the system at restart: retrying once (already approved)." % rec["package"])
-        out = adb.shell(verbs[rec["final_action"]] + rec["package"])
-        adb.sleep(30)
-        ok = still_ok(rec)
+        said[rec["package"]] = adb.shell(verbs[rec["final_action"]] + rec["package"])
+    if reverted:
+        adb.sleep(30)  # a system that turns an app on again does it within some seconds
+    for rec in reverted:
+        out, ok = said[rec["package"]], still_ok(rec)
         rec["notes"].append("reverted at boot; retry %s (%s)" % ("worked" if ok else "FAILED", out.strip()[:80]))
         if ok:
             retried_ok.append(rec["package"])
@@ -3031,9 +3045,9 @@ def regenerate_rollback_all(ws, did):
         bat += ['call "%%~dp0runs\\%s\\rollback.bat" nopause' % n, "if errorlevel 2 (", "  set PARTLY=1", ") else if errorlevel 1 (", "  echo Stopped: the rollback of run %s did not run. Nothing after it was undone." % n, "  exit /b 1", ")"]
         sh += ['sh "runs/%s/rollback.sh"; RC=$?' % n, 'if [ "$RC" -eq 2 ]; then PARTLY=1; elif [ "$RC" -ne 0 ]; then echo "Stopped at run %s. Nothing after it was undone."; exit 1; fi' % n]
     bat += ["if defined PARTLY (", "  echo Every run was processed, but some lines failed. They are listed above.", "  exit /b 2", ")",
-            "echo All runs undone. Restart the device once: adb reboot", "exit /b 0"]
+            "echo All runs undone. Restart the device once with its power menu.", "exit /b 0"]
     sh += ['[ -z "$PARTLY" ] || { echo "Every run was processed, but some lines failed. They are listed above."; exit 2; }',
-           'echo "All runs undone. Restart the device once: adb reboot"']
+           'echo "All runs undone. Restart the device once with its power menu."']
     write_text(os.path.join(ws.device_dir(did), "ROLLBACK_ALL.bat"), "\n".join(bat) + "\n", crlf=True)
     write_text(os.path.join(ws.device_dir(did), "ROLLBACK_ALL.sh"), "\n".join(sh) + "\n")
 
@@ -3423,7 +3437,7 @@ def cmd_keyboard(ws, args):
             raise ToolError("Set a screen lock first. Without one, the device unlocks itself and the test proves nothing.")
         say("The device restarts now. Do NOT unlock it until Molt says so. The old keyboard stays, so you cannot be locked out.")
         old = read_boot_id(adb)
-        adb.run(["reboot"], timeout=60)
+        adb.restart()
         adb.sleep(10)
         wait_for_boot(adb, old)
         adb.sleep(15)
@@ -3634,7 +3648,7 @@ def cmd_restore(ws, args):
     if not any(e["lines"] for e in entries):
         say("%s was a downloaded app, and its files are gone. Install it again from its app store. Reconcile will leave it alone." % name)
         return 1
-    say("Done. Restart the device once (adb reboot) and check the feature.")
+    say("Done. Restart the device once and check the feature.")
     return 0
 
 

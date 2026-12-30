@@ -550,12 +550,19 @@ def main(argv):
         return 0
     if c == "wait-for-device":
         return 0
-    if c == "reboot":
+    if c == "reboot":  # a hard restart: Android has not written yet which apps are off
+        for p in st["packages"].values():
+            if p.get("enabled") == 3 and not p.get("written"):
+                p["enabled"] = 0
         reboot(st)
         save(path, st)
         return 0
     if c == "shell":
         cmd = " ".join(args[1:])
+        if cmd == "svc power reboot" and not st.get("no_svc"):
+            reboot(st)
+            save(path, st)
+            return 0
         if st.get("shell_broken") and not cmd.startswith("getprop"):
             err("error: closed")
             return 255

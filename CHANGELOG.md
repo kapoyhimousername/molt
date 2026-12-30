@@ -50,6 +50,7 @@
 
 ### Fixed
 
+- The restart at the end of a run was a hard one. Android writes some seconds later which apps are off, so the last changes of a run could be lost. Molt waits now and asks Android for a normal restart.
 - 34 apps were locked without a reason, and name patterns locked apps that the user had installed.
 - `com.oplus.appdetail` was part of the level "recommended". On ColorOS 17 app installation is reported to break without it. It is locked now.
 - The switch for limits on ColorOS 16 and 17 has its current name.
