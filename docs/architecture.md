@@ -51,7 +51,7 @@ molt-cli.py ───────────────────┴> molt.c
 4. `finish` restarts once, waits for the unlock, checks the results, measures and writes the report and the state.
 5. `reconcile` compares the device with the state after a system update and repairs approved items only.
 
-When an uninstall is refused, the plan's `if_refused` choice decides what follows: background restriction, disable or suspend. App stores are muted.
+`data/roms.json` says what a ROM refuses, and the planner leaves such an action out. When a device refuses an action anyway, the plan's `if_refused` choice decides what follows. Both apps use `strongest`: off, then suspended with a limit, then limited. App stores are muted.
 
 ## Workspace
 

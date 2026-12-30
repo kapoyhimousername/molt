@@ -71,7 +71,7 @@ A user sends a ZIP file from **Help**, **Tools**, **Export for an AI**, or from 
 3. Research the packages of `new_apps.csv`, 20 to 40 at a time, with the rules in [research/brief.md](research/brief.md). `answers.json` holds what is known already.
 4. Add the entries to `src/molt/data/catalog.json` with `tools/merge_research.py`. An entry that was tested on the device gets `proven-cn` and the build of the ROM as evidence.
 5. A wrong lock: change `src/molt/data/protect_rules.json` or the `tier` of the entry, with the proof in the commit message. A user can lift only a lock that is a guess, for his own device. `rules.json` in the export shows which ones he lifted, and `runs.json` what happened then.
-6. A new refusal: extend `planner.expected_refusal`, and add the fact to [devices.md](devices.md).
+6. A new refusal: add it to `src/molt/data/roms.json` with the device, the build and the date, and add the fact to [devices.md](devices.md).
 7. Run the checks of [testing.md](testing.md), update the tracker and the changelog.
 
 8. Read `devices/<id>/tests`. `refusals` shows for each app whether this ROM lets Molt turn it off, `ways` which way to uninstall works, and `restart` what survives.

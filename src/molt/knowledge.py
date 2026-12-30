@@ -34,7 +34,7 @@ SCHEMA = "molt-knowledge/1"
 SAFE = re.compile(r"null|true|false|-?\d{1,6}(\.\d{1,4})?|[a-z_]{1,14}")
 SECRET = re.compile(r"android_id|serial|mac|imei|phone|number|name|account|user_id|token|key$|address|ssid|location|latitude|longitude|ip_|uuid|guid|oaid|vaid|email|secret|pass", re.I)
 # The files that decide what Molt suggests, allows and explains. Their hashes tell which state of the source code an export belongs to.
-BASE_FILES = ("catalog.json", "protect_rules.json", "keyboards.json", "tweaks.json", "setup.json", "device_pictures.json", "replacements.json", "uad_lists.json")
+BASE_FILES = ("catalog.json", "protect_rules.json", "keyboards.json", "tweaks.json", "setup.json", "device_pictures.json", "replacements.json", "roms.json", "uad_lists.json")
 # Facts about the ROM. Each command only reads. The names of Wi-Fi networks, phone numbers and accounts are not part of any of them.
 # The device test and the export use this one table, so both always hold the same.
 FACTS = {
@@ -319,7 +319,7 @@ You help to improve Molt with real data. Work in this order:
 1. Open `export.json`. `stamp` names the version of Molt and the hash of each data file that it shipped with. If you have the repository, run `python tools/read_export.py <this ZIP>`. It compares the export with the present source code and lists only what is still unknown there.
 2. For each device, open `apps_new.csv`. These apps are not in the shipped catalog. Research every one of them on the web, also in Chinese. Use the package name, the name on the device and the path.
 3. Open `apps_locked.csv`. The column `rule` names the rule that locks an app. Say which locks are too strict and which app needs one, each with a source. An app needs a lock only when the device cannot start, unlock, show its screen, make calls or answer ADB without it. Everything else gets a warning at most.
-4. Open `runs.json`, the folder `tests` and the field `refused` in `export.json`. They show what this ROM refused. Propose changes to `expected_refusal` in `src/molt/planner.py`.
+4. Open `runs.json`, the folder `tests` and the field `refused` in `export.json`. They show what this ROM refused. Propose changes to `src/molt/data/roms.json`.
 5. Open `settings.csv`. Rows without a value in the column `tweak` are not used by Molt. Name the keys that would make a useful tweak, with a source that says what each value does.
 6. Open `library.json`, `rules.json` and the folder `answers`. They hold the research and the choices that the user made already. Check them, and reuse what is right.
 7. Do the same for each folder in `imported`.

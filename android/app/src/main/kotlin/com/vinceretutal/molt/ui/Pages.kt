@@ -102,6 +102,7 @@ fun AppsPage(s: Store) {
                         HelpKey()
                     }
                     Seg(listOf("None", "Low", "Medium", "High"), s.level, Modifier.widthIn(max = 520.dp).fillMaxWidth()) { s.pickLevel(it) }
+                    if (s.apps.isNotEmpty() && room.height > 430.dp) T(when (s.level) { 0 -> "Keeps the device as it is now"; 1 -> "Selects lock screen ads, ad services and store offers"; 2 -> "Selects also telemetry, leftovers and test tools"; 3 -> "Selects also features that few people use"; else -> "Your own selection" }, 13f, tone = look.tx2, modifier = Modifier.padding(start = 6.dp))
                 }
                 androidx.compose.animation.AnimatedVisibility(!reading && s.sel.isNotEmpty(), Modifier.align(Alignment.BottomCenter).padding(bottom = below + 4.dp), fadeIn() + scaleIn(spring(.6f, 400f), .8f), fadeOut(tween(120)) + scaleOut(tween(160), .9f)) {
                     Row(Modifier.pane(31.dp, .56f, look.up, 9.dp, 16.dp).padding(start = 22.dp, end = 5.dp, top = 5.dp, bottom = 5.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
@@ -228,6 +229,8 @@ private fun Done(s: Store) {
         T(if (good == 1) "1 change made" else "$good changes made", 36f, 640)
         P(listOf("Molt read the ${s.kind} again.", if (bad.isEmpty()) "Every change is in place." else if (bad.size == 1) "One change is not in place." else "${bad.size} changes are not in place."), size = 16f)
         if (bad.isNotEmpty()) Panel(pad = 16.dp) { bad.forEach { b -> T(b.getString("name"), 15f, 600); P(listOf(b.getJSONArray("notes").strings().firstOrNull() ?: "The ${s.kind} kept the old state."), size = 13f); Spacer(Modifier.height(8.dp)) } }
+        val other = r.optJSONArray("other").objects()
+        if (other.isNotEmpty()) Panel(pad = 16.dp) { T("Done in another way", 15f, 600); Spacer(Modifier.height(6.dp)); other.take(12).forEach { o -> T(o.getString("name"), 14f, 600); P(listOf(o.getString("text")), size = 13f); Spacer(Modifier.height(8.dp)) }; if (other.size > 12) T("${other.size - 12} more are in the report", 13f, tone = look.tx2) }
         Panel(pad = 16.dp) { T("Turn Developer options off", 18f, 600); Spacer(Modifier.height(6.dp)); P(listOf("Some banking apps do not open while they are on.", "Turn off the switch at the top of that page.", "Turn it on again before you use Molt the next time.")); Spacer(Modifier.height(10.dp)); Btn("Open Developer options", tiny = true) { s.openDeveloperOptions() } }
         Btn("Done", Modifier.fillMaxWidth(), main = true) { s.go("device") }
         Btn("Something broke", Modifier.fillMaxWidth()) { s.go("undo") }

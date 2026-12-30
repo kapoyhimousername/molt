@@ -27,7 +27,8 @@ This file is the entry point for every contributor, human or LLM. Read it, then 
 11. A fix keeps its comment. The comment names the cause, and `docs/fixes.md` has a row for it.
 12. An answer of an LLM and an imported file never unlock a protected app, and never change a device.
 13. An entry of the catalog names a source that was opened. Without one, its evidence is `unverified`.
-14. Export, device test and synchronization share one form (`src/molt/knowledge.py`). A new fact goes into `FACTS` or `collect`, so that all three get it.
+14. `data/roms.json` holds only what a real device answered. A report of others belongs into the entry of the app or into docs/devices.md.
+15. Export, device test and synchronization share one form (`src/molt/knowledge.py`). A new fact goes into `FACTS` or `collect`, so that all three get it.
 
 ## Before a commit
 

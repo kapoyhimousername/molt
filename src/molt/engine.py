@@ -17,6 +17,7 @@ import queue
 import re
 import shutil
 import subprocess
+import sys
 import threading
 import time
 import traceback
@@ -24,7 +25,7 @@ import traceback
 from . import adbtools, core, helptext, keyboards, knowledge, link, official, onphone, owners, planner, present, probe, sync, tweaks
 
 SETUP_FILE = os.path.join(core.DATA_DIR, "setup.json")
-STATES = {"device": "", "unauthorized": "unauthorized", "authorizing": "unauthorized"}
+STATES = {"device": "", "unauthorized": "unauthorized", "authorizing": "unauthorized", "no permissions": "norights"}
 ERRORS = (core.ToolError, core.owners.OwnerError, adbtools.AdbSetupError, planner.PlannerError, link.LinkError)
 WATCH_SECONDS = 2.0
 
@@ -138,7 +139,7 @@ class Engine:
         def step(name, state, text):
             self.emit("boot", {"name": name, "state": state, "text": text})
         step("files", "run", "Checking the program files")
-        for name in ("catalog.json", "protect_rules.json", "keyboards.json", "tweaks.json", "setup.json", "device_pictures.json"):
+        for name in ("catalog.json", "protect_rules.json", "keyboards.json", "tweaks.json", "setup.json", "device_pictures.json", "roms.json"):
             core.read_json(os.path.join(core.DATA_DIR, name))
         core.load_rules(self.ws)
         core.load_catalog(self.ws)
@@ -162,8 +163,20 @@ class Engine:
                 step("device", "warn", str(e))
         else:
             step("device", "ok", {"unauthorized": "A device waits for your permission", "offline": "A device does not answer"}.get(found["state"], "No device connected"))
-        return {"version": core.TOOL_VERSION, "adb": version, "connection": dict(self.connection), "device": device, "known": self.do_known(),
+        return {"version": core.TOOL_VERSION, "adb": version, "adb_from": self.adb_from() if version else "", "connection": dict(self.connection), "device": device, "known": self.do_known(),
                 "pictures": core.read_json(os.path.join(core.DATA_DIR, "device_pictures.json")), "home": self.ws.root, "windows": core.IS_WINDOWS}
+
+    def adb_from(self):
+        """Where the ADB comes from that Molt uses, for the first step of Setup. A PC often has it already, such as from Fedora's own package."""
+        try:
+            path = os.path.realpath(core.find_adb(self.ws.settings()))
+        except core.ToolError:
+            return ""
+        own = os.path.realpath(self.ws.root)
+        if path.startswith(own + os.sep):
+            return "Molt installed ADB in its own folder."
+        packaged = path.startswith("/usr/bin/") or path.startswith("/usr/lib")
+        return "This PC already had ADB%s, so there is nothing to install. Molt uses *%s*." % (" from a package of your Linux" if packaged else "", path)
 
     def adb_version(self):
         rc, out, err = core.Adb(self.ws.settings()).run(["version"], use_serial=False, timeout=30)
@@ -227,7 +240,7 @@ class Engine:
         for step in guide["steps"]:
             if step.get("brands") and brand not in step["brands"]:
                 continue
-            lines = step["lines"].get(brand) or step["lines"]["any"]
+            lines = (sys.platform.startswith("linux") and step["lines"].get("linux")) or step["lines"].get(brand) or step["lines"]["any"]
             out.append({k: step.get(k) for k in ("id", "title", "way", "check", "action", "link", "optional")} | {"lines": [self._words(x, locale) for x in lines]})
         return {"steps": out, "brands": guide["brands"], "after": [self._words(x, locale) for x in guide["after"]]}
 
@@ -257,7 +270,7 @@ class Engine:
             pass
         self.run("adb-setup", "--accept-license")
         self.look()
-        return {"version": self.adb_version()}
+        return {"version": self.adb_version(), "adb_from": self.adb_from()}
 
     def do_restart_adb(self):
         adb = core.Adb(self.ws.settings())
@@ -445,7 +458,12 @@ class Engine:
         got = core.read_json(os.path.join(d, "results.json"))
         rows = [{"package": r["package"], "name": r["name"], "status": r["status"], "final": r["final_action"], "asked": r["requested_action"], "notes": r["notes"][:3]} for r in got["items"]]
         good = ("done", "already", "fallback_done")
-        return {"run": run, "items": rows, "good": sum(r["status"] in good for r in rows) + sum(s["status"] in ("done", "already") for s in got["settings"]), "bad": [r for r in rows if r["status"] not in good and r["status"] != "kept"],
+        was = {"suspend": "suspended", "bg_restrict": "limited", "disable": "turned off", "mute": "silenced"}
+        want = {"uninstall": "uninstall it", "disable": "turn it off", "suspend": "suspend it"}
+        # What the ROM refused and what Molt did in its place. A user who chose "Turn off" and sees a grey icon must find the reason here.
+        other = [{"name": r["name"], "text": "Molt %s it, because the device refuses to %s." % (was[r["final"]], want[r["asked"]])} for r in rows
+                 if r["status"] in ("fallback_done", "fallback_partial") and r["final"] in was and r["asked"] in want]
+        return {"other": other, "run": run, "items": rows, "good": sum(r["status"] in good for r in rows) + sum(s["status"] in ("done", "already") for s in got["settings"]), "bad": [r for r in rows if r["status"] not in good and r["status"] != "kept"],
                 "report": os.path.join(d, "report.md"), "folder": d, "checks": list(core.HAND_CHECKS)}
 
     # ---------------------------------------------------------------- repair

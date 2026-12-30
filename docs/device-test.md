@@ -32,9 +32,9 @@ On Fedora, install Molt (manual, "Install on Fedora") and use **Help**, **Tools*
 
 | Part | What happens | Time |
 | --- | --- | --- |
-| 1 | Reads the ROM, all apps with their names, all settings, the keyboards, and whether the ROM accepts limits. Nothing changes | 3 minutes |
-| 2 | Silences, limits, suspends, turns off and uninstalls one harmless app, and undoes each change at once. Tries two more ways to uninstall. Turns each system app without an icon that Molt would suggest off and on again. Writes tweaks with the value that they already have | 5 minutes |
-| 3 | Changes up to four harmless apps, restarts the device once, looks what stayed, and undoes everything | 5 minutes |
+| 1 | Reads the ROM, all apps with their names, all settings, the keyboards, and whether the ROM accepts limits. Nothing changes | 1 minute |
+| 2 | Silences, limits, suspends, turns off and uninstalls one harmless app, and undoes each change at once. Tries two more ways to uninstall. Turns each system app without an icon that Molt would suggest off and on again. Writes tweaks with the value that they already have | 2 minutes |
+| 3 | Changes up to four harmless apps, restarts the device once, looks what stayed, and undoes everything | 3 minutes |
 
 In part 3, leave the device locked until the program says "Unlock the device now". It checks first which keyboards run before the unlock. If the program asks for the cable, unplug it, wait 3 seconds, and plug it in again.
 

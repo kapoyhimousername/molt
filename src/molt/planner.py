@@ -333,7 +333,7 @@ def candidates(rows, summary, catalog, overlay_allowed=(), busy=(), desired=None
         it["options"] = [x for x in options(r, it["group"], sdk, pkg.lower() in restrict_only, pkg.lower() in disable_only, summary.get("uninstall17")) if x not in refused]
         if it["group"] == "K":
             it["options"] = [x for x in it["options"] if x in ("suspend", "disable", "uninstall") and (x != "suspend" or "disable" in refused)]
-        if it["needs"]:
+        if it["needs"] or "overlay" in pkg.lower() or "/overlay/" in r.get("path", ""):  # an overlay only holds values, so a change saves nothing
             it["level"] = 0
         if it["action"] not in it["options"]:
             it["options"].insert(0, it["action"])

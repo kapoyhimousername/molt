@@ -8,7 +8,7 @@ For any person or LLM, in any program. Nothing here depends on one provider, and
 | --- | --- |
 | Rules and checks | [AGENTS.md](../AGENTS.md) |
 | What is done, what is next | [tracker.md](tracker.md). The first section lists everything that is open |
-| What the owner wants | the section below, and the requirements Q1 to Q68 in the tracker |
+| What the owner wants | the section below, and the requirements Q1 to Q72 in the tracker |
 | What is settled | [decisions.md](decisions.md) |
 | Which fixes must not be undone | [fixes.md](fixes.md) |
 | How the code is built | [architecture.md](architecture.md) |

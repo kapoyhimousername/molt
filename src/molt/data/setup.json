@@ -11,6 +11,11 @@
     "ADB is Google's program that lets a PC talk to an Android device. Molt works through it.",
     "Read the license. When you press Accept and install, Molt downloads the newest version from dl.google.com and compares its checksum with Google's list.",
     "ADB goes into Molt's own folder. Windows needs no driver and no restart."
+   ], "linux": [
+    "ADB is Google's program that lets a PC talk to an Android device. Molt works through it. If your Linux has it already, this step is green.",
+    "Read the license. When you press Accept and install, Molt downloads the newest version from dl.google.com and compares its checksum with Google's list.",
+    "ADB goes into Molt's own folder. It needs no password and no terminal.",
+    "Optional: you can use the package of your Linux instead. Type *sudo dnf install android-tools* on Fedora or *sudo apt install adb* on Ubuntu, and open Molt again."
    ]},
    "check": "This step turns green and shows the version number."
   },

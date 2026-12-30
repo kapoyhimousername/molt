@@ -54,6 +54,7 @@ Item {
                                 leftPadding: Theme.px(g.width < 520 ? 18 : 58); rightPadding: Theme.px(16); bottomPadding: Theme.px(16); spacing: Theme.px(10)
                                 readonly property real room: width - leftPadding - rightPadding
                                 P { visible: s.state1 === "bad"; width: parent.room; tone: Theme.orange; strong: Theme.orange; lines: ["The last test shows that the device still refuses limits."] }
+                                P { visible: s.modelData.id === "adb" && s.ok && Store.adbFrom !== ""; width: parent.room; tone: Theme.tx; lines: [Store.adbFrom] }
                                 Repeater { model: s.modelData.lines
                                     Item { id: li; required property string modelData; required property int index; width: parent.room; height: Math.max(lp.implicitHeight, Theme.px(20))
                                         T { text: s.modelData.lines.length > 1 ? String.fromCharCode(97 + li.index) : ""; w: 650; tone: Theme.tx3; width: Theme.px(16); size: 13.5 }

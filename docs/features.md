@@ -25,7 +25,7 @@ Read at commit `9426375` of 2026-12-22.
 
 | Feature | State |
 | --- | --- |
-| Catalog for Chinese ROMs | 340 entries. The device test adds the ROM build and date as proof |
+| Catalog for Chinese ROMs | 1569 entries and 85 core apps. `data/roms.json` holds what device tests measured |
 | Limits when removal is refused | Test per ROM which limit survives a restart (D7), then choose the strongest one that lasts |
 | Drift repair of limits and settings | done. The page Device names an update, and Repair compares |
 | Health check after the restart | The report names packages with crashes, and "Something broke" opens Undo |
@@ -33,7 +33,7 @@ Read at commit `9426375` of 2026-12-22.
 
 ## From originos-toolkit (MIT)
 
-Code and catalog can be used with a notice. `data/tweaks.json` has 46 tweaks.
+Code and catalog can be used with a notice. `data/tweaks.json` has 47 tweaks.
 
 - probe, journal and write engine for settings, with undo
 - refresh rate per app and frame rate: extras of the Android app. The rate per app works on emulators with Android 12 and 16

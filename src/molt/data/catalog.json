@@ -1,6 +1,6 @@
 {
  "schema": "molt-catalog/1",
- "updated": "2026-12-30",
+ "updated": "2026-12-31",
  "entries": [
   {
    "match": "com.vivo.magazine",
@@ -18195,15 +18195,16 @@
    "match": "com.android.systemui.plugin.globalactions.wallet",
    "name": "Wallet in the power menu",
    "zh": "",
-   "group": "R",
+   "group": "V",
    "action": "disable",
-   "level": 3,
-   "risk": "safe",
-   "tier": "free",
+   "level": 0,
+   "risk": "use",
+   "tier": "careful",
    "does": "Adds a payment card shortcut to the power menu.",
    "lose": "The payment card shortcut in the power menu disappears.",
    "evidence": "described",
-   "source": "https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/blob/main/resources/assets/uad_lists.json"
+   "source": "https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/blob/main/resources/assets/uad_lists.json",
+   "why": "It is a part of the power menu inside the system interface, and no test was found."
   },
   {
    "match": "com.android.vendors.bridge.softsim",

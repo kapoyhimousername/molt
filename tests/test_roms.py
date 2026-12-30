@@ -95,3 +95,30 @@ def test_a_restart_that_lifts_the_limit(desk):  # noqa: F811
 def test_silent_apps_need_no_app_op():
     """All three ROMs answered a change of POST_NOTIFICATION with "allow". The permission decides since Android 13."""
     assert present.reached("mute", {"ops": {"RUN_ANY_IN_BACKGROUND": "ignore", "RUN_IN_BACKGROUND": "ignore", "POST_NOTIFICATION": "allow"}, "notifications": False}, 37)
+
+
+def test_the_result_says_what_was_done_in_another_way(desk):  # noqa: F811
+    desk.env.patch(lambda s: s["packages"]["com.heytap.browser"].update(refuse_disable="noroot"))
+    done = run(desk, {"com.heytap.browser": "disable"})
+    assert done["other"] == [{"name": "OPPO Browser", "text": "Molt suspended it, because the device refuses to turn it off."}] and not done["bad"]
+
+
+def test_only_known_pages_are_opened(desk):  # noqa: F811
+    assert desk("doctor")[0]
+    ok, said = desk("open_page", package="com.heytap.browser")
+    assert not ok and "no settings page" in said
+
+
+def test_where_adb_comes_from(desk, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(core, "find_adb", lambda s: "/usr/bin/adb")
+    if os.name != "nt" and not os.path.islink("/usr/bin/adb"):
+        assert "from a package of your Linux" in desk.engine.adb_from()
+    own = os.path.join(desk.engine.ws.root, "platform-tools", "adb")
+    monkeypatch.setattr(core, "find_adb", lambda s: own)
+    assert desk.engine.adb_from() == "Molt installed ADB in its own folder."
+
+
+def test_linux_without_usb_rights_has_its_own_words():
+    from molt import engine, link
+    text = "List of devices attached\n1234abcd               no permissions (missing udev rules? user is in the plugdev group); see [http://developer.android.com/tools/device.html] usb:1-1.3 transport_id:1\n"
+    assert link.parse_devices(text) == [("1234abcd", "no permissions")] and engine.STATES["no permissions"] == "norights"

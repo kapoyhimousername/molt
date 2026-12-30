@@ -23,7 +23,7 @@ Item {
             Column {
                 width: parent.width; spacing: Theme.px(4)
                 T { width: parent.width; text: g.d ? g.d.name : "Connect a device"; size: g.width < 560 || g.height < 480 ? 32 : 46; w: 640; wrapMode: Text.Wrap; font.letterSpacing: -1 }
-                T { width: parent.width; visible: text !== ""; text: !g.d ? "Setup shows each step for your brand." : (g.d.rom ? g.d.rom + " on " : "") + "Android " + g.d.android; size: 17; tone: Theme.tx2; wrapMode: Text.Wrap }
+                T { width: parent.width; visible: text !== ""; text: !g.d ? "Setup shows each step for your brand." : !g.d.android ? "" : (g.d.rom ? g.d.rom + " on " : "") + "Android " + g.d.android; size: 17; tone: Theme.tx2; wrapMode: Text.Wrap }
             }
             Facts {
                 width: parent.width; size: 14; spacing: Theme.px(9); visible: !!g.d

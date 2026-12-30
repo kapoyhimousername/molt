@@ -24,6 +24,7 @@ QtObject {
 
     // the device
     property string adb: ""
+    property string adbFrom: ""              // where it comes from, in words
     property var conn: ({ state: "none", serials: 0 })
     property var device: null                   // the connected one
     property var known: []
@@ -126,7 +127,7 @@ QtObject {
     // ---------------------------------------------------------------- start and connection
     function start() {
         call("boot", {}, d => {
-            version = d.version; adb = d.adb; known = d.known; pictures = d.pictures; home = d.home; windows = d.windows; conn = d.connection
+            version = d.version; adb = d.adb; adbFrom = d.adb_from || ""; known = d.known; pictures = d.pictures; home = d.home; windows = d.windows; conn = d.connection
             if (d.device) setDevice(d.device)
             else { viewed = known.length ? known[0].id : ""; loadGuide() }
             call("help", {}, m => { manual = m })
@@ -351,7 +352,7 @@ QtObject {
     readonly property string current: { conn; marked; adb; device; limitsState; for (var i = 0; i < guide.steps.length; i++) { var x = stepState(guide.steps[i].id); if (x === "open" || x === "bad") return guide.steps[i].id } return "" }
     readonly property int stepsDone: { conn; marked; adb; device; limitsState; return guide.steps.filter(x => !x.optional && stepState(x.id) === "done").length }
     readonly property int stepsAll: guide.steps.filter(x => !x.optional).length
-    function installAdb() { call("adb_install", {}, d => { adb = d.version; say("ADB " + d.version + " is ready"); look() }) }
+    function installAdb() { call("adb_install", {}, d => { adb = d.version; adbFrom = d.adb_from; say("ADB " + d.version + " is ready"); look() }) }
     function doctor() { call("doctor", {}, checked) }
     function checked(d) {
         if (d.managed) { managed = d.managed; sheet = "managed"; return }

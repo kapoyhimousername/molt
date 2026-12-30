@@ -72,7 +72,7 @@ fun TestSheet(s: Store) {
     when (state) {
         "" -> {
             P(listOf("The test reads the ${s.kind} and tries each kind of change on a few harmless apps. It undoes every change right away.", "It also turns system apps without an icon off and on again, to find out which ones the ROM protects.", "The result becomes part of the export. You can also save it as a file of its own."))
-            Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { T("Restart once", 15f, 600); T("Shows which changes survive a restart. The whole test takes about 12 minutes, and 6 without it.", 13f, tone = look.tx2) }; Sw(restart, "Restart once") { restart = !restart } }
+            Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { T("Restart once", 15f, 600); T("Shows which changes survive a restart. The whole test takes about 6 minutes, and 3 without it.", 13f, tone = look.tx2) }; Sw(restart, "Restart once") { restart = !restart } }
         }
         "going" -> P(listOf("Keep Molt on the screen until this part is over."))
         "restart" -> P(listOf("Four changes are made. The ${s.kind} has to restart now, to show which ones stay.", "Unlock it afterwards, wait for Wi-Fi, and open Molt. Molt then undoes the four changes and finishes the test."))

@@ -22,17 +22,50 @@ Build `OPD2404_17.0.0.101(CN01)`, ColorOS 17, Android 17 (API 37). Device test o
 | Touch screen | device `touchpanel`, 21199 x 29999. `touchpanel_pen` also reports INPUT_PROP_DIRECT, but has no multi-touch axes |
 | Screen | 2120 x 3000, up to 144 Hz |
 
-## vivo X300 Ultra, V2547A, OriginOS 7
+### Tests of 2026-12-30 and 2026-12-31, with "Disable system optimization" on
 
-Not at hand for now. What the catalog says about it comes from other projects and is marked that way.
+One ran with the test program on Windows 11 (adb 37.0.3), one inside Molt on Fedora 44 (adb 37.0.1 of the package `android-tools`). Both gave the same answers.
 
-## vivo X100s Pro, V2324HA
+| Question | Answer |
+| --- | --- |
+| Limit (app-ops) | works |
+| Suspend | works, together with a limit, and stays after a restart. A suspension of the first test was still there four hours and one restart later |
+| `pm disable-user` | works for 61 of 63 system apps without an icon. Refused for `com.oplus.pay`, `com.oplus.gleanerservice` and `com.heytap.browser` with "new state: default" |
+| Uninstall helper and `setSystemAppInstallState` | both work, tried with `com.android.egg` |
+| App-op POST_NOTIFICATION | a change is answered with "allow" and leaves this value behind. The permission decides |
+| USB after a restart | the PC saw the tablet again after 21 and 22 seconds, without unplugging the cable |
 
-The next test, with the program of [device-test.md](device-test.md). Forums report for the X90 to X200 that `pm uninstall` is refused for some apps of vivo, and that the call `setSystemAppInstallState` of the package service works. The test tries both (`ways`).
+## vivo X100s Pro, V2324HA, China version
 
-## Xiaomi 14 and Redmi K70 Pro
+Build `CP2A.260605.016`, OriginOS 7, Android 17 (API 37), MediaTek. Device test of 2026-12-30 with Windows 11.
 
-The Xiaomi 14 may be tested before the first release. HyperOS has partial support.
+| Question | Answer |
+| --- | --- |
+| Limit (app-ops) | works. The system keeps the standby bucket of some of its apps |
+| `pm disable-user` | works for 36 of 46 system apps without an icon. Refused with "no root permission" for `com.vivo.hiboard`, `com.vivo.magazine`, `com.vivo.hybrid`, `com.vivo.fuelsummary`, `com.vivo.iotserver`, `com.vivo.voicewakeup`, `com.android.BBKCrontab`, `com.bbk.iqoo.logsystem`, `com.debug.loggerui` and `com.vivo.devicereg` |
+| Suspend | works for `com.vivo.space` and stays after a restart. Refused for `com.vivo.magazine` |
+| Uninstall | `pm`, the helper and `setSystemAppInstallState` were only tried with `com.vivo.magazine`, which the ROM protects from all of them. The next version of the test tries more apps |
+| `settings put` and `content insert` | both work and keep a new key. Reports that OriginOS 7 ignores them do not hold for this build |
+| Tweaks | no refusal |
+| Keyboards before the first unlock | vivo Keyboard Pro, Baidu and Gboard are ready |
+| USB after a restart | back after 38 seconds, without unplugging the cable |
+
+## Xiaomi 13, 2211133G, global version
+
+Build `OS3.0.307.0.WMCMIXM`, HyperOS 3, Android 16 (API 36). Device test of 2026-12-30 with Windows 11.
+
+| Question | Answer |
+| --- | --- |
+| `pm disable-user` | refused for all 60 system apps: "Cannot disable system packages". Works for a preinstalled app in `/data/app` |
+| Suspend | works and stays after a restart |
+| Uninstall | works for `com.miui.android.fashiongallery`, which lies in `/data/app`. Others report that it works for system apps on HyperOS 3 too, with exceptions that answer `Failure [-1000]` |
+| Limit (app-ops) | works. The restart set RUN_ANY_IN_BACKGROUND back to "allow" and kept RUN_IN_BACKGROUND |
+| Tweaks | no refusal |
+| USB after a restart | back after 56 seconds. The connection was lost once more for 5 seconds after the unlock |
+
+## vivo X300 Ultra, Xiaomi 14 and Redmi K70 Pro
+
+Not at hand for now. What the catalog says about them comes from other projects and is marked that way.
 
 ## A device that is not complete or not at hand
 

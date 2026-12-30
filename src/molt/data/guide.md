@@ -44,11 +44,17 @@ No level selects an app that you installed, an app with a warning sign, or an ap
 | --- | --- | --- |
 | Silence | Blocks the notifications of the app. It opens normally | Allows them again |
 | Limit | Stops the work of the app in the background. It opens normally | Removes the limit |
-| Suspend | The app stays but cannot be opened. Its icon is grey | Opens it again |
+| Suspend | The app stays but cannot be opened, and it sends no notifications. Its icon is grey. Molt also stops its background work | Opens it again |
 | Turn off | The app is off and hidden. Its data stays | Turns it on |
 | Uninstall | Removes the app and its data for you. The install file stays on the system partition | Brings a system app back without its data |
 
-When a ROM refuses an action, Molt uses the next weaker one and says so in the result.
+ROMs refuse some actions. Molt does not offer an action that a test on this ROM showed to be refused, and the line **On this ROM** says why. If the device refuses an action anyway, Molt uses the strongest one that it accepts, and the result page lists it under **Done in another way**.
+
+| ROM | What the device tests showed |
+| --- | --- |
+| ColorOS 17 | Turn off works for most system apps. The OPPO browser can only be suspended. Uninstalling needs the switch for Android 17 |
+| OriginOS 7 | Turn off works for most system apps. vivo protects some, such as the lock-screen poster `com.vivo.magazine`. For this one, open its row and press **Open the switch**. It opens the switch of vivo on the phone |
+| HyperOS 3 | The ROM refuses to turn system apps off. Molt suspends or uninstalls them. A limit is lifted in part at each restart |
 
 ### Apps that Molt does not know
 

@@ -62,12 +62,12 @@ Item {
                 Press { width: Theme.px(36); height: width; radius: 12; label: "Read the device again"; tip: "Read the device again (F5)"; fill: Theme.up; enabled: !g.reading; onClicked: Store.readApps(); Glyph { anchors.centerIn: parent; name: "repair"; size: Theme.px(18); color: Theme.tx2 } }
             }
         }
-        Row {
+        Flow {  // the words stand beside the levels, or below them in a narrow window
             visible: g.height > Theme.px(170)
-            width: parent.width; spacing: Theme.px(14)
+            width: parent.width; spacing: Theme.px(g.low ? 6 : 10)
             Seg { id: seg; width: Math.min(parent.width, Theme.px(492)); options: ["None", "Low", "Medium", "High"]; index: Store.level; label: "Level"; tips: ["Selects nothing", "Selects lock-screen feeds, ad services and silent app stores", "Selects also telemetry, test tools and leftovers", "Selects also features that most people do not miss"]; enabled: Store.apps.length > 0; onPicked: i => Store.setLevel(i) }
-            T { visible: parent.width > seg.width + Theme.px(180); anchors.verticalCenter: parent.verticalCenter; width: parent.width - seg.width - parent.spacing; elide: Text.ElideRight; size: 13; tone: Theme.tx2
-                text: ({ "-1": "Your own selection", 0: "Keeps the device as it is now", 1: "Lock screen ads, ad services and store offers", 2: "Low, and the leftovers and test tools", 3: "Medium, and features that few people use" })[Store.level] }
+            T { readonly property bool beside: parent.width > seg.width + Theme.px(280); visible: Store.apps.length > 0 && (beside || !g.low); height: Theme.px(beside ? 36 : 18); verticalAlignment: Text.AlignVCenter; width: beside ? parent.width - seg.width - parent.spacing : parent.width; leftPadding: beside ? 0 : Theme.px(4); elide: Text.ElideRight; size: 13; tone: Theme.tx2
+                text: ({ "-1": "Your own selection", 0: "Keeps the device as it is now", 1: "Selects lock screen ads, ad services and store offers", 2: "Selects also telemetry, leftovers and test tools", 3: "Selects also features that few people use" })[Store.level] }
         }
     }
     ListView {
@@ -97,7 +97,7 @@ Item {
                 Item {
                     height: Theme.px(cell.index === 0 ? 30 : 46)
                     T { id: tt; x: Theme.px(12); anchors { bottom: parent.bottom; bottomMargin: Theme.px(7) } text: g.title(cell.key); w: 600 }
-                    T { anchors { left: tt.right; leftMargin: 8; baseline: tt.baseline } size: 13; tone: Theme.tx3; text: { Store.rev; var k = 0; Store.apps.forEach(a => { if (a.group === cell.key && Store.sel[a.package]) k++ }); return cell.key === "done" ? cell.n : k + " of " + cell.n } }
+                    T { anchors { left: tt.right; leftMargin: 8; baseline: tt.baseline } size: 13; tone: Theme.tx3; text: { Store.rev; var k = 0; Store.apps.forEach(a => { if (a.group === cell.key && Store.sel[a.package]) k++ }); return cell.key === "done" || g.only || Store.query.trim() !== "" ? cell.n : k + " of " + cell.n } }
                 }
             }
             Component { id: ask; Ask { page: g } }
@@ -137,5 +137,9 @@ Item {
         T { anchors.horizontalCenter: parent.horizontalCenter; visible: Store.phase === "names" && Store.phaseCount > 0; text: Store.phaseCount + " apps"; size: 13; tone: Theme.tx2 }
     }
     T { anchors.centerIn: view; visible: !g.reading && rows.count === 0 && Store.apps.length > 0; text: Store.query !== "" ? "No app has this name" : "Nothing is selected"; tone: Theme.tx2 }
-    Btn { anchors.centerIn: view; visible: !g.reading && Store.apps.length === 0; text: "Read the " + Store.kind; kind: "main"; big: true; onClicked: Store.readApps() }
+    Column {
+        anchors.centerIn: view; visible: !g.reading && Store.apps.length === 0; width: Math.min(view.width - 30, Theme.px(400)); spacing: Theme.px(14)
+        P { width: parent.width; horizontalAlignment: Text.AlignHCenter; lines: ["Molt reads the apps of the " + Store.kind + " and suggests changes.", "Nothing changes until you press *Apply*."] }
+        Btn { anchors.horizontalCenter: parent.horizontalCenter; text: "Read the " + Store.kind; kind: "main"; big: true; onClicked: Store.readApps() }
+    }
 }

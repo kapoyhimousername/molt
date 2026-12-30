@@ -10,16 +10,16 @@ Everything that is not finished, in the order of the work. The tables below hold
 
 | Id | Task | State | Where to start |
 | --- | --- | --- | --- |
-| N1 | Device test on the OnePlus Pad Pro, with "Disable system optimization" on | waiting for the owner | [device-test.md](device-test.md) |
-| N2 | Device test on the vivo X100s Pro | waiting for the owner | [device-test.md](device-test.md) |
-| N3 | Device test on the Xiaomi 14, if he can get it | waiting for the owner | [device-test.md](device-test.md) |
-| N4 | Use the results: refusals, locks, new entries, build and date per entry (C6, C7), setup steps | next, after N1 and N2 | [improving-the-catalog.md](improving-the-catalog.md) |
-| N5 | One run of Molt on Fedora with a real device, by cable and Wi-Fi | waiting for the owner | manual, "Test a version" |
-| N6 | Refresh the data, final build of `main`, sign, try, publish 2.0.0 | after N4. The owner gets all steps again | [releasing.md](releasing.md) |
+| N1 | Device test on the OnePlus Pad Pro, with "Disable system optimization" on | done, 2026-12-30 | [devices.md](devices.md) |
+| N2 | Device test on the vivo X100s Pro | done, 2026-12-30 | [devices.md](devices.md) |
+| N3 | Device test on a Xiaomi device | done with a Xiaomi 13 global, 2026-12-30. Xiaomi 14 and Redmi K70 Pro: N10 | [devices.md](devices.md) |
+| N4 | Use the results | done, 2026-12-31: `data/roms.json`, 299 new entries, no unknown system app on the three devices. Build and date per entry (C6, C7) stay open | [improving-the-catalog.md](improving-the-catalog.md) |
+| N5 | Molt on Fedora 44 with a real device | done by cable, 2026-12-31. Wi-Fi: N8 | manual, "Test a version" |
+| N6 | Sign, try and publish 2.0.0 | next, by the owner | [releasing.md](releasing.md) |
 | N7 | Claude Project: title, description, instructions, handoff prompt | after the owner confirms the release | [claude-project.md](claude-project.md) |
-| N8 | Wi-Fi on the real devices: pairing, a restart, `getprop ro.serialno` over Wi-Fi (D8) | with N1 and N2 when there is time | `src/molt/link.py` |
-| N9 | Extras on real devices: Circle to Search, gestures, refresh rate per app, frame rate (F5) | with N1 and N2 when there is time | `Helper.kt`, `Touch.kt` |
-| N10 | vivo X300 Ultra and Redmi K70 Pro | when they are at hand | [devices.md](devices.md) |
+| N8 | Wi-Fi on the real devices: pairing, a restart, `getprop ro.serialno` over Wi-Fi (D8) | after the release | `src/molt/link.py` |
+| N9 | Molt for Android on real devices: setup, a run, the exchange with a PC, and the extras (F5) | with the signed app, before publishing if possible | manual, "Test a version" |
+| N10 | Device test on the vivo X300 Ultra, Xiaomi 14 and Redmi K70 Pro | when they are at hand | [device-test.md](device-test.md) |
 | N11 | Long press of the power key and volume in steps of 1% (features.md) | open | [features.md](features.md) |
 | N12 | Undo on the PC what the Android app changed, and the other way round | idea. Today each app undoes its own changes | `knowledge.export`, `runs.json` |
 
@@ -39,7 +39,8 @@ Linux is an equal part of the first release. The build server clicks through a w
 | Follow light and dark, animations and text size of the desktop | done, `src/molt/gui/linuxfx.py`. A change of animations counts when the window comes to the front |
 | Progress in the dock, and a notification at the end of a run | done. GNOME shows the bar only with an extension such as Dash to Dock |
 | Molt.apk | Molt takes `Molt-android.apk` from Downloads. `packaging/fedora/build.sh` packs a signed one from `dist/` |
-| Cable and Wi-Fi with a real device | N5 |
+| Cable with a real device | done, 2026-12-31, OnePlus Pad Pro on Fedora 44 |
+| Wi-Fi with a real device | N8 |
 | Signed package | open. Needs a GPG key of the owner |
 
 ## Requirements of the owner
@@ -110,10 +111,14 @@ Linux is an equal part of the first release. The build server clicks through a w
 | Q62 | The Android app synchronizes with the PC by itself, by cable and Wi-Fi | done, 2026-12-30, `sync.py`. Emulator test in `tools/android_test.py`. Real device: N1 |
 | Q63 | Looser protection after a thorough look at the exported data | done, 2026-12-30, decisions 45 to 47. N4 goes on with the new tests |
 | Q64 | Apps of other developers and free replacements are downloaded and installed inside Molt | done, 2026-12-30, **Get apps** |
-| Q65 | The first release contains the results of the vivo device, the tablet and possibly the Xiaomi 14 | waits for N1 to N4 |
-| Q66 | Linux works fully in the first release, especially Fedora | done on the build server, 2026-12-30. Real device: N5 |
+| Q65 | The first release contains the results of the vivo device, the tablet and possibly the Xiaomi 14 | done, 2026-12-31, with a Xiaomi 13 in place of the Xiaomi 14 |
+| Q66 | Linux works fully in the first release, especially Fedora | done, 2026-12-31. Tried by the owner on Fedora 44 |
 | Q67 | The owner gets every step for signing, testing and publishing again when the release is ready | with N6 |
 | Q68 | Claude Project after the release, only when he confirms | N7 |
+| Q69 | The lists of all repositories that the owner named are part of the library | done, 2026-12-31. The app names in each of them were compared with the catalog. What is left are names of code and test data |
+| Q70 | The device test is a part of Molt | done, 2026-12-30: **Help**, **Tools**, **Test this device** |
+| Q71 | A typical user needs no manual: every step and prerequisite is on the page where it is needed | done, 2026-12-31: where ADB comes from, its installation on Linux, what each level selects, what a ROM refuses, and what was done in another way |
+| Q72 | Setup says why ADB needs no installation when the PC has it | done, 2026-12-31, `Engine.adb_from` |
 
 ## Phase 1: repository and core fixes
 

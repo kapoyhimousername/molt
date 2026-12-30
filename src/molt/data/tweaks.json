@@ -1787,7 +1787,7 @@
    "group": "System",
    "name": "No quick apps",
    "text": "Web pages and ads cannot open quick apps (快应用) any more.",
-   "note": "The icon of the quick app center stays. It then says that the service is off.",
+   "note": "The icon of the quick app center stays and then says that the service is off.",
    "brands": [
     "vivo"
    ],

@@ -2,7 +2,7 @@
 
 ## 2.0.0
 
-The first release. The device test ran on a OnePlus Pad Pro with ColorOS 17 (`OPD2404_17.0.0.101(CN01)`). The apps are tested with simulated devices and Android emulators.
+The first release. The device test ran on a OnePlus Pad Pro with ColorOS 17, a vivo X100s Pro with OriginOS 7 and a Xiaomi 13 (global) with HyperOS 3, on Windows 11 and Fedora 44. The Android app is tested with emulators of Android 12 and 16.
 
 ### Added
 
@@ -10,7 +10,10 @@ The first release. The device test ran on a OnePlus Pad Pro with ColorOS 17 (`OP
 - **Test this device** in all apps, with the same result as the program `Molt-device-test.exe`. New parts: which system apps the ROM protects, two more ways to uninstall, and the USB state around the restart.
 - **Import** takes over an export or a device test from Windows, Linux or Android.
 - A PC and the Android app exchange what they learned when the device is connected. The switch is under Help, Tools.
-- The library grew from 340 to 1270 entries: vivo, iQOO, Xiaomi, OPPO and OnePlus apps, and 130 common apps with their names from Google Play.
+- Molt knows what ColorOS 17, OriginOS 7 and HyperOS 3 refuse. It does not offer such an action, says why, and uses the strongest one that works. The result page names each app that was changed in another way.
+- For the lock-screen poster of vivo and the page left of the home screen, which OriginOS 7 protects, Molt opens the switch of vivo on the phone.
+- The library grew from 340 to 1569 entries: vivo, iQOO, MediaTek, Xiaomi, Qualcomm, Google, OPPO and OnePlus apps, and 227 common apps with their names from Google Play. No system app of the three tested devices is unknown.
+- Setup says where ADB comes from, and explains its installation on Linux.
 - 99 of 145 locks became warnings after a second research. A lock that is only a guess can be lifted for one app with **Allow**.
 - When the PC does not see the device after a restart, Molt starts the adb server again and then says what to do with the cable.
 - A folder for Linux distributions without a package. Molt follows light and dark, animations and text size of GNOME and KDE, and shows progress in docks that support it.
@@ -33,7 +36,7 @@ The first release. The device test ran on a OnePlus Pad Pro with ColorOS 17 (`OP
 - A device test for the real devices: one program that reads, tries and undoes, and packs one result file.
 - Three sets of tweaks, and colors and shapes for the lock screen clock of vivo.
 - A package for Fedora.
-- 46 settings of Android, OriginOS, HyperOS and One UI can be changed and undone one by one. Molt reads each value back.
+- 47 settings of Android, OriginOS, HyperOS and One UI can be changed and undone one by one. Molt reads each value back.
 - `src/molt/data/setup.json` holds the exact setup steps for each brand, with the English and the Chinese name of every menu.
 - `plan` suggests changes with a built-in catalog, shows a review page and saves the choice. No LLM and no network is needed.
 - `unknown` lists unknown apps, copies a short research prompt and reads the answer. `plan --limit` and `plan --turn-off` act on them within fixed locks.

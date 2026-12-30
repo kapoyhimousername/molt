@@ -6,9 +6,9 @@ The build server makes the program folder and the Android app for every change o
 
 Do [signing.md](signing.md). It ends when `Test-SigningSetup.ps1` prints `Ready to sign.`
 
-## Step 2: download four files
+## Step 2: download the five files
 
-All four have to come from the same commit of `main`.
+All of them have to come from the same commit of `main`.
 
 1. In the browser, open <https://github.com/kapoyhimousername/molt/actions/workflows/build.yml?query=branch%3Amain>.
 2. Click the newest run with a green tick. Scroll down to **Artifacts** and click `molt-app-folder`. Click `molt-fedora` and `molt-linux` too. They are the versions for Linux.
@@ -23,6 +23,8 @@ In File Explorer, open **Downloads**. For each ZIP, right-click it, choose **Ext
 | --- | --- | --- |
 | `molt-app-folder.zip` | `Downloads\molt-app-folder` | `Molt.exe` and `_internal` |
 | `molt-android.zip` | `Downloads\molt-android` | the folders `debug`, `release` and `signed-by-the-build-server` |
+| `molt-fedora.zip` | `Downloads\molt-fedora` | one `.rpm` file |
+| `molt-linux.zip` | `Downloads\molt-linux` | one `.tar.gz` file |
 | `molt-main.zip` | `Downloads\molt-main` | one more folder `molt-main`. Move that inner folder to **Documents** and rename it to `molt`. Replace an older one |
 
 `Documents\molt` then holds `README.md`, `docs` and `tools`.

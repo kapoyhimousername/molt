@@ -111,7 +111,7 @@ Item {
             Item { visible: tt.fresh; width: parent.width; height: Math.max(Theme.px(40), rw.implicitHeight)
                 Column { id: rw; width: parent.width - Theme.px(64); anchors.verticalCenter: parent.verticalCenter
                     T { width: parent.width; text: "Restart once"; w: 600 }
-                    T { width: parent.width; wrapMode: Text.Wrap; size: 13; tone: Theme.tx2; text: "Shows which changes survive a restart. The whole test takes about 12 minutes, and 6 without it." } }
+                    T { width: parent.width; wrapMode: Text.Wrap; size: 13; tone: Theme.tx2; text: "Shows which changes survive a restart. The whole test takes about 6 minutes, and 3 without it." } }
                 Sw { anchors { right: parent.right; verticalCenter: parent.verticalCenter } label: "Restart once"; on: tt.restart; onToggled: tt.restart = !tt.restart } }
             P { visible: Store.testing; width: parent.width; tone: hint !== "" ? Theme.orange : Theme.tx2; strong: tone
                 readonly property string hint: ({ unlock: "Unlock the " + Store.kind + " now.", replug: "Unplug the cable, wait 3 seconds, and plug it in again. Choose *File transfer* (\u4f20\u8f93\u6587\u4ef6) if the " + Store.kind + " asks. If that does not help, look whether *USB debugging* is still on in Developer options." })[Store.phase] || ""

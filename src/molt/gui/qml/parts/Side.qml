@@ -87,7 +87,7 @@ Item {
     readonly property bool mainOn: what === "apps" ? Store.chosen > 0 && !Store.busy.check : what === "review" ? !!Store.review && Store.review.total > 0 : what === "repair" ? !!Store.drift && Store.drift.items.length > 0 : false
     readonly property bool mainShown: mainText !== "" && !going && (what !== "repair" || mainOn)
     function press() { if (what === "apps") Store.makeReview(); else if (what === "review") { if (Store.run === "stopped") Store.finish(); else Store.apply() } else if (what === "repair") Store.repair() }
-    readonly property var help: what === "review" ? (Store.run === "stopped" ? ["The run stopped before its end.", "Every change that was made has an undo line."] : ["The " + Store.kind + " restarts once at the end.", "Unlock it when it is back."])
+    readonly property var help: what === "review" ? (Store.run === "stopped" ? ["The run stopped before its end.", "Every change that was made has an undo line."] : ["The " + Store.kind + " restarts once at the end.", "Unlock it when it is back.", "You can bring each app back on the page *Undo*."])
                               : what === "repair" && mainOn ? ["An update can undo your changes.", "Repair makes them again."] : what === "undo" ? ["Undo brings an app back as it was.", "Data of an uninstalled app is gone."] : []
 
     Component {

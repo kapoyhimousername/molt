@@ -10,7 +10,7 @@ Each row is a fault that happened. Read the row before you change the code it na
 | A run or an undo failed about 20 s after the unlock | ColorOS 17 drops the USB connection once after the first unlock that follows a restart, and builds a new one. Seen on the OnePlus Pad Pro, 2026-12-30 | `core.Adb.run` and `wait_back`: wait up to 5 minutes and send a command again only when it never arrived. "error: closed" is not sent again, because that command may have run | `tests/test_reconnect.py` |
 | After the restart the PC did not see the tablet at all | ColorOS 17 left USB debugging off until the cable was unplugged and plugged in again. The owner found this after the first test had ended | `core.Adb.replug`: starts the adb server again after 20 s, and tells the user after 30 s what to do. After a restart these times start 80 s later. `Adb.gaps` keeps what helped | `tests/test_reconnect.py` |
 | Silence and limits were refused on ColorOS 17 | The switch "Disable system optimization" was off during the first test (confirmed by the owner). `cmd appops set` then ends with MANAGE_APP_OPS_MODES | `_restrict_then_maybe_suspend`: suspends when every limit fails. `pm suspend` works there | `selftest` |
-| Uninstall and disable of system apps were refused | Android 17 refuses `pm uninstall`, and ColorOS 17 refuses `pm disable-user` for `com.heytap.*` and `com.nearme.*` | `planner.expected_refusal` says so before the run. The opt-in helper `onphone.uninstall17` works on the OnePlus Pad Pro | `selftest`, device test |
+| Uninstall and disable of system apps were refused | Android 17 refuses `pm uninstall`, and ColorOS 17 refuses `pm disable-user` for a few of its own apps | `data/roms.json` names the apps, and `planner.refusals` leaves the action out. The opt-in helper `onphone.uninstall17` works on the OnePlus Pad Pro | `selftest`, device test |
 | The tablet was called managed by a company | The line `Device Owner Type: -1` was read as an owner | `owners._from_dumpsys` reads whole records from two commands | `tests/test_owners.py` |
 | Checks after the restart found nothing | Before the first unlock, Android hides the state of many apps | `cmd_finish` waits for the unlock | `selftest` |
 
@@ -32,12 +32,19 @@ Each row is a fault that happened. Read the row before you change the code it na
 | Imported answers of a PC without a device never reached the Android app | `knowledge.export` refused an export without devices, and `sync.run` took that for "nothing to send" | Entries of the user's library count as content | `tests/test_sync.py`, emulator |
 | A disconnection between a change and its undo left an app changed when the user declined the restart | Only the restart step and the next test undid open changes | `Probe.finish` undoes what is open | `tests/test_probe.py` |
 | The package for Fedora 45 could not be installed on Fedora 44 | Files in `site-packages` tie a package to the Python of one release | The program lies in `/usr/share/molt`, and the build server installs the same file on both releases | job "Fedora 44" and "Fedora 45" |
+| HyperOS offered "Turn off" for system apps, and every one of them was refused | The planner knew only guesses about ROMs | `data/roms.json` and `planner.refusals` | `tests/test_roms.py` |
+| A refused "Turn off" ended in a limit, although the ROM accepts to suspend | The fallback tried the limit first | `Applier._strongest` | `tests/test_roms.py` |
+| Silence was reported as "partial" and left the app-op POST_NOTIFICATION at "allow" | Since Android 13 the permission decides about it | `act_mute` leaves the app-op alone when the permission can be read | `tests/test_roms.py` |
+| On HyperOS, Repair would report limited apps after every restart | The ROM lifts RUN_ANY_IN_BACKGROUND at the start | `cmd_finish` sets it once more, notes it and does not expect it again | `tests/test_roms.py` |
+| The device test left out the uninstall when an earlier test had left its app suspended | The apps were read before the open changes were undone | `probe.test` undoes them first | `tests/test_probe.py` |
 
 ## Window
 
 | Fault | Cause | Fix, and its place | Test |
 | --- | --- | --- | --- |
 | Dark edges in the panes of glass | Outside of the source there is no picture | `pane.frag` fills that part with the tint | pictures |
+| A search showed "14 of 1" beside a group | The count of selected apps ignored the search | `AppsPage`: a filtered list shows only its own number | pictures |
+| A remembered device showed "Android undefined" | The list of known devices holds no version | `DevicePage` leaves the line out | pictures |
 | The type `Pane` was not found | Qt Quick Controls has a type with this name | The part is called `GlassPane` | every start |
 | Text of private settings and the lock screen record were in the log | They were written as the device printed them | `link.mask`, `knowledge.SAFE` and `SECRET` | `tests/test_probe.py`, `tests/test_knowledge.py` |
 

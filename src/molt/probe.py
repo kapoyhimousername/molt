@@ -325,10 +325,10 @@ def test(engine, say=print, step=None, ask=lambda question: True, changes=True, 
     if p.data["managed"]:
         say("\nAn app manages this device, so the test makes no changes. See the page \"An app manages this device\" in Molt.")
     elif hasattr(p, "guard"):
-        if changes and ask("Part 2 tries each kind of change on %s and undoes it at once. It also turns each system app without an icon that Molt would suggest off and on again. It takes about 5 minutes. Start it?" % (", ".join(p.pick(1)) or "one app")):
+        if changes and ask("Part 2 tries each kind of change on %s and undoes it at once. It also turns each system app without an icon that Molt would suggest off and on again. It takes about 2 minutes. Start it?" % (", ".join(p.pick(1)) or "one app")):
             for name, work in (("Two ways to write a setting", p.settings_ways), ("Tweaks with the value they have", p.try_tweaks), ("Silence, limit, suspend, turn off, uninstall", p.try_actions), ("Which apps the ROM protects", p.refusals)):
                 p.step(name, work)
-            if restart and ask("Part 3 restarts the device once and looks which changes stay. Everything is undone afterwards. It takes about 5 minutes. Start it?"):
+            if restart and ask("Part 3 restarts the device once and looks which changes stay. Everything is undone afterwards. It takes about 3 minutes. Start it?"):
                 if core.TRANSPORT:
                     p.step("Four changes before the restart", p.restart_begin)
                     return p
