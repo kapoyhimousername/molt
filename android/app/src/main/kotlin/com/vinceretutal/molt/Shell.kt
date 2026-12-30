@@ -7,21 +7,20 @@ import android.os.Build
 import android.provider.Settings
 import android.util.Log
 import io.github.muntashirakon.adb.AbsAdbConnectionManager
-import io.github.muntashirakon.adb.AdbStream
-import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
-import java.io.DataInputStream
 import java.io.File
-import java.math.BigInteger
+import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.NetworkInterface
 import java.net.ServerSocket
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.security.KeyFactory
 import java.security.KeyPairGenerator
 import java.security.PrivateKey
-import java.security.Signature
 import java.security.cert.Certificate
 import java.security.cert.CertificateFactory
+import java.security.cert.X509Certificate
 import java.security.spec.PKCS8EncodedKeySpec
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
@@ -29,12 +28,13 @@ import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
 /** The connection of the app to the ADB service of its own device, over Wireless debugging. */
-class Shell(private val context: Context) : AbsAdbConnectionManager() {
+class Shell(private val context: Context) {
     private val key: PrivateKey
-    private val cert: Certificate
+    private val cert: X509Certificate
+    @Volatile private var adb: Adb? = null
+    val isConnected get() = adb?.open == true
 
     init {
-        api = Build.VERSION.SDK_INT
         val keyFile = File(context.noBackupFilesDir, "adb.key")
         val certFile = File(context.noBackupFilesDir, "adb.cer")
         if (!keyFile.exists() || !certFile.exists()) {
@@ -43,12 +43,18 @@ class Shell(private val context: Context) : AbsAdbConnectionManager() {
             keyFile.writeBytes(pair.private.encoded)
         }
         key = KeyFactory.getInstance("RSA").generatePrivate(PKCS8EncodedKeySpec(keyFile.readBytes()))
-        cert = certFile.inputStream().use { CertificateFactory.getInstance("X.509").generateCertificate(it) }
+        cert = certFile.inputStream().use { CertificateFactory.getInstance("X.509").generateCertificate(it) as X509Certificate }
     }
 
-    override fun getPrivateKey() = key
-    override fun getCertificate() = cert
-    override fun getDeviceName() = "Molt"
+    /** The exchange of the six digits needs one function of Android's own TLS library, and libadb-android knows it. */
+    private val pairing = object : AbsAdbConnectionManager() {
+        init { api = Build.VERSION.SDK_INT }
+        override fun getPrivateKey() = key
+        override fun getCertificate(): Certificate = cert
+        override fun getDeviceName() = "Molt"
+    }
+
+    fun pair(host: String, port: Int, code: String) = pairing.pair(host, port, code)
 
     /** Connects when Wireless debugging is on, and turns it on first when the app may do that. */
     @Synchronized
@@ -60,7 +66,8 @@ class Shell(private val context: Context) : AbsAdbConnectionManager() {
         // The port changes with every start of the service.
         val found = Finder(context, "_adb-tls-connect._tcp").first(8000) ?: return false
         return try {
-            connect(found.first, found.second)
+            adb = Adb.connect(found.first, found.second, key, cert)
+            true
         } catch (e: Exception) {
             Log.w("Molt", "connect", e)
             false
@@ -82,20 +89,19 @@ class Shell(private val context: Context) : AbsAdbConnectionManager() {
 
     /** One command. The code is -1 when the connection is lost and -2 when the time is over. */
     fun exec(command: String, millis: Int): Result {
-        val stream = try { Running(openStream("shell,v2,raw:$command")) } catch (e: Exception) {
+        val stream = try { open(command) } catch (e: Exception) {
             Log.w("Molt", "exec", e)
-            runCatching { disconnect() }
-            return Result(-1, ByteArray(0), "${e.javaClass.simpleName} ${e.message}".toByteArray())
+            return Result(-1, ByteArray(0), (e.message ?: e.javaClass.simpleName).toByteArray())
         }
         val whole = stream.whole(millis.toLong())
         stream.close()
         return whole
     }
 
-    fun open(command: String) = Running(openStream("shell,v2,raw:$command"))
+    fun open(command: String) = Running((adb ?: throw IOException("Not connected")).open("shell,v2,raw:$command"))
 
     /** The answer of the shell service: packets with a number (1 output, 2 errors, 3 exit code), a length and the data. */
-    class Running(private val stream: AdbStream) {
+    class Running(private val stream: Adb.Stream) {
         private val out = ByteArrayOutputStream()
         private val err = ByteArrayOutputStream()
         private val lines = arrayOf(LinkedBlockingQueue<ByteArray>(20000), LinkedBlockingQueue<ByteArray>(2000))
@@ -108,17 +114,21 @@ class Shell(private val context: Context) : AbsAdbConnectionManager() {
         init {
             thread(name = "shell", isDaemon = true) {
                 try {
-                    // The buffer also repairs a fault of the library, whose read() returns bytes above 127 as negative numbers.
-                    val from = DataInputStream(BufferedInputStream(stream.openInputStream(), 65536))
-                    while (true) {
-                        val id = from.read()
-                        if (id < 0) break
-                        val size = Integer.reverseBytes(from.readInt())
-                        val data = ByteArray(size).also { from.readFully(it) }
-                        when (id) {
-                            1, 2 -> take(id - 1, data)
-                            3 -> { exit = data[0].toInt() and 0xFF; break }
+                    runCatching { stream.write(byteArrayOf(4, 0, 0, 0, 0)) }   // no input follows, so that no command waits for it
+                    var have = ByteArray(0)
+                    while (exit < 0) {
+                        have += stream.read() ?: break
+                        var at = 0
+                        while (have.size - at >= 5) {
+                            val size = ByteBuffer.wrap(have, at + 1, 4).order(ByteOrder.LITTLE_ENDIAN).getInt()
+                            if (have.size - at - 5 < size) break
+                            when (val id = have[at].toInt()) {
+                                1, 2 -> take(id - 1, have.copyOfRange(at + 5, at + 5 + size))
+                                3 -> exit = have[at + 5].toInt() and 0xFF
+                            }
+                            at += 5 + size
                         }
+                        have = have.copyOfRange(at, have.size)
                     }
                 } catch (e: Exception) {
                     why = "${e.javaClass.simpleName} ${e.message}"
@@ -198,24 +208,5 @@ class Shell(private val context: Context) : AbsAdbConnectionManager() {
 
         /** An old announcement names a port that nothing uses any more. */
         private fun taken(port: Int) = try { ServerSocket().use { it.bind(InetSocketAddress("127.0.0.1", port), 1) }; false } catch (_: Exception) { true }
-    }
-}
-
-/** A self-signed certificate for the encrypted connection. ADB compares only its key. */
-private object Der {
-    private fun tag(t: Int, vararg parts: ByteArray): ByteArray {
-        val body = parts.fold(ByteArray(0)) { a, b -> a + b }
-        val n = body.size
-        val head = when { n < 128 -> byteArrayOf(n.toByte()); n < 256 -> byteArrayOf(0x81.toByte(), n.toByte()); else -> byteArrayOf(0x82.toByte(), (n shr 8).toByte(), n.toByte()) }
-        return byteArrayOf(t.toByte()) + head + body
-    }
-
-    fun certificate(publicKey: ByteArray, key: PrivateKey): ByteArray {
-        val sha256rsa = tag(0x30, tag(0x06, byteArrayOf(0x2A, 0x86.toByte(), 0x48, 0x86.toByte(), 0xF7.toByte(), 0x0D, 0x01, 0x01, 0x0B)), tag(0x05))
-        val name = tag(0x30, tag(0x31, tag(0x30, tag(0x06, byteArrayOf(0x55, 0x04, 0x03)), tag(0x0C, "Molt".toByteArray()))))
-        val time = tag(0x30, tag(0x17, "250101000000Z".toByteArray()), tag(0x18, "20600101000000Z".toByteArray()))
-        val body = tag(0x30, tag(0xA0, tag(0x02, byteArrayOf(2))), tag(0x02, BigInteger.valueOf(System.currentTimeMillis()).toByteArray()), sha256rsa, name, time, name, publicKey)
-        val sign = Signature.getInstance("SHA256withRSA").run { initSign(key); update(body); sign() }
-        return tag(0x30, body, sha256rsa, tag(0x03, byteArrayOf(0), sign))
     }
 }

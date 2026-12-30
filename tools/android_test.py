@@ -38,11 +38,14 @@ def nodes():
             out = []
             for n in ET.fromstring(m.group(0)).iter("node"):
                 x1, y1, x2, y2 = map(int, re.findall(r"-?\d+", n.get("bounds")))
-                if (n.get("text") or "").endswith("isn't responding"):
-                    print("NOTE the emulator says:", n.get("text"), flush=True)
-                    sh("input keyevent 4")  # the slow build server, so the app gets more time
-                    return []
                 out.append((n.get("text") or n.get("content-desc") or "", (x1 + x2) // 2, (y1 + y2) // 2, n))
+            hung = next((n for n in out if n[0].endswith("isn't responding")), None)
+            if hung:  # the build server is slow, so the app gets more time
+                print("NOTE the emulator says:", hung[0], flush=True)
+                wait = next(n for n in out if n[0] == "Wait")
+                sh("input tap %d %d" % wait[1:3])
+                time.sleep(4)
+                continue
             return out
         time.sleep(1)
     return []
@@ -86,7 +89,11 @@ def step(name, ok, stop=True):
 
 def finish():
     (OUT / "logcat.txt").write_text(adb("logcat", "-d", "-v", "threadtime", timeout=60)[-3000000:], encoding="utf-8")
-    (OUT / "anr.txt").write_text(sh("dumpsys activity lastanr")[:200000], encoding="utf-8")
+    (OUT / "frames.txt").write_text(sh("dumpsys gfxinfo " + APP)[:100000], encoding="utf-8")
+    adb("root")
+    time.sleep(4)
+    adb("wait-for-device", timeout=30)
+    (OUT / "anr.txt").write_text(sh("cat /data/anr/anr_* | grep -A3000 'Cmd line: %s' | head -3000" % APP), encoding="utf-8")
     (OUT / "molt.log").write_text(sh("run-as %s sh -c 'cat files/molt/logs/*'" % APP)[-300000:], encoding="utf-8")
     (OUT / "screen.txt").write_text("\n".join("%r %d %d" % n[:3] for n in nodes()), encoding="utf-8")
     (OUT / "steps.json").write_text(json.dumps(steps, indent=1), encoding="utf-8")
