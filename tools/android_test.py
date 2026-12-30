@@ -102,11 +102,14 @@ def finish():
 
 def pair(sdk):
     sh("settings put global development_settings_enabled 1")
-    sh("settings put global adb_wifi_enabled 1")
-    time.sleep(2)
-    tap(r"(?i)always allow on this network", 4)
-    tap(r"^(Allow|ALLOW)$", 6)
-    time.sleep(2)
+    for _ in range(4):
+        sh("settings put global adb_wifi_enabled 1")
+        time.sleep(3)
+        if tap(r"(?i)always allow on this network", 12):
+            tap(r"^(Allow|ALLOW)$", 6)
+            time.sleep(2)
+        if sh("settings get global adb_wifi_enabled").strip() == "1":
+            break
     assert sh("settings get global adb_wifi_enabled").strip() == "1", "Wireless debugging stays off on this emulator"
     for p in ["POST_NOTIFICATIONS", "NEARBY_WIFI_DEVICES"] * (sdk >= 33) + ["ACCESS_LOCAL_NETWORK"] * (sdk >= 37):
         sh("pm grant %s android.permission.%s" % (APP, p))
@@ -183,6 +186,12 @@ def extras(sdk):
 def main():
     sdk = int(sh("getprop ro.build.version.sdk").strip())
     print(adb("install", "-r", APK, timeout=300).strip()[-200:])
+    for _ in range(20):  # a fresh emulator is busy with itself for some minutes
+        load = float(sh("cat /proc/loadavg").split()[0])
+        print("load", load, flush=True)
+        if load < 6:
+            break
+        time.sleep(15)
     sh("logcat -c")
     sh("am start -n %s/.MainActivity" % APP)
     step("the app opens with Setup", until("^Set up Molt$", 120))

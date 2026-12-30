@@ -45,7 +45,7 @@ jobs:
       matrix:
         include:
           - { api: 31, target: google_apis }
-          - { api: 36, target: google_apis }
+          - { api: 36, target: default }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
