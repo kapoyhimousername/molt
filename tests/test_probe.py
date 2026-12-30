@@ -60,3 +60,11 @@ def test_a_cut_off_test_is_undone_by_the_next(tmp_path, monkeypatch):
     _path, data = probe.run(ws, say=lambda *_a: None, ask=ask, folder=str(tmp_path), restart=False)
     assert data["leftovers"] == {"changes": 1, "undo_failed": []}
     assert all(a["same_as_before"] for a in data["actions"])
+
+
+def test_no_app_with_data_is_uninstalled(tmp_path, monkeypatch):
+    def only_the_browser(s):
+        for p in probe.NO_DATA:
+            s["packages"].pop(p, None)
+    _env, data, _files = go(tmp_path, monkeypatch, change=only_the_browser, restart=False)
+    assert [a["action"] for a in data["actions"]] == [x for x in probe.STEPS if x != "uninstall"]

@@ -21,6 +21,8 @@ STEPS = ("mute", "bg_restrict", "suspend", "disable", "uninstall")
 # Apps that every ROM can miss for a few minutes. The first that are installed and running are used.
 HARMLESS = ("com.heytap.pictorial", "com.vivo.magazine", "com.heytap.browser", "com.vivo.browser", "com.miui.android.fashiongallery", "com.heytap.reader", "com.vivo.space", "com.vivo.website", "com.vivo.game",
             "com.nearme.gamecenter", "com.heytap.yoli", "com.vivo.video.longvideo", "com.heytap.book", "com.vivo.ebook", "com.android.browser", "com.mi.globalbrowser", "com.samsung.android.app.tips", "com.android.egg")
+# An uninstall deletes the data of the app. These hold nothing that belongs to the user.
+NO_DATA = ("com.heytap.pictorial", "com.vivo.magazine", "com.miui.android.fashiongallery", "com.samsung.android.app.tips", "com.android.egg")
 # A setting is written out only when its value has one of these forms. Everything else can be a name, an address or an account.
 SAFE = re.compile(r"null|true|false|-?\d{1,6}(\.\d{1,4})?|[a-z_]{1,14}")
 SECRET = re.compile(r"android_id|serial|mac|imei|phone|number|name|account|user_id|token|key$|address|ssid|location|latitude|longitude|ip_|uuid|guid|oaid|vaid|email|secret|pass", re.I)
@@ -210,6 +212,12 @@ class Probe:
         p, a = apps[0], self.applier()
         before = self.look(p)
         for action in STEPS:
+            if action == "uninstall":
+                p = next((x for x in self.pick(99) if x in NO_DATA), "")
+                if not p:
+                    self.say("       uninstall    left out, because every test app here can hold your data")
+                    return
+                before = self.look(p)
             status, rec = self.change(a, p, action)
             changed = self.look(p)
             failed = self.undo(a)

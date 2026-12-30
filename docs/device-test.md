@@ -20,7 +20,7 @@ A small program for Windows 11 that shows what a ROM allows. It needs no install
 | Part | What happens | Time |
 | --- | --- | --- |
 | 1 | Reads the ROM, all installed apps, the settings, the keyboards, and whether the ROM accepts limits. Nothing changes | 2 minutes |
-| 2 | Silences, limits, suspends, turns off and uninstalls one harmless app, and undoes each change at once. Writes tweaks with the value that they already have | 3 minutes |
+| 2 | Silences, limits, suspends, turns off and uninstalls one harmless app, and undoes each change at once. Only an app without data of yours is uninstalled, such as the lock screen magazine. Writes tweaks with the value that they already have | 3 minutes |
 | 3 | Changes up to four harmless apps, restarts the device once, looks what stayed, and undoes everything | 5 minutes |
 
 In part 3, leave the device locked until the program says "Unlock the device now". It checks first which keyboards run before the unlock.
