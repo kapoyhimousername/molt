@@ -49,7 +49,7 @@ jobs:
     needs: build
     if: github.event_name == 'workflow_dispatch'  # 40 minutes of the monthly limit, so only on request
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:

@@ -256,6 +256,89 @@ def extras(sdk):
     time.sleep(1)
 
 
+def restart(done):
+    """Presses "Restart now", waits for the device and opens Molt again. done: what Molt shows when it is ready."""
+    boot = sh("cat /proc/sys/kernel/random/boot_id")
+    tap("^Restart now$")
+    end = time.time() + 300
+    while time.time() < end and (sh("cat /proc/sys/kernel/random/boot_id", 30) == boot or sh("getprop sys.boot_completed").strip() != "1"):
+        time.sleep(3)
+    time.sleep(25)
+    sh("input keyevent 82")
+    sh("am start -n %s/.MainActivity" % APP)
+    if tap(r"(?i)always allow on this network|" + done, 150):  # this emulator forgets the network. A device that was told to remember it does not ask
+        tap(r"^(Allow|ALLOW)$", 6)
+        time.sleep(3)
+        sh("am start -n %s/.MainActivity" % APP)
+
+
+def synchronize():
+    """The PC side of this repository talks to the app, as Molt on a PC does."""
+    import tempfile
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+    from molt import core, knowledge, sync
+    ws = core.Workspace(tempfile.mkdtemp())
+    ws.ensure()
+    core.write_json(core.os.path.join(ws.config_dir, "catalog_user.json"), {"schema": "molt-catalog/1", "entries": [], "notes": [{"package": "com.example.from.the.pc", "name": "From the PC", "does": "A test.", "lose": "Nothing.", "source": "https://example.com", "keep": False}]})
+    pc = core.Adb({"adb_command": ["adb"]})
+    first = sync.run(ws, pc, "emulator")
+    print("sync:", first)
+    step("the PC takes what the app learned", first["state"] == "done" and first["got"]["devices"] == 1 and knowledge.imported(ws))
+    step("the app takes what the PC learned", first["sent"])
+    time.sleep(6)
+    step("the entry of the PC is in the app", "com.example.from.the.pc" in sh("run-as %s cat files/molt/config/catalog_user.json" % APP))
+    for _ in range(3):
+        last = sync.run(ws, pc, "emulator")
+        time.sleep(3)
+    step("then both sides are quiet", last["state"] == "same")
+
+
+def get_apps(sdk):
+    """One app over ADB, and one with Android's own installer while Wireless debugging is off."""
+    tap("^Tweaks$", 10)
+    tap("^Get apps$", 20)
+    step("the free apps are listed", until("^Fossify Gallery$", 60))
+
+    def install(name, package, confirm):
+        tap("^Search$", 10)
+        sh("input text " + name)
+        time.sleep(2)
+        sh("input keyevent 4")  # closes the keyboard
+        time.sleep(1)
+        tap("^Install$", 20)
+        if confirm:
+            tap("(?i)^install$|^Continue$", 90)
+        end = time.time() + 120
+        while time.time() < end and "package:" not in sh("pm path " + package):
+            time.sleep(3)
+        return "package:" in sh("pm path " + package)
+    step("Molt loads and installs a free app over ADB", install("Compass", "com.bobek.compass", False))
+    sh("input keyevent 4")
+    sh("appops set %s REQUEST_INSTALL_PACKAGES allow; settings put global adb_wifi_enabled 0; am force-stop %s; am start -n %s/.MainActivity" % (APP, APP, APP))
+    until("^(Get apps|Set up Molt|Device)$", 60)
+    tap("^Device$", 10)
+    tap("^Get apps$", 20, scroll=True)
+    step("the free apps are listed without a connection", until("^Fossify Gallery$", 60))
+    step("Android's own installer installs one", install("Transistor", "org.y20k.transistor", True))
+    sh("settings put global adb_wifi_enabled 1; pm uninstall org.y20k.transistor; pm uninstall com.bobek.compass")
+    tap(r"(?i)always allow on this network", 10)
+    tap(r"^(Allow|ALLOW)$", 6)
+    sh("am force-stop %s; am start -n %s/.MainActivity" % (APP, APP))
+    step("the app connects again", until("^Check for bloat$", 120))
+
+
+def device_test():
+    tap("^Tools$", 20, scroll=True)
+    tap("^Test$", 20, scroll=True)
+    step("the device test starts", tap("^Start the test$", 20))
+    step("the test makes its changes and asks for the restart", until("^Restart now$", 900))
+    restart("^The test is done$")
+    step("the test ends after the restart", until("^The test is done$", 300))
+    steps_seen = [n[0] for n in nodes() if n[3].get("package") == APP]
+    print("test:", steps_seen)
+    tap("^Done$", 10)
+
+
 def main():
     sdk = int(sh("getprop ro.build.version.sdk").strip())
     print(adb("install", "-r", APK, timeout=300).strip()[-200:])
@@ -296,18 +379,7 @@ def main():
     off = set(sh("pm list packages -d").split()) - before
     print("off:", sorted(off))
     step("apps are off on the device", off)
-    boot = sh("cat /proc/sys/kernel/random/boot_id")
-    tap("^Restart now$")
-    end = time.time() + 300
-    while time.time() < end and (sh("cat /proc/sys/kernel/random/boot_id", 30) == boot or sh("getprop sys.boot_completed").strip() != "1"):
-        time.sleep(3)
-    time.sleep(25)
-    sh("input keyevent 82")
-    sh("am start -n %s/.MainActivity" % APP)
-    if tap(r"(?i)always allow on this network|changes? made$", 150):  # this emulator forgets the network. A device that was told to remember it does not ask
-        tap(r"^(Allow|ALLOW)$", 6)
-        time.sleep(3)
-        sh("am start -n %s/.MainActivity" % APP)
+    restart(r"changes? made$")
     step("after the restart the app connects by itself and checks the run", until("changes? made$", 240))
     tap("^Something broke$", 20, scroll=True)
     step("Undo lists the changes", until("^(Undo all|Bring back)$", 60))
@@ -322,7 +394,7 @@ def main():
     for _ in range(3):  # the page moved to the chapter, and the tabs are at its top
         sh("input swipe 360 500 360 1200 200")
     tap("^Tools$", 10)
-    step("the tools are there", until("^Include the names", 10))
+    step("the tools are there", until("^Include the apps", 10))
     for name, size in (("tablet", "2000x1400"), ("foldable", "1330x1210"), ("low", "1600x720")):  # the page stays while the window changes
         sh("wm size " + size)
         time.sleep(4)
@@ -332,6 +404,9 @@ def main():
     tap("^Tweaks$", 10)
     until("^Display$", 60)
     extras(sdk)
+    synchronize()
+    get_apps(sdk)
+    device_test()
     step("no crash", APP not in "".join(x for x in adb("logcat", "-d", "-b", "crash").split("\n\n")), stop=False)
     if len(sys.argv) > 3:  # the small release build, which has other names inside
         adb("uninstall", APP)
