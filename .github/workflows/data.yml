@@ -31,3 +31,7 @@ jobs:
         run: python tools/refresh_sources.py sources.json > /dev/null
       - uses: actions/upload-artifact@v4
         with: { name: sources, path: sources.json, if-no-files-found: error }
+      - name: Common apps on Google Play
+        run: python tools/look_up_apps.py tools/third_party_apps.txt apps.json
+      - uses: actions/upload-artifact@v4
+        with: { name: apps, path: apps.json, if-no-files-found: error }
