@@ -59,6 +59,19 @@ def test_an_export_goes_into_another_installation(both):
     assert back["new"] == 1 and [x["origin"] for x in knowledge.imported(a.ws)] == [knowledge.origin(b.ws)]
 
 
+def test_answers_alone_are_worth_an_export(both, tmp_path):
+    """A PC on which only the answers of an LLM were imported has something for the Android app, although it never saw a device."""
+    _a, b, path = both
+    bare = core.Workspace(str(tmp_path / "bare"))
+    bare.ensure()
+    with pytest.raises(core.ToolError, match="nothing to export"):
+        knowledge.export(bare, path)
+    core.write_json(os.path.join(bare.config_dir, "catalog_user.json"), {"schema": "molt-catalog/1", "entries": [], "notes": [{"package": "com.example.mystery", "name": "A note", "does": "Tests.", "lose": "Nothing.", "source": "https://example.com", "keep": False}]})
+    knowledge.export(bare, path)
+    got = b.do_import_data(path)
+    assert (got["new"], got["devices"], got["entries"]) == (1, 0, 1) and library(b) == {"com.example.mystery": "A note"}
+
+
 def test_an_own_entry_wins(both):
     a, b, path = both
     answer(a, "com.example.mystery", "From a")

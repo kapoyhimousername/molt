@@ -6,6 +6,8 @@ on:
     branches: [main]  # a private repository has a monthly limit of minutes
     paths: ["android/**", "src/molt/**", "!src/molt/gui/**", "tools/android_test.py", "tools/signing/Sign-Apk.ps1", ".github/workflows/android.yml"]
   workflow_dispatch:
+    inputs:
+      parts: { description: "Which parts the emulators try", type: choice, options: [all, short], default: all }
 
 permissions:
   contents: read
@@ -69,6 +71,7 @@ jobs:
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/lib/android/sdk/ndk
           df -h /
       - uses: reactivecircus/android-emulator-runner@v2
+        env: { MOLT_TEST: "${{ inputs.parts }}" }
         with:
           api-level: ${{ matrix.api }}
           target: ${{ matrix.target }}

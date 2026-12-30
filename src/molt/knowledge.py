@@ -371,9 +371,10 @@ def export(ws, path, own=True, only=None, test=None, log=None, leave_out=()):
     base = {n: core.read_json(os.path.join(core.DATA_DIR, n), default={}).get("updated") for n in BASE_FILES if n != "uad_lists.json"}
     devices = _devices(ws, own, files, only, test)
     others = [] if only else [x for x in imported(ws) if x["origin"] not in leave_out]
-    if not devices and not others:
+    library = _library(ws)
+    if not devices and not others and not library["new"] and not library["changed"]:
         raise core.ToolError("There is nothing to export yet. Connect a device and press Check for bloat first.")
-    library, said = _library(ws), [] if only else answers(ws)
+    said = [] if only else answers(ws)
     info = {"schema": SCHEMA, "kind": "device test" if only else "everything", "origin": origin(ws), "stamp": stamp(), "at": core.now_iso(), "shipped_data_updated": base, "own_apps_included": bool(own),
             "summary": {"devices": len(devices), "new_apps": sum(d.get("apps_new", 0) for d in devices), "tests": sum(len(d.get("tests", [])) for d in devices), "answers": len(said), "library_new": len(library["new"]),
                         "library_changed": len(library["changed"]), "imported": len(others)}, "devices": devices, "imported": others}

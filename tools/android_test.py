@@ -1,8 +1,11 @@
 """Tries the Android app on an emulator the way a user does: pairing with the notification, a run with a restart, and undo.
 
     python tools/android_test.py APK FOLDER_FOR_PICTURES [SIGNED_RELEASE_APK]
+
+With MOLT_TEST=short it leaves out the run with undo, the manual, the window sizes and the extras.
 """
 import json
+import os
 import re
 import subprocess
 import sys
@@ -14,6 +17,10 @@ APK, OUT = sys.argv[1], Path(sys.argv[2])
 APP = "com.vinceretutal.molt"
 OUT.mkdir(parents=True, exist_ok=True)
 steps = []
+
+
+class Stopped(Exception):
+    """A step failed that the next ones of its part need."""
 
 
 def adb(*args, timeout=120):
@@ -109,7 +116,7 @@ def step(name, ok, stop=True):
     print("OK  " if ok else "FAIL", name, flush=True)
     shot(re.sub(r"\W+", "-", name)[:40])
     if not ok and stop:
-        raise SystemExit(finish())
+        raise Stopped(name)
     return ok
 
 
@@ -339,35 +346,18 @@ def device_test():
     tap("^Done$", 10)
 
 
-def main():
-    sdk = int(sh("getprop ro.build.version.sdk").strip())
-    print(adb("install", "-r", APK, timeout=300).strip()[-200:])
-    # Fewer pixels, because the processor draws them here, and no windows about slow programs in the way of the test.
-    sh("settings put global hide_error_dialogs 1; settings put global animator_duration_scale 0; wm size 720x1600; wm density 280")
-    for _ in range(20):  # a fresh emulator is busy with itself for some minutes
-        load = float(sh("cat /proc/loadavg").split()[0])
-        print("load", load, flush=True)
-        if load < 6:
-            break
-        time.sleep(15)
-    sh("logcat -c")
-    sh("am start -n %s/.MainActivity" % APP)
-    step("the app opens with Setup", until("^Set up Molt$", 120))
-    pair(sdk)
-    if not until("^Check the device$", 5):
-        tap("^Check the device$", 10)
-    step("the app is connected", until("^Check the device$", 40))
-    if not find("(?i)Molt reads the model"):
-        tap("^Check the device$")
-    time.sleep(3)
-    sh("input tap %d %d" % bring_up(lambda n: n[0] == "Check the device"))
-    time.sleep(1)
-    shot("checking the device")
-    step("the setup ends", until("is set up$", 120))
-    tap("^Device$", 10)
-    step("the first page shows the device", until("^Check for bloat$", 20))
-    tap("^Check for bloat$")
-    step("the apps are listed", until("^Medium$", 30) and until(r"\d+ of \d+", 240))
+def alone(part, *given):
+    """Runs a part of the test. When it fails, Molt starts again for the next one."""
+    try:
+        part(*given)
+        return True
+    except Stopped:
+        sh("settings put global adb_wifi_enabled 1; am force-stop %s; am start -n %s/.MainActivity" % (APP, APP))
+        until("^Check for bloat$|^Check again$", 90)
+        return False
+
+
+def whole_run():
     tap("^High$")
     time.sleep(2)
     step("a level selects apps", until("^Review$", 15))
@@ -403,10 +393,43 @@ def main():
     time.sleep(4)
     tap("^Tweaks$", 10)
     until("^Display$", 60)
-    extras(sdk)
-    synchronize()
-    get_apps(sdk)
-    device_test()
+
+
+def main():
+    sdk = int(sh("getprop ro.build.version.sdk").strip())
+    print(adb("install", "-r", APK, timeout=300).strip()[-200:])
+    # Fewer pixels, because the processor draws them here, and no windows about slow programs in the way of the test.
+    sh("settings put global hide_error_dialogs 1; settings put global animator_duration_scale 0; wm size 720x1600; wm density 280")
+    for _ in range(20):  # a fresh emulator is busy with itself for some minutes
+        load = float(sh("cat /proc/loadavg").split()[0])
+        print("load", load, flush=True)
+        if load < 6:
+            break
+        time.sleep(15)
+    sh("logcat -c")
+    sh("am start -n %s/.MainActivity" % APP)
+    step("the app opens with Setup", until("^Set up Molt$", 120))
+    pair(sdk)
+    if not until("^Check the device$", 5):
+        tap("^Check the device$", 10)
+    step("the app is connected", until("^Check the device$", 40))
+    if not find("(?i)Molt reads the model"):
+        tap("^Check the device$")
+    time.sleep(3)
+    sh("input tap %d %d" % bring_up(lambda n: n[0] == "Check the device"))
+    time.sleep(1)
+    shot("checking the device")
+    step("the setup ends", until("is set up$", 120))
+    tap("^Device$", 10)
+    step("the first page shows the device", until("^Check for bloat$", 20))
+    tap("^Check for bloat$")
+    step("the apps are listed", until("^Medium$", 30) and until(r"\d+ of \d+", 240))
+    if os.environ.get("MOLT_TEST") != "short":
+        whole_run()
+        extras(sdk)
+    # Each of these parts stands alone, so one run shows the faults of all.
+    for part, given in ((synchronize, ()), (get_apps, (sdk,)), (device_test, ())):
+        alone(part, *given)
     step("no crash", APP not in "".join(x for x in adb("logcat", "-d", "-b", "crash").split("\n\n")), stop=False)
     if len(sys.argv) > 3:  # the small release build, which has other names inside
         adb("uninstall", APP)
@@ -424,7 +447,10 @@ def main():
         sh("settings put global animator_duration_scale 1; am force-stop %s; logcat -c -b crash; am start -n %s/.MainActivity" % (APP, APP))
         time.sleep(40)
         step("it draws with light and motion", APP not in adb("logcat", "-d", "-b", "crash"))
-    return finish()
 
 
-sys.exit(main())
+try:
+    main()
+except Stopped:
+    pass
+sys.exit(finish())
