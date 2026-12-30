@@ -66,7 +66,7 @@ When an uninstall is refused, the plan's `if_refused` choice decides what follow
 | `devices/<id>/runs/<run>/` | Snapshot, plan, results, log, rollback files and report |
 | `devices/<id>/ROLLBACK_ALL.bat`, `.sh` | Undo of every run, newest first |
 
-The rollback files work without Molt. They need only `adb`. They compare the model, so they cannot tell two devices of the same model apart. The GUI will use the device key.
+The rollback files work without Molt. They need only `adb`. They compare the model, so they cannot tell two devices of the same model apart. The apps use the key of the device.
 
 Exit codes of a rollback file: 0 means every line worked, 2 means that some failed, and 1 means that nothing was undone.
 

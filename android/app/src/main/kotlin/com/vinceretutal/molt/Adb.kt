@@ -134,7 +134,7 @@ class Adb private constructor(private val socket: Socket) : Closeable {
         private val EMPTY = ByteArray(0)
 
         fun connect(host: String, port: Int, key: PrivateKey, cert: X509Certificate): Adb {
-            val s = Socket().apply { tcpNoDelay = true; soTimeout = 10000; connect(InetSocketAddress(host, port), 5000) }
+            val s = Socket().apply { tcpNoDelay = true; soTimeout = 4000; connect(InetSocketAddress(host, port), 3000) }
             try { return Adb(s).also { it.greet(key, cert) } } catch (e: Exception) { runCatching { s.close() }; throw e }
         }
 

@@ -63,16 +63,14 @@ On a device of a company or school, stop and ask its IT department.
 - Do not sign in to a work account that asks to manage the whole device.
 - Before you uninstall an owner app, end its owner mode in the app first.
 
-## In the app (planned)
+## In the app
 
-The setup wizard runs this check by itself after the device is authorized. When it finds an owner, one card shows the app's name and icon, the table row above that applies, and these buttons:
+The last step of Setup runs this check. When it finds an owner, a card shows the name and the package of the app, and these buttons:
 
 | Button | Action |
 | --- | --- |
-| Open this app on the device | Starts the owner app over ADB |
 | Check again | Repeats the check |
-| This is my own device | Shows the package name and asks for a tick, then records the confirmation. Hidden for company apps |
-| Show details | Shows the two raw answers of Android, without account names |
+| This is my own device | Records the confirmation for this package. Hidden for company apps |
 
 ## Checked devices
 

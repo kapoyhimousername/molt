@@ -64,15 +64,21 @@ class Shell(private val context: Context) {
             if (!allowWifiDebugging()) return false
         }
         // The port changes with every start of the service.
-        val found = Finder(context, "_adb-tls-connect._tcp").first(8000) ?: return false
-        return try {
-            adb = Adb.connect(found.first, found.second, key, cert)
-            true
-        } catch (e: Exception) {
-            Log.w("Molt", "connect", e)
-            false
-        }
+        Finder(context, "_adb-tls-connect._tcp").first(5000)?.let { if (dial(it.first, it.second)) return true }
+        // Android 12 sometimes forgets to announce the port. Then the few ports that something uses are tried.
+        return used().any { dial("127.0.0.1", it) }
     }
+
+    private fun dial(host: String, port: Int): Boolean = try {
+        adb = Adb.connect(host, port, key, cert)
+        true
+    } catch (e: Exception) {
+        Log.w("Molt", "connect to $port: ${e.message}")
+        false
+    }
+
+    /** Ports of this device that a program listens on, in the range that Android uses for Wireless debugging. */
+    fun used(): List<Int> = (30000..60999).filter { Finder.taken(it) }.also { Log.i("Molt", "${it.size} ports in use") }
 
     fun debugging() = Settings.Global.getInt(context.contentResolver, "adb_wifi_enabled", 0) == 1
 
@@ -207,6 +213,6 @@ class Shell(private val context: Context) {
         private fun mine(host: String) = NetworkInterface.getNetworkInterfaces().asSequence().any { n -> n.inetAddresses.asSequence().any { it.hostAddress == host } }
 
         /** An old announcement names a port that nothing uses any more. */
-        private fun taken(port: Int) = try { ServerSocket().use { it.bind(InetSocketAddress("127.0.0.1", port), 1) }; false } catch (_: Exception) { true }
+        companion object { fun taken(port: Int) = try { ServerSocket().use { it.bind(InetSocketAddress("127.0.0.1", port), 1) }; false } catch (_: Exception) { true } }
     }
 }

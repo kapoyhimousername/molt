@@ -9,7 +9,9 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import kotlin.concurrent.thread
 
 /**
@@ -31,7 +33,10 @@ class PairingService : Service() {
             START -> {
                 show(note("Waiting for the pairing code", "Tap \"Pair device with pairing code\" on the page Wireless debugging."))
                 finder?.stop()
-                finder = Shell.Finder(this, "_adb-tls-pairing._tcp").also { it.start { host, port -> ask(host, port) } }
+                var seen = false
+                finder = Shell.Finder(this, "_adb-tls-pairing._tcp").also { it.start { host, port -> seen = true; ask(host, port) } }
+                // Without an announcement, the code can still be typed. Molt then tries the ports that are in use.
+                Handler(Looper.getMainLooper()).postDelayed({ if (!seen && finder != null) ask("127.0.0.1", 0) }, 25000)
             }
             REPLY -> {
                 val code = RemoteInput.getResultsFromIntent(intent)?.getCharSequence(CODE)?.filter { it.isDigit() }?.toString() ?: ""
@@ -40,12 +45,12 @@ class PairingService : Service() {
                 show(note("Pairing", "This takes a few seconds."))
                 thread {
                     val error = try {
-                        if (molt.host.shell.pair(host, port, code)) "" else "The device refused the pairing."
+                        if (if (port > 0) molt.host.shell.pair(host, port, code) else molt.host.shell.used().any { p -> runCatching { molt.host.shell.pair(host, p, code) }.getOrDefault(false) }) "" else "The device refused the pairing."
                     } catch (e: Exception) {
                         if (code.length != 6) "The code has six digits." else "The code is wrong or its page was closed. Open the page again and type the new code."
                     }
                     if (error.isEmpty()) {
-                        finder?.stop()
+                        finder?.stop(); finder = null
                         show(note("Paired", "Open Molt again.", open = true))
                         molt.store.paired()
                     } else ask(host, port, error)
@@ -56,7 +61,7 @@ class PairingService : Service() {
         return START_NOT_STICKY
     }
 
-    override fun onDestroy() { finder?.stop(); super.onDestroy() }
+    override fun onDestroy() { finder?.stop(); finder = null; super.onDestroy() }
 
     private fun show(n: Notification) = startForeground(NUMBER, n)
 
