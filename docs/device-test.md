@@ -50,6 +50,7 @@ In part 3, leave the device locked until the program says "Unlock the device now
 | `restart` | Which changes survived, which keyboards run before the unlock, and the USB state before and after |
 | `gaps` | How long the PC did not see the device, and what brought it back |
 | `leftovers` | What an interrupted test had left, and its undo |
+| `last_undo` | Only when a step ended between a change and its undo: the undo at the end of the test |
 
 The serial number, accounts, phone numbers, network names and addresses are left out or replaced. The file names all installed apps, so it shows which apps you use.
 
