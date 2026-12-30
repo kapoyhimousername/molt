@@ -2,7 +2,7 @@
 # Builds the Fedora package into dist/. Needs: sudo dnf install rpm-build rpmdevtools python3-devel pyproject-rpm-macros desktop-file-utils
 set -e
 cd "$(dirname "$0")/../.."
-version=$(python3 -c 'import re; print(re.search(r"\"(.+?)\"", open("src/molt/__init__.py").read()).group(1).replace(".dev", "~dev"))')
+version=$(python3 -c 'import re; print(re.search(r"__version__ = \"(.+?)\"", open("src/molt/__init__.py").read()).group(1).replace(".dev", "~dev"))')
 top=$(mktemp -d)
 mkdir -p "$top/SOURCES" dist
 git archive --prefix=molt/ -o "$top/SOURCES/molt.tar.gz" HEAD

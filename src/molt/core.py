@@ -329,10 +329,18 @@ def find_adb(settings):
 LOG = link.Log()  # main() sets the file. Without main() nothing is written.
 
 
+# On the phone there is no adb program. The app sets an object here that talks to the ADB service of its own device:
+# run(args, timeout) returns (exit code, stdout, stderr) as bytes, and open(command) returns a running shell command
+# with the attributes stdout and stderr, and the methods poll, kill and wait, like subprocess.Popen.
+TRANSPORT = None
+
+
 class Adb(object):
     def __init__(self, settings, log=None):
         cmd = settings.get("adb_command") or []
-        if cmd:
+        if TRANSPORT:
+            self.adb_path, self.base = "", []
+        elif cmd:
             self.base = [str(x) for x in cmd]
             self.adb_path = ""
         else:
@@ -356,7 +364,11 @@ class Adb(object):
         self.calls += 1
         self.log.command(args)
         try:
-            p = subprocess.run(full, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL, timeout=timeout, creationflags=NO_WINDOW)
+            if TRANSPORT:
+                code, got, wrong = TRANSPORT.run(list(args), timeout)
+            else:
+                p = subprocess.run(full, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL, timeout=timeout, creationflags=NO_WINDOW)
+                code, got, wrong = p.returncode, p.stdout, p.stderr
         except subprocess.TimeoutExpired:
             self.log.write("E", "adb", "timed out after %ss" % timeout)
             raise ToolError("adb command timed out after %ss: %s" % (timeout, " ".join(args[:3])))
@@ -366,11 +378,17 @@ class Adb(object):
         def clean(b):
             t = b.decode("utf-8", "replace").replace("\r\n", "\n").replace("\r", "")
             return "\n".join(l for l in t.split("\n") if not l.startswith("* daemon"))
-        out, err = clean(p.stdout), clean(p.stderr)
+        out, err = clean(got), clean(wrong)
         if args[:1] == ["devices"]:
             self.log.hide(*[n for n, _state in link.parse_devices(out) if not link.is_wireless(n)])
-        self.log.answer(args, p.returncode, out, err)
-        return p.returncode, out, err
+        self.log.answer(args, code, out, err)
+        return code, out, err
+
+    def open(self, command):
+        """A shell command that keeps running, such as logcat. The caller reads stdout line by line and ends it with kill."""
+        if TRANSPORT:
+            return TRANSPORT.open(command)
+        return subprocess.Popen(self.base + (["-s", self.serial] if self.serial else []) + ["shell", command], stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL, creationflags=NO_WINDOW)
 
     def shell(self, command, timeout=120):
         """Run ONE device-side command line. stdout and stderr are combined (like 2>&1)."""

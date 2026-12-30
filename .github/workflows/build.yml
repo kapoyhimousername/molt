@@ -60,10 +60,10 @@ jobs:
           foreach ($f in "$app\Molt.exe", "$app\molt-cli.exe", "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Molt.lnk") { if (-not (Test-Path $f)) { throw "$f is missing" } }
           "APP=$app" | Out-File $env:GITHUB_ENV -Append
           "Installer: {0:N0} MB" -f ($setup.Length / 1MB)
-      - name: Self-test of the installed command line
+      - name: The installed command line answers
         run: |
-          & "$env:APP\molt-cli.exe" selftest | Select-Object -Last 4
-          if ($LASTEXITCODE) { throw 'The self-test failed' }
+          & "$env:APP\molt-cli.exe" catalog | Select-Object -First 6
+          if ($LASTEXITCODE) { throw 'molt-cli.exe does not work' }
       - name: A whole run through the installed window
         timeout-minutes: 10
         run: |

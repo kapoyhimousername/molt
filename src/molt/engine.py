@@ -103,8 +103,11 @@ class Engine:
 
     def look(self):
         try:
-            p = subprocess.run(self._adb_base() + ["devices", "-l"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, timeout=20, creationflags=core.NO_WINDOW)
-            rows = link.parse_devices(p.stdout.decode("utf-8", "replace").replace("\r", ""))
+            if core.TRANSPORT:
+                out = core.TRANSPORT.run(["devices", "-l"], 20)[1]
+            else:
+                out = subprocess.run(self._adb_base() + ["devices", "-l"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, timeout=20, creationflags=core.NO_WINDOW).stdout
+            rows = link.parse_devices(out.decode("utf-8", "replace").replace("\r", ""))
         except (core.ToolError, OSError, subprocess.SubprocessError):
             rows = None
         state = "noadb" if rows is None else "none"
@@ -577,8 +580,7 @@ class Engine:
         if not on:
             return False
         _s, adb, _dev, _did = self.context()
-        command = "logcat -v threadtime -T 200"
-        p = subprocess.Popen(adb.base + ["-s", adb.serial, "shell", command], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, creationflags=core.NO_WINDOW)
+        p = adb.open("logcat -v threadtime -T 200 2>&1")
         self.logcat = p
 
         def pump():

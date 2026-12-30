@@ -108,8 +108,7 @@ def save_icon(cache, item):
 
 def _stream(device, command, silence):
     """Yields the lines of a command on the device. The last item is the text of stderr."""
-    full = list(device.base) + (["-s", device.serial] if device.serial else []) + ["shell", command]
-    p = subprocess.Popen(full, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL, creationflags=NO_WINDOW)
+    p = device.open(command)
     lines, errors = queue.Queue(), []
 
     def read_out():

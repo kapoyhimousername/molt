@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from molt import onphone
+from molt import core, onphone
 
 ROOT = Path(__file__).resolve().parents[1]
 JAR = Path(onphone.DATA, "molt-helper.jar")
@@ -31,6 +31,7 @@ TOTAL, DONE = line(total=2, version="1.0.0", locale="en-US", context=True), line
 class Device:
     """adb as a Python script. It prints the given text and ends."""
     serial = "TEST"
+    open = core.Adb.open
 
     def __init__(self, tmp_path, text="", err="", there=True, run=(0, "", ""), wait=0):
         self.commands, self.pushed, self.answer = [], [], run
