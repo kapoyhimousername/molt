@@ -123,7 +123,7 @@ Linux is an equal part of the first release. The build server clicks through a w
 | Q73 | All documents are current before the release, the files for assistants among them | done, 2026-12-31. Every `.md` file outside of the archive was read. The largest corrections: README, the knowledge files for assistants (they still said that OriginOS 7 refuses everything), features, icons, device pictures, commands |
 | Q74 | A description of the repository that sounds professional and is true | done, 2026-12-31. First paragraph of `README.md`. The text for the page on GitHub is in [releasing.md](releasing.md), and the owner pastes it |
 | Q75 | Every file and folder is named with its purpose, also those that are used rarely | done, 2026-12-31, [files.md](files.md), kept complete by `tests/test_files.py` |
-| Q76 | No dead files | done, 2026-12-31. Removed: 29 icon sizes that nothing read. Now used: `KNOWLEDGE_NETWORK.md`, which two files named and no code copied, and the picture of the Xiaomi 13, which had no model code |
+| Q76 | No dead files | done, 2026-12-31. 29 icon sizes that no program loads were removed, and restored on the same day because the owner wants to keep them. [files.md](files.md) says what they are for. Now used: `KNOWLEDGE_NETWORK.md`, which two files named and no code copied, and the picture of the Xiaomi 13, which had no model code |
 | Q77 | What the memory of the assistant knows and the repository did not | done, 2026-12-31, [continue.md](continue.md), "What the owner wants" |
 | Q78 | The release happens after Q73 to Q77 are in the repository, on one new build | N6 |
 

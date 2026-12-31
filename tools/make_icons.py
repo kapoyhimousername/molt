@@ -9,9 +9,9 @@ Input (each a transparent square PNG, 2048 x 2048):
 Output:
     assets/icons/Molt.ico              app, taskbar, Start menu, installer: the square logo
     assets/icons/Molt-phone.ico        the phone-shaped logo, for places that have room for a tall mark
-    assets/icons/png/square-256.png    README
-    assets/icons/png/square-1024.png   source of tools/make_installer_images.py
-    assets/icons/png/phone-1024.png    source of tools/make_android_icons.py
+    assets/icons/png/<shape>-<N>.png   every size as a single PNG, plus 512 and 1024. The README shows square-256,
+                                       tools/make_installer_images.py reads square-1024 and tools/make_android_icons.py phone-1024.
+                                       The others are for viewing and for use outside of Molt. The owner wants to keep them.
     assets/brand/icon-preview.png      every size on light and dark backgrounds, for a visual check
     src/molt/data/brand/app/molt-<N>.png   the icon of the window and of the Linux menu
     src/molt/data/brand/square-simple.png, phone-detailed.png   the logos inside the window and the review page
@@ -39,8 +39,6 @@ except ImportError:
 # Every size that Windows 11 asks for at 100 to 400% scaling, so it never has to scale the taskbar icon itself.
 ICO_SIZES = [16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 256]
 EXTRA_PNG_SIZES = [512, 1024]
-# Only these are written as PNG. Every other size is inside the .ico files, and a copy that nothing reads would be a dead file.
-KEPT_PNG = {"square": (256, 1024), "phone": (1024,)}
 WINDOW_SIZES = [16, 20, 24, 32, 40, 48, 64, 96, 256, 512]     # gui/app.py loads the folder, and the Fedora package names most of them
 SIMPLE_UP_TO = 48
 ROOT = Path(__file__).resolve().parent.parent
@@ -324,8 +322,7 @@ def build(shape, ico_name):
         if size <= RIM_UP_TO:
             im = add_rim(im)
             print(f"  {name} {size:>3} px: outline at 3:1 or better: {edge_share(im, (32, 32, 32)):4.0%} on dark, {edge_share(im, (243, 243, 243)):4.0%} on light")
-        if size in KEPT_PNG[name]:
-            im.save(out / "png" / f"{name}-{size}.png", optimize=True)
+        im.save(out / "png" / f"{name}-{size}.png", optimize=True)
         images[size] = im
     write_ico(out / ico_name, {n: images[n] for n in ICO_SIZES})
     found, count = verify_ico(out / ico_name, ICO_SIZES)

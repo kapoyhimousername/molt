@@ -243,13 +243,19 @@ Made by `tools/make_icons.py`.
 
 ## `assets/icons/png/`
 
-Made by `tools/make_icons.py`. Other sizes are only inside the `.ico` files.
+Made by `tools/make_icons.py`: the square and the phone-shaped logo as single PNG files in 16 sizes each. Three of them are read by something in the repository. The owner keeps the others for viewing one size and for use outside of Molt, because an `.ico` file does not open everywhere. No program loads them.
 
 | File | Purpose |
 | --- | --- |
 | `square-256.png` | Picture at the top of the README |
 | `square-1024.png` | Source of the small pictures of the installer |
 | `phone-1024.png` | Source of the launcher icon for Android |
+| `square-16.png`, `square-20.png`, `square-24.png`, `square-30.png`, `square-32.png`, `square-36.png`, `square-40.png`, `square-48.png` | Square logo, simple version. The same pictures as in `Molt.ico` |
+| `square-60.png`, `square-64.png`, `square-72.png`, `square-80.png`, `square-96.png` | Square logo, detailed version. The same pictures as in `Molt.ico` |
+| `square-512.png` | Square logo for places that need a larger picture than `Molt.ico` holds |
+| `phone-16.png`, `phone-20.png`, `phone-24.png`, `phone-30.png`, `phone-32.png`, `phone-36.png`, `phone-40.png`, `phone-48.png` | Phone-shaped logo, simple version. The same pictures as in `Molt-phone.ico` |
+| `phone-60.png`, `phone-64.png`, `phone-72.png`, `phone-80.png`, `phone-96.png`, `phone-256.png` | Phone-shaped logo, detailed version. The same pictures as in `Molt-phone.ico` |
+| `phone-512.png` | Phone-shaped logo for places that need a larger picture than `Molt-phone.ico` holds |
 
 ## `assets/installer/`
 

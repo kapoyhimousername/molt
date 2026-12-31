@@ -30,7 +30,7 @@ This file is the entry point for every contributor, human or LLM. Read it, then 
 13. An entry of the catalog names a source that was opened. Without one, its evidence is `unverified`.
 14. `data/roms.json` holds only what a real device answered. A report of others belongs into the entry of the app or into docs/devices.md.
 15. Export, device test and synchronization share one form (`src/molt/knowledge.py`). A new fact goes into `FACTS` or `collect`, so that all three get it.
-16. Every file has a purpose and a row in `docs/files.md`. `tests/test_files.py` fails without it. Remove a file that nothing uses, in place of describing it as unused.
+16. Every file has a purpose and a row in `docs/files.md`. `tests/test_files.py` fails without it. When nothing uses a file, name it to the owner with the reason, and remove it only after his answer.
 
 ## Before a commit
 
