@@ -3,6 +3,7 @@ import QtQuick
 // A short message at the lower edge, on a clear pane of glass.
 Item {
     id: t
+    objectName: "floating"
     property real base: 0
     readonly property bool shown: Store.toast !== ""
     property string kept: ""

@@ -37,6 +37,9 @@ Each row is a fault that happened. Read the row before you change the code it na
 | Silence was reported as "partial" and left the app-op POST_NOTIFICATION at "allow" | Since Android 13 the permission decides about it | `act_mute` leaves the app-op alone when the permission can be read | `tests/test_roms.py` |
 | On HyperOS, Repair would report limited apps after every restart | The ROM lifts RUN_ANY_IN_BACKGROUND at the start | `cmd_finish` sets it once more, notes it and does not expect it again | `tests/test_roms.py` |
 | The device test left out the uninstall when an earlier test had left its app suspended | The apps were read before the open changes were undone | `probe.test` undoes them first | `tests/test_probe.py` |
+| **Start pairing** lay under the bar on a phone of 411 x 731 dp (run 52927137106, Android 12) | The panel **Devices that work** stood above the steps | `ui/Pages.kt`: the panel stands below the steps | the emulator run, `run.sh --check` |
+| Sheets and the loading screen were laid out for a window of 400 x 800 | They read `LocalRoom` outside the place that sets it, and got its default | `ui/Window.kt`: `Sheets`, `Opening` and `Toast` provide their own `Room` | `run.sh --check` |
+| With large letters, words broke in the middle and keys lay over text | Words and key shared a row in every width | `ui/Kit.kt`: `tight`, `Split`, `Searched`, `held` | `run.sh --check` |
 
 ## Window
 
@@ -47,6 +50,10 @@ Each row is a fault that happened. Read the row before you change the code it na
 | A remembered device showed "Android undefined" | The list of known devices holds no version | `DevicePage` leaves the line out | pictures |
 | The type `Pane` was not found | Qt Quick Controls has a type with this name | The part is called `GlassPane` | every start |
 | Text of private settings and the lock screen record were in the log | They were written as the device printed them | `link.mask`, `knowledge.SAFE` and `SECRET` | `tests/test_probe.py`, `tests/test_knowledge.py` |
+| At large text sizes, words were shortened or broken, and buttons were wider than the page | Fixed heights, one line for each text, and thresholds in pixels that ignored the text size | The rows measure their text. `Btn.qml` wraps in a `Flow`. `Main.qml` limits the text size to the window | `--layout-check` |
+| The entries **Help** and **Dark theme** of the menu covered each other at 150% text in a low window | The height of the menu used 16 px for margins that grow with the text | `Sidebar.qml` | `--layout-check` |
+| Rows of the app list could cover each other after a change of the window size | The list keeps the place of a row when only its height changes | `AppsPage.qml`: `forceLayout` after a change of width or text size | `--layout-check` |
+| The layout check did not see faults below the edge of the window | It skipped everything outside the visible part | `windowtest.py`: `check` measures the whole page | |
 
 The defects of the prototype, cndebloat 1.0.1, are in [tracker.md](tracker.md).
 

@@ -47,7 +47,7 @@ Item {
                 Line1 { text: "Motion"; Seg { low: true; width: Theme.px(200); options: ["System", "All", "Less"]; index: ["system", "full", "reduced"].indexOf(Store.backend.motion); onPicked: i => Store.backend.setMotion(["system", "full", "reduced"][i]) } }
                 Line1 { text: "Colors"; Seg { low: true; width: Theme.px(200); options: ["System", "Light", "Dark"]; index: ["auto", "light", "dark"].indexOf(Store.backend.look); onPicked: i => Store.backend.setLook(["auto", "light", "dark"][i]) } } }
             Column { width: parent.width; spacing: Theme.px(4)
-                Item { width: parent.width; height: Theme.px(30); T { text: "Uninstall helper for Android 17"; anchors.verticalCenter: parent.verticalCenter; w: 500; width: parent.width - Theme.px(60); elide: Text.ElideRight }
+                Item { width: parent.width; height: Math.max(Theme.px(30), h17t.implicitHeight); T { id: h17t; text: "Uninstall helper for Android 17"; anchors.verticalCenter: parent.verticalCenter; w: 500; width: parent.width - Theme.px(60); wrapMode: Text.Wrap }
                     Sw { id: h17; anchors { right: parent.right; verticalCenter: parent.verticalCenter } tone: Theme.orange; label: "Uninstall helper for Android 17"; onToggled: Store.call("option", { key: "android17_uninstall", value: !on }, d => on = d); Component.onCompleted: Store.call("option", { key: "android17_uninstall" }, d => on = d) } }
                 P { width: parent.width; size: 12.5; lines: ["Android 17 does not let a PC uninstall system apps. With this switch Molt asks the package service of the device directly.", "It is tested on a OnePlus Pad Pro with ColorOS 17 and on Google's Android. Undo works the same way."] } }
             Column { width: parent.width; spacing: 2
@@ -57,9 +57,10 @@ Item {
             T { width: parent.width; text: "GPL-3.0-or-later"; size: 11.5; tone: Theme.tx3 }
         }
     }
-    component Line1: Item { property string text; default property alias inner: r1.data; width: parent.width; height: Theme.px(30); T { text: parent.text; anchors.verticalCenter: parent.verticalCenter; w: 500 } Row { id: r1; anchors { right: parent.right; verticalCenter: parent.verticalCenter } } }
-    component Item1: Press { property string icon; property string text; width: parent.width; height: Theme.px(40); radius: 12; label: text; opacity: enabled ? 1 : 0.45
-        Glyph { x: Theme.px(8); anchors.verticalCenter: parent.verticalCenter; name: parent.icon; size: Theme.px(18); color: Theme.tx2 } T { x: Theme.px(38); width: parent.width - x - 6; anchors.verticalCenter: parent.verticalCenter; text: parent.text; elide: Text.ElideRight } }
+    component Line1: Item { id: l1; property string text; default property alias inner: r1.data; readonly property bool stacked: width < Theme.px(290); width: parent.width; height: stacked ? l1t.implicitHeight + Theme.px(34) : Theme.px(30)      // the word above its choice when there is no room beside it
+        T { id: l1t; text: l1.text; y: l1.stacked ? 0 : (l1.height - height) / 2; w: 500 } Row { id: r1; anchors { right: l1.stacked ? undefined : l1.right; bottom: l1.bottom } } }
+    component Item1: Press { property string icon; property string text; width: parent.width; height: Math.max(Theme.px(40), i1t.implicitHeight + Theme.px(12)); radius: 12; label: text; opacity: enabled ? 1 : 0.45
+        Glyph { x: Theme.px(8); anchors.verticalCenter: parent.verticalCenter; name: parent.icon; size: Theme.px(18); color: Theme.tx2 } T { id: i1t; x: Theme.px(38); width: parent.width - x - 6; anchors.verticalCenter: parent.verticalCenter; text: parent.text; wrapMode: Text.Wrap } }
 
     Component {
         id: wifi
@@ -132,7 +133,7 @@ Item {
             P { visible: Store.testError !== ""; width: parent.width; tone: Theme.orange; lines: [Store.testError, "Run the test again. It undoes the changes that are still open before it does anything else."] }
             P { visible: !!Store.testResult; width: parent.width; lines: Store.testResult ? [Store.testResult.managed ? "An app manages this device, so the test changed nothing." : Store.testResult.failed.length ? "These parts failed, and the result says why: " + Store.testResult.failed.join(", ") + "." : "Every part worked, and every change is undone."] : [] }
             Flow { width: parent.width; spacing: Theme.px(8)
-                Btn { visible: !Store.testing; kind: tt.over && !Store.testError ? "" : "main"; text: tt.fresh ? "Start the test" : "Test again"; enabled: Store.live; onClicked: Store.startTest(tt.restart) }
+                Btn { visible: !Store.testing; kind: tt.over && !Store.testError ? "plain" : "main"; text: tt.fresh ? "Start the test" : "Test again"; enabled: Store.live; onClicked: Store.startTest(tt.restart) }
                 Btn { visible: !!Store.testResult; kind: "main"; text: "Save the result"; onClicked: resultFile.open() }
                 Btn { visible: Store.testing; text: "Hide"; tip: "The test goes on"; onClicked: Store.sheet = "" } }
             FileDialog { id: resultFile; fileMode: FileDialog.SaveFile; nameFilters: ["ZIP file (*.zip)"]; defaultSuffix: "zip"; currentFolder: StandardPaths.writableLocation(StandardPaths.DesktopLocation); currentFile: currentFolder + "/" + (Store.testResult ? Store.testResult.file : "test.zip"); onAccepted: Store.saveTest(Store.backend.localPath(selectedFile)) }

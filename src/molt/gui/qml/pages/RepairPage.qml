@@ -5,7 +5,7 @@ import "../parts"
 Scroll {
     id: g
     readonly property var d: Store.drift
-    pad: Theme.px(width < 560 ? 14 : 26)
+    pad: Theme.px(width < Theme.px(560) ? 14 : 26)
     Column {
         width: parent.width; spacing: Theme.px(14)
         Item { width: parent.width; height: Math.max(Theme.px(36), h.implicitHeight)
@@ -16,12 +16,12 @@ Scroll {
         Panel {
             visible: !!g.d && g.d.items.length > 0; width: parent.width
             Repeater { model: g.d ? g.d.items : []
-                Item { id: r; required property var modelData; required property int index; width: parent.width; height: Theme.px(54)
+                Item { id: r; required property var modelData; required property int index; width: parent.width; height: Math.max(Theme.px(54), said.implicitHeight + Theme.px(14))
                     Rectangle { visible: r.index > 0; x: Theme.px(58); width: parent.width - x - 14; height: 1; color: Theme.line }
                     AppIcon { x: Theme.px(12); anchors.verticalCenter: parent.verticalCenter; width: Theme.px(34); height: width; size: width; file: (Store.byPkg[r.modelData.package] || {}).icon || ""; glyph: "box"; pkg: r.modelData.package }
-                    Column { x: Theme.px(58); width: parent.width - x - 14; anchors.verticalCenter: parent.verticalCenter
-                        T { width: parent.width; text: r.modelData.name; w: 600; elide: Text.ElideRight }
-                        T { width: parent.width; size: 13; tone: Theme.tx2; elide: Text.ElideRight; text: r.modelData.action === "mute" ? "Can send notifications again" : r.modelData.action === "setting" ? "Has another value again" : "On again" } } } }
+                    Column { id: said; x: Theme.px(58); width: parent.width - x - 14; anchors.verticalCenter: parent.verticalCenter
+                        T { width: parent.width; text: r.modelData.name; w: 600; wrapMode: Text.Wrap }
+                        T { width: parent.width; size: 13; tone: Theme.tx2; wrapMode: Text.Wrap; text: r.modelData.action === "mute" ? "Can send notifications again" : r.modelData.action === "setting" ? "Has another value again" : "On again" } } } }
         }
         Column {
             visible: !!g.d && g.d.new.length > 0; width: parent.width; spacing: Theme.px(8); topPadding: Theme.px(8)

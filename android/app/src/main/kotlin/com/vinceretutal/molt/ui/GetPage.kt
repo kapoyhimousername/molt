@@ -16,9 +16,9 @@ import org.json.JSONObject
 @Composable
 fun GetPage(s: Store) {
     var q by remember { mutableStateOf("") }
-    val wide = LocalRoom.current.width >= 760.dp
+    val wide = !tight(760)
     Page("", most = 1080.dp) {
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { T("Get apps", 27f, 640); Field(q, "Search", Modifier.weight(1f), "find") { q = it }; HelpKey() }
+        Searched("Get apps", q, "Search", { q = it }) { HelpKey() }
         if (s.official.isEmpty()) Track(null, Modifier.fillMaxWidth())
         val hits = s.official.filter { q.isBlank() || q.trim().lowercase() in (it.getString("name") + " " + it.getString("does")).lowercase() }
         val brand = hits.filter { it.getString("kind") == "official" && it.getBoolean("fits") }
@@ -39,13 +39,12 @@ private fun Offers(title: String, list: List<JSONObject>, s: Store, modifier: Mo
     Panel { list.forEachIndexed { i, o ->
         if (i > 0) Line(16.dp)
         val id = o.getString("id"); val have = o.text("installed"); val now = s.getting[id]
-        Row(Modifier.fillMaxWidth().padding(16.dp, 11.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                T(o.getString("name"), 15f, 600); T(o.getString("does") + o.text("needs").let { if (it.isEmpty()) "" else " $it" }, 13f, tone = look.tx2)
-                T(if (have.isNotEmpty()) "Version $have is installed" else "${maxOf(1, o.optLong("size") / 1_000_000)} MB", 12.5f, tone = if (have.isNotEmpty()) look.green else look.tx3)
-            }
+        Split(Modifier.padding(16.dp, 11.dp), 10.dp, end = { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (o.text("starts").isNotEmpty() && have.isNotEmpty() && s.connected) Btn("Start", tiny = true, busy = s.busy["official_start"] == true) { s.call("official_start", JSONObject().put("id", id)) { s.say("Shizuku is running") } }
             Btn(now ?: if (have.isEmpty()) "Install" else "Update", tiny = true, busy = now != null) { s.getOfficial(id) }
+        } }) {
+                T(o.getString("name"), 15f, 600); T(o.getString("does") + o.text("needs").let { if (it.isEmpty()) "" else " $it" }, 13f, tone = look.tx2)
+                T(if (have.isNotEmpty()) "Version $have is installed" else "${maxOf(1, o.optLong("size") / 1_000_000)} MB", 12.5f, tone = if (have.isNotEmpty()) look.green else look.tx3)
         }
     } }
 }

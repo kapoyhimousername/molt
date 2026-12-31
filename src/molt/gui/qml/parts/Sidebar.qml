@@ -16,7 +16,7 @@ Item {
         contentHeight: col.height; clip: true; boundsBehavior: Flickable.StopAtBounds
         Item {
             id: col
-            width: f.width; height: Math.max(f.height, top.implicitHeight + foot.height + 16)
+            width: f.width; height: Math.max(f.height, top.implicitHeight + foot.height + Theme.px(24))
             Column {
                 id: top
                 x: Theme.px(10); y: Theme.px(10); width: parent.width - 2 * x; spacing: Theme.px(12)

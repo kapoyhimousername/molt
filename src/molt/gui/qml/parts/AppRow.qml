@@ -36,8 +36,8 @@ Item {
             x: Theme.px(58); anchors.verticalCenter: parent.verticalCenter
             width: parent.width - x - tail.width - Theme.px(22)
             columns: r.roomy ? 2 : 1; columnSpacing: Theme.px(14); verticalItemAlignment: Grid.AlignVCenter
-            T { id: nm; width: r.roomy ? Theme.px(200) : parent.width; text: r.a.name; w: 600; elide: Text.ElideRight; maximumLineCount: 2; wrapMode: r.roomy ? Text.Wrap : Text.NoWrap }
-            T { width: r.roomy ? parent.width - nm.width - parent.columnSpacing : parent.width; text: r.a.twin ? r.a.package : r.a.does || ""; size: 13; tone: Theme.tx2; elide: Text.ElideRight; visible: text !== "" }
+            T { id: nm; width: r.roomy ? Theme.px(200) : parent.width; text: r.a.name; w: 600; wrapMode: Text.Wrap }
+            T { width: r.roomy ? parent.width - nm.width - parent.columnSpacing : parent.width; text: r.a.twin ? r.a.package : r.a.does || ""; size: 13; tone: Theme.tx2; wrapMode: Text.Wrap; visible: text !== "" }
         }
         Row {
             id: tail
@@ -63,13 +63,15 @@ Item {
             P { visible: (r.a.careful || "") !== ""; width: parent.room; tone: Theme.orange; strong: Theme.orange; lines: [r.a.careful || ""] }
             P { visible: (r.a.needs || "") !== ""; width: parent.room; tone: Theme.tx; lines: [r.a.needs || ""] }
             Btn { visible: r.a.group === "K"; tiny: true; icon: "keys"; text: "Replace the keyboard"; onClicked: { Store.sheet = "keyboard"; Store.loadBoards() } }
-            Seg { visible: r.can && r.a.options.length > 1; width: Math.min(parent.room, Theme.px(96) * r.a.options.length); options: r.a.options.map(o => Store.verbs[o]); index: r.a.options.indexOf(parent.act); label: "What to do with " + r.a.name; onPicked: i => Store.choose(r.a.package, r.a.options[i]) }
+            Flow { visible: r.can && r.a.options.length > 1 && !segs.visible; width: parent.room; spacing: Theme.px(6)       // too narrow for the words beside each other
+                Repeater { model: r.a.options; Btn { required property string modelData; readonly property bool on: parent.parent.act === modelData; tiny: true; text: Store.verbs[modelData]; fill: on ? Qt.alpha(Theme.blue, 0.24) : Theme.up; tone: on ? Theme.blue : Theme.tx; onClicked: Store.choose(r.a.package, modelData) } } }
+            Seg { id: segs; visible: r.can && r.a.options.length > 1 && parent.room >= Theme.px(66) * r.a.options.length; width: Math.min(parent.room, Theme.px(96) * r.a.options.length); options: r.a.options.map(o => Store.verbs[o]); index: r.a.options.indexOf(parent.act); label: "What to do with " + r.a.name; onPicked: i => Store.choose(r.a.package, r.a.options[i]) }
             Facts {
                 width: parent.room
                 list: [["Now", r.done ? r.a.state + (r.a.by ? ", changed by Molt" : ", changed outside Molt") : r.a.state === "limited" ? "Limited" : "On"], ["What it does", r.a.does], ["You lose", r.a.lose], ["What changes", r.can ? Store.how(parent.act) : ""], ["On this ROM", r.a.refuse], ["Note", r.a.note], ["Evidence", r.a.evidence ? r.a.evidence.charAt(0).toUpperCase() + r.a.evidence.slice(1) : ""], ["Chinese name", r.a.local && r.a.local !== r.a.name ? r.a.local : ""], ["Package", r.a.package, "mono"]]
             }
-            Row { visible: !!r.a.free; spacing: Theme.px(10)
-                T { text: "Free replacement: " + (r.a.free || ""); size: 13.5; tone: Theme.tx2; anchors.verticalCenter: parent.verticalCenter }
+            Flow { visible: !!r.a.free; width: parent.room; spacing: Theme.px(10)
+                T { text: "Free replacement: " + (r.a.free || ""); size: 13.5; tone: Theme.tx2; width: Math.min(implicitWidth, parent.width); height: Math.max(Theme.px(32), implicitHeight); wrapMode: Text.Wrap }
                 Btn { tiny: true; icon: "load"; text: Store.getting[r.a.free_id] || "Install"; busy: !!Store.getting[r.a.free_id]; onClicked: Store.getOfficial(r.a.free_id) } }
             P { visible: !!r.a.page; width: parent.room; lines: [r.a.page || ""] }
             Btn { visible: !!r.a.page; tiny: true; icon: "setup"; text: "Open the switch on the " + Store.kind; onClicked: Store.call("open_page", { package: r.a.package }, () => Store.say("Look at the screen of the " + Store.kind)) }

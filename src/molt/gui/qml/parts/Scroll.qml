@@ -5,7 +5,7 @@ import QtQuick.Controls.Basic
 Flickable {
     id: f
     default property alias content: inner.data
-    property real pad: Theme.px(width < 520 ? 14 : 28)
+    property real pad: Theme.px(width < Theme.px(520) ? 14 : 28)
     property real most: 100000
     property bool middle: false
     readonly property real room: Math.min(most, width - 2 * pad)

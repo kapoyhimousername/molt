@@ -4,7 +4,7 @@ import "../parts"
 // Settings of the device, and sets of tweaks.
 Scroll {
     id: g
-    pad: Theme.px(width < 560 ? 14 : 28)
+    pad: Theme.px(width < Theme.px(560) ? 14 : 28)
     readonly property bool two: room >= Theme.px(820)
     property string query: ""
     property var openRow: ({})
@@ -34,7 +34,7 @@ Scroll {
                             Item { id: st; required property var modelData; required property int index; width: parent.width; height: Math.max(Theme.px(58), sc.implicitHeight + Theme.px(16))
                                 Rectangle { visible: st.index > 0; x: Theme.px(16); width: parent.width - 2 * x; height: 1; color: Theme.line }
                                 Column { id: sc; x: Theme.px(16); width: parent.width - x - sb.width - Theme.px(26); anchors.verticalCenter: parent.verticalCenter
-                                    T { width: parent.width; text: st.modelData.name; w: 600; elide: Text.ElideRight }
+                                    T { width: parent.width; text: st.modelData.name; w: 600; wrapMode: Text.Wrap }
                                     T { width: parent.width; wrapMode: Text.Wrap; size: 13; tone: Theme.tx2; text: st.modelData.text } }
                                 Btn { id: sb; anchors { right: parent.right; rightMargin: Theme.px(12); verticalCenter: parent.verticalCenter } tiny: true; text: "Use"; busy: !!Store.busy["tweak_set"]; onClicked: Store.useSet(st.modelData) } } } }
                     }

@@ -4,7 +4,7 @@ import "../parts"
 // Apps by other developers and free replacements. Molt loads them itself, checks the signature and installs them over ADB.
 Scroll {
     id: g
-    pad: Theme.px(width < 560 ? 14 : 28)
+    pad: Theme.px(width < Theme.px(560) ? 14 : 28)
     readonly property bool two: room >= Theme.px(820)
     property string query: ""
     readonly property var hits: Store.official.filter(o => query === "" || (o.name + " " + o.does).toLowerCase().indexOf(query.toLowerCase()) >= 0)
@@ -33,13 +33,14 @@ Scroll {
         required property var modelData
         required property int index
         readonly property var a: modelData
-        height: Math.max(Theme.px(60), oc.implicitHeight + Theme.px(18))
+        readonly property bool slim: width < Theme.px(330)       // the buttons stand below the words
+        height: Math.max(Theme.px(60), oc.implicitHeight + Theme.px(18) + (slim ? keys.height + Theme.px(6) : 0))
         Rectangle { visible: o.index > 0; x: Theme.px(16); width: parent.width - 2 * x; height: 1; color: Theme.line }
-        Column { id: oc; x: Theme.px(16); width: parent.width - x - keys.width - Theme.px(26); anchors.verticalCenter: parent.verticalCenter
+        Column { id: oc; x: Theme.px(16); width: parent.width - x - (o.slim ? Theme.px(14) : keys.width + Theme.px(26)); y: o.slim ? Theme.px(9) : (parent.height - height) / 2
             T { width: parent.width; text: o.a.name; w: 600; wrapMode: Text.Wrap }
             T { width: parent.width; wrapMode: Text.Wrap; size: 13; tone: Theme.tx2; text: o.a.does + (o.a.needs ? " " + o.a.needs : "") }
             T { width: parent.width; wrapMode: Text.Wrap; size: 12.5; tone: o.a.installed ? Theme.green : Theme.tx3; text: o.a.installed ? "Version " + o.a.installed + " is installed" : Math.max(1, Math.round(o.a.size / 1e6)) + " MB" } }
-        Row { id: keys; anchors { right: parent.right; rightMargin: Theme.px(12); verticalCenter: parent.verticalCenter } spacing: Theme.px(6)
+        Row { id: keys; y: o.slim ? parent.height - height - Theme.px(9) : (parent.height - height) / 2; anchors { right: parent.right; rightMargin: Theme.px(12) } spacing: Theme.px(6)
             Btn { visible: !!o.a.starts && o.a.installed !== ""; tiny: true; text: "Start"; busy: !!Store.busy.official_start; onClicked: Store.startOfficial(o.a.id) }
             Btn { tiny: true; text: Store.getting[o.a.id] || (o.a.installed ? "Update" : "Install"); busy: !!Store.getting[o.a.id]; onClicked: Store.getOfficial(o.a.id) } }
     }

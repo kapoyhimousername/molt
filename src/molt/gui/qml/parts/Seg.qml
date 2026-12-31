@@ -43,9 +43,10 @@ Item {
             Item {
                 required property int index
                 required property string modelData
-                readonly property real need: txt.implicitWidth + Theme.px(s.low ? 20 : 26)
+                readonly property real need: full.implicitWidth + Theme.px(s.low ? 20 : 26)
+                T { id: full; visible: false; text: modelData; size: txt.size; w: 650 }
                 x: s.pad + index * s.cell; width: s.cell; height: s.height
-                T { id: txt; anchors.centerIn: parent; text: modelData; size: s.low ? 12.5 : 13.5; w: s.index === index ? 650 : 550; tone: s.index === index ? Theme.tx : Theme.tx2; elide: Text.ElideRight; width: Math.min(implicitWidth, s.cell - 8)
+                T { id: txt; anchors.centerIn: parent; text: modelData; size: s.low ? 12.5 : 13.5; w: s.index === index ? 650 : 550; tone: s.index === index ? Theme.tx : Theme.tx2; width: s.cell - 8; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 9
                     Behavior on color { ColorAnimation { duration: Motion.normal } } }
             }
         }

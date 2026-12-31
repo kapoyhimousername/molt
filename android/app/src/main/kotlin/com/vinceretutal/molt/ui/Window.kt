@@ -141,7 +141,7 @@ fun Window(s: Store, pair: () -> Unit) {
                 if (!rail && !typing) CompositionLocalProvider(LocalBackdrop provides pageGlass) { Bar(s, Modifier.align(Alignment.BottomCenter).padding(bottom = foot + 6.dp, start = 10.dp, end = 10.dp)) }
             }
             if (veil > .01f) Box(Modifier.fillMaxSize().background((if (look.dark) Color(0x73101214) else Color(0x59E9ECEF)).copy(alpha = .4f * veil)).press("Close", enabled = veiled) { if (!s.opening && s.sheet != "intro") s.sheet = "" })      // the splash screen takes the touches too, and a tap beside the introduction must not end it
-            CompositionLocalProvider(LocalBackdrop provides all) {
+            CompositionLocalProvider(LocalBackdrop provides all, LocalRoom provides Room(minOf(maxWidth, 520.dp), maxHeight)) {      // a sheet has the width of a phone at most
                 Sheets(s)
                 Opening(s)
                 Toast(s, Modifier.align(Alignment.BottomCenter).imePadding().padding(bottom = below + if (s.page == "apps" && s.sel.isNotEmpty()) 78.dp else 8.dp, start = 16.dp, end = 16.dp))      // above the pill with the number of changes
@@ -210,7 +210,7 @@ private fun Bar(s: Store, modifier: Modifier) {
             val shut = p.first in LOCKED && !s.ready
             val size by animateFloatAsState(if (on) 1.12f else 1f, spring(.45f, 400f), label = "size")
             Column(Modifier.weight(1f).fillMaxHeight().onGloballyPositioned { places[p.first] = it.boundsInRoot() }.glass(19.dp, look.tone(p.third).copy(alpha = .5f), spot = .2f).press(p.second) { s.go(p.first) }.graphicsAlpha(if (shut) .55f else 1f), Arrangement.Center, Alignment.CenterHorizontally) {
-                Glyph(p.first, (21 * size).dp, look.tone(p.third)); T(p.second, 11f, if (on) 650 else 550, look.tx, lines = 1)
+                Glyph(p.first, (21 * size).dp, look.tone(p.third)); T(p.second, held(11f, 1.05f), if (on) 650 else 550, look.tx, lines = 1)
             }
         }
     }
@@ -232,7 +232,7 @@ private fun Rail(s: Store, width: Dp, words: Boolean, low: Boolean) {
                 val shut = p.first in LOCKED && !s.ready
                 val key = Modifier.fillMaxWidth().height(step - 4.dp).onGloballyPositioned { places[p.first] = it.boundsInRoot() }.glass(16.dp, look.tone(p.third).copy(alpha = .5f)).press(p.second) { s.go(p.first) }
                 if (words) Row(key.padding(horizontal = 14.dp).graphicsAlpha(if (shut) .55f else 1f), Arrangement.spacedBy(13.dp), Alignment.CenterVertically) { Glyph(p.first, 22.dp, look.tone(p.third)); T(p.second, 15f, if (i == cur) 650 else 500, if (i == cur) look.tx else look.tx2) }
-                else Column(key.semantics { contentDescription = p.second }.graphicsAlpha(if (shut) .55f else 1f), Arrangement.Center, Alignment.CenterHorizontally) { Glyph(p.first, 23.dp, look.tone(p.third)); if (!low) T(p.second, 11.5f, if (i == cur) 650 else 500, if (i == cur) look.tx else look.tx2, lines = 1) }
+                else Column(key.semantics { contentDescription = p.second }.graphicsAlpha(if (shut) .55f else 1f), Arrangement.Center, Alignment.CenterHorizontally) { Glyph(p.first, 23.dp, look.tone(p.third)); if (!low) T(p.second, held(11.5f, 1.2f), if (i == cur) 650 else 500, if (i == cur) look.tx else look.tx2, lines = 1) }
             }
         }
     }

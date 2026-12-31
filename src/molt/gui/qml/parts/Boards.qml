@@ -14,11 +14,11 @@ Column {
     Panel {
         visible: !!k.b; width: parent.width; color: Theme.well
         Repeater { model: k.b ? k.b.keyboards : []
-            Item { id: r; required property var modelData; required property int index; width: parent.width; height: Theme.px(52)
+            Item { id: r; required property var modelData; required property int index; width: parent.width; height: Math.max(Theme.px(52), said.implicitHeight + Theme.px(14))
                 Rectangle { visible: r.index > 0; x: Theme.px(16); width: parent.width - 2 * x; height: 1; color: Theme.line }
-                Column { x: Theme.px(16); width: parent.width - x - tl.width - Theme.px(24); anchors.verticalCenter: parent.verticalCenter
-                    T { width: parent.width; text: r.modelData.name; w: 600; elide: Text.ElideRight }
-                    T { width: parent.width; size: 13; tone: r.modelData.direct_boot ? Theme.tx2 : Theme.orange; elide: Text.ElideRight; text: r.modelData.direct_boot ? "Can start before the first unlock" : "Starts only after the first unlock" } }
+                Column { id: said; x: Theme.px(16); width: parent.width - x - tl.width - Theme.px(24); anchors.verticalCenter: parent.verticalCenter
+                    T { width: parent.width; text: r.modelData.name; w: 600; wrapMode: Text.Wrap }
+                    T { width: parent.width; size: 13; tone: r.modelData.direct_boot ? Theme.tx2 : Theme.orange; wrapMode: Text.Wrap; text: r.modelData.direct_boot ? "Can start before the first unlock" : "Starts only after the first unlock" } }
                 Row { id: tl; anchors { right: parent.right; rightMargin: Theme.px(14); verticalCenter: parent.verticalCenter }
                     T { visible: r.modelData.selected; text: "In use"; w: 600; size: 13; tone: Theme.green }
                     Btn { visible: !r.modelData.selected && r.modelData.kind === "replacement" && r.modelData.direct_boot; tiny: true; text: "Use"; busy: !!Store.busy.keyboard_use; onClicked: Store.call("keyboard_use", { package: r.modelData.package }, d => Store.boards = d) } } } }

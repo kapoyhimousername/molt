@@ -31,7 +31,8 @@ Window {
     property bool lookMotion: true
     property real lookText: 1
     Binding { target: Theme; property: "dark"; value: win.lookDark }
-    Binding { target: Theme; property: "text"; value: win.lookText }
+    // Windows allows a text size of 225 %. In a window too small for it, the largest size that still fits applies: the pages need a room of 340 x 240 at normal size.
+    Binding { target: Theme; property: "text"; value: Math.min(win.lookText, Math.max(1, Math.min(win.width / 340, win.height / 240))) }
     Binding { target: Motion; property: "on"; value: win.lookMotion }
     Connections {
         target: backend

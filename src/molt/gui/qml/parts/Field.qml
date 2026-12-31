@@ -5,6 +5,7 @@ Item {
     id: f
     property alias text: input.text
     property string hint: ""
+    property string brief: ""               // the hint where the long one does not fit
     property string icon: ""
     property real radius: 12
     property color fill: Theme.well
@@ -27,7 +28,8 @@ Item {
         Accessible.name: f.hint
         onTextEdited: f.edited(text)
         onAccepted: f.accepted()
-        T { visible: input.text === "" && !input.preeditText; text: f.hint; size: f.size; tone: Theme.tx3; anchors.verticalCenter: parent.verticalCenter; width: parent.width; elide: Text.ElideRight }
+        T { id: whole; visible: false; text: f.hint; size: f.size }
+        T { visible: input.text === "" && !input.preeditText; text: f.brief !== "" && whole.implicitWidth > width ? f.brief : f.hint; size: f.size; tone: Theme.tx3; anchors.verticalCenter: parent.verticalCenter; width: parent.width; elide: Text.ElideRight }
     }
     Press { id: clear; visible: input.text !== "" && f.icon === "find"; width: Theme.px(26); height: width; radius: 8; anchors { right: parent.right; rightMargin: 5; verticalCenter: parent.verticalCenter } label: "Clear"; onClicked: { input.text = ""; f.edited("") } Glyph { anchors.centerIn: parent; name: "close"; size: Theme.px(14); color: Theme.tx3 } }
     HoverHandler { cursorShape: Qt.IBeamCursor }

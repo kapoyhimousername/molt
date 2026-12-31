@@ -5,14 +5,14 @@ import "../parts"
 Item {
     id: g
     readonly property var d: Store.shown
-    readonly property bool two: width >= 700
+    readonly property bool two: width >= Theme.px(700)
     readonly property bool dockOn: Store.known.length > 1 && height > 470
     readonly property var colors: Store.colorsOf(d)
     Words { id: words }
     Scroll {
         id: page
         width: g.two ? g.width * 0.5 : g.width; height: g.height - (g.dockOn ? dock.height : 0)
-        pad: Theme.px(g.width < 520 ? 16 : 34); most: Theme.px(500); middle: true
+        pad: Theme.px(g.width < Theme.px(520) ? 16 : 34); most: Theme.px(500); middle: true
         Column {
             width: parent.width; spacing: Theme.px(g.height < 560 ? 14 : 22)
             Item {
@@ -22,7 +22,7 @@ Item {
             }
             Column {
                 width: parent.width; spacing: Theme.px(4)
-                T { width: parent.width; text: g.d ? g.d.name : "Connect a device"; size: g.width < 560 || g.height < 480 ? 32 : 46; w: 640; wrapMode: Text.Wrap; font.letterSpacing: -1 }
+                T { width: parent.width; text: g.d ? g.d.name : "Connect a device"; size: g.width < Theme.px(560) || g.height < Theme.px(480) ? 32 : 46; w: 640; wrapMode: Text.Wrap; font.letterSpacing: -1 }
                 T { width: parent.width; visible: text !== ""; text: !g.d ? "Setup shows each step for your brand." : !g.d.android ? "" : (g.d.rom ? g.d.rom + " on " : "") + "Android " + g.d.android; size: 17; tone: Theme.tx2; wrapMode: Text.Wrap }
             }
             Facts {

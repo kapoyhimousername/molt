@@ -59,7 +59,7 @@ fun HomePage(s: Store) {
     val plain = LocalDensity.current.fontScale <= 1.15f
     val home = places["home"]; val setup = places["setup"]
     val bar = home != null && setup != null && setup.left > home.left
-    val fits = with(LocalDensity.current) { (places["about"]?.bottom ?: Float.MAX_VALUE) < room.height.toPx() - 8.dp.toPx() }
+    val fits = with(LocalDensity.current) { (places["about"]?.bottom ?: Float.MAX_VALUE) < room.height.toPx() - 8.dp.toPx() && (places["about"]?.height ?: 0f) >= 40.dp.toPx() * fontScale }        // a low window has low entries, and two lines of text do not fit beside them
     when {
         bar && plain && room.width >= 350.dp && room.height >= 760.dp -> AboveBar(s)
         home != null && !bar && fits && plain && room.width >= 690.dp -> BesideRail(s)
@@ -114,7 +114,7 @@ private fun Entry(s: Store, l: Triple<String, String, String>, modifier: Modifie
     Row(modifier.glass(16.dp, tone.copy(alpha = .5f), spot = .1f, give = .99f).clip(RoundedCornerShape(16.dp)).then(if (now) Modifier.background(tone.copy(alpha = .16f)) else Modifier).press(e.second) { s.go(l.first) }.padding(horizontal = 12.dp, vertical = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Arrow(way, tone, now)
         if (glyph) Glyph(l.first, 21.dp, tone)
-        Column(Modifier.weight(1f)) { T(e.second, 14.5f, 600, lines = 1); T(l.second + if (glyph && shut(s, l.first)) ". Opens after Setup" else "", 13f, if (now) 550 else 400, if (now) look.tx else look.tx2, lines = if (glyph) 2 else 1) }
+        Column(Modifier.weight(1f)) { T(e.second, 14.5f, 600, lines = 1); T(l.second + if (glyph && shut(s, l.first)) ". Opens after Setup" else "", 13f, if (now) 550 else 400, if (now) look.tx else look.tx2, lines = if (glyph) 8 else 1) }
     }
 }
 
@@ -212,11 +212,12 @@ fun Intro(s: Store) {
             }
         }
     }
-    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-        if (at > 0) Btn("Back", quiet = true, tone = look.tx2) { s.introStep-- }
-        if (at < 2) Btn("Next", Modifier.weight(1f), main = true) { s.introStep++ }
-        else Btn(if (s.ready) "Open Molt" else "Start setup", Modifier.weight(1f), main = true) { if (s.ready) s.sheet = "" else { s.sheet = ""; s.go("setup") } }
+    val back: @Composable () -> Unit = { if (at > 0) Btn("Back", quiet = true, tone = look.tx2) { s.introStep-- } }
+    val on: @Composable (Modifier) -> Unit = { m ->
+        if (at < 2) Btn("Next", m, main = true) { s.introStep++ }
+        else Btn(if (s.ready) "Open Molt" else "Start setup", m, main = true) { if (s.ready) s.sheet = "" else { s.sheet = ""; s.go("setup") } }
     }
+    if (tight()) { on(Modifier.fillMaxWidth()); back() } else Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { back(); on(Modifier.weight(1f)) }
 }
 
 @Composable

@@ -78,13 +78,18 @@ jobs:
           $bad = 0
           foreach ($s in '1', '1.25', '1.5', '2') {
             $env:QT_SCALE_FACTOR = $s
-            $more = if ($s -eq '1') { @('--pictures', "$PWD\pictures") } else { @('--quick') }
-            $p = Start-Process "$env:APP\Molt.exe" -ArgumentList (@('--layout-check', "$PWD\layout-$s.json") + $more) -Wait -PassThru
-            if (-not (Test-Path "layout-$s.json")) { throw "No report at $s, exit code $($p.ExitCode)" }
-            $r = Get-Content "layout-$s.json" | ConvertFrom-Json
-            "Scaling ${s}: $($r.looked_at) views, $($r.problems.Count) problems, $($r.qml_errors.Count) errors"
-            $r.problems + $r.qml_errors | Select-Object -First 30
-            $bad += $p.ExitCode
+            # The full check at 100 %, the quick one with pictures at 150 %. Four processes share the views.
+            $more = if ($s -eq '1') { @() } elseif ($s -eq '1.5') { @('--quick', '--pictures', "$PWD\pictures") } else { @('--quick') }
+            $all = 0..3 | ForEach-Object { Start-Process "$env:APP\Molt.exe" -ArgumentList (@('--layout-check', "$PWD\layout-$s-$_.json", '--part', "$_/4") + $more) -PassThru }
+            $all | ForEach-Object { $null = $_.Handle; $_.WaitForExit() }
+            foreach ($n in 0..3) {
+              $f = "layout-$s-$n.json"
+              if (-not (Test-Path $f)) { throw "No report $f, exit code $($all[$n].ExitCode)" }
+              $r = Get-Content $f | ConvertFrom-Json
+              "Scaling ${s}, part ${n}: $($r.looked_at) views, $($r.problems.Count) problems, $($r.qml_errors.Count) errors"
+              $r.problems + $r.qml_errors | Select-Object -First 30
+              if (-not $r.passed) { $bad++ }
+            }
           }
           if ($bad) { throw 'The layout check found problems' }
       - name: Uninstall
@@ -174,7 +179,11 @@ jobs:
           cd /tmp && export WAYLAND_DISPLAY=molt QT_QPA_PLATFORM=wayland QT_LOGGING_RULES="qt.qpa.plugin=true"
           timeout 300 molt-window --ui-test wl.json || { cat wl.json /tmp/weston.log; exit 1; }
           python3 -c "import json; print(len(json.load(open('/tmp/wl.json'))['steps']), 'steps passed on Wayland')"
-          for s in 1.25 1.5; do QT_SCALE_FACTOR=$s timeout 600 molt-window --layout-check wl-$s.json --quick || { cat wl-$s.json; exit 1; }; done
+          for s in 1.25 1.5; do
+            pids=""
+            for n in 0 1 2 3; do QT_SCALE_FACTOR=$s timeout 600 molt-window --layout-check wl-$s-$n.json --quick --part $n/4 & pids="$pids $!"; done
+            for p in $pids; do wait $p || { cat wl-$s-*.json; exit 1; }; done
+          done
 
   linux:
     name: Linux without a package

@@ -50,8 +50,9 @@ The ZIP from **Help**, **Tools**, **Export for an AI**, from the PC and from the
 | Unit tests | `python -m pytest -q` | 4 min | |
 | Whole runs with simulated devices | `python molt-cli.py selftest` | 3 min | Undo files, refusals, restarts |
 | The window, clicked through | `python -m molt.gui.app --ui-test ui.json` | 1 min | Every page with a simulated tablet |
-| The window, layout | `python -m molt.gui.app --layout-check layout.json --quick`. Without `--quick` it measures 828 combinations. `--pictures FOLDER` saves a picture of each page and size, to look at a change | 1 min | Cut or covered text at sizes of 16:9, 16:10, 3:2, 5:4, 21:9, 32:9 and portrait screens |
+| The window, layout | `python -m molt.gui.app --layout-check layout.json --quick`. Without `--quick` it measures 1616 views. `--part 0/4` to `--part 3/4` share the work between four processes. `--pictures FOLDER` saves a picture of each view | 4 min | Text that is cut, shortened, broken or covered, controls that cover each other or leave the page, and pages that end under the bar |
 | The Android app, pictures | `tools/android_pictures/run.sh` | 1.5 min | Compiles the app and draws its pages for phones, foldables, tablets and small windows. Needs no Android SDK |
+| The Android app, layout | `tools/android_pictures/run.sh --check`. `--quick` measures 416 of the 6864 views. `MOLT_PARTS` is the number of processes, 3 without it | 10 to 20 min, quick 1.5 min | The same faults as the layout check of the window, in windows from 320 x 480 with text sizes from 85 to 200% |
 | The Android app, emulator | Actions, **Android app**, **Run workflow** | 60 min | Pairing, a run with a restart, undo, the exchange with a PC, installs with and without ADB, the device test with its restart, extras, release build |
 | Windows installer, Fedora package on X11 and Wayland, Linux folder | Actions, **Windows app**, **Run workflow** | 25 min | Installation, removal, signing scripts |
 

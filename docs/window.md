@@ -132,6 +132,23 @@ Text columns get no wider than 720 to 760 dp. The app does not start again when 
 
 The window on the PC has a side panel from 1060 px and a floating bar below that. The layout check covers 16:9, 16:10, 3:2, 5:4, 21:9, 32:9 and portrait screens with their Snap layouts.
 
+### Small windows and large text
+
+These rules hold on all three systems. The layout checks fail when a page breaks one.
+
+- No text is cut or shortened with dots, and no word breaks in the middle. A text wraps, and its row grows. Three exceptions: the last line of the log, the description in a row of the app list on Android with normal letters (its details show all of it), and names of packages, files and addresses, which may break.
+- Words and a control stand side by side only with room for both. Otherwise the control goes below the words: `Split`, `Searched` and `tight` in `ui/Kit.kt`, `slim`, `stacked` and `Flow` in the QML files. Measure the room in letters: `Theme.px(...)` on the PC, `tight(...)` on Android.
+- A button in a `Flow` is never wider than the page. Its text wraps.
+- On the PC, the text size of Windows (up to 225%) applies as far as the window has room for 340 x 240 at normal size (decision 67). On Android, the menu, the keys and large titles grow less than the text (`held`).
+- The end of each page can be scrolled above the bar that floats over it.
+- Something that opens over the page, such as a sheet or a message, measures its own width and not that of the page behind it.
+- In Setup of the Android app, the steps come before **Devices that work**, because the list pushed **Start pairing** under the bar of a small phone.
+
+| Check | What it measures |
+| --- | --- |
+| `--layout-check` | All pages with everything open, sheets, states and the guide of every brand, at the windows of common screens and Snap layouts, with text sizes of 100, 125, 150, 200 and 225%. It also measures what lies below the edge of the window. `QT_SCALE_FACTOR` adds the scaling of the screen |
+| `tools/android_pictures/run.sh --check` | 52 pages, sheets and states in 22 windows from 320 x 480 to a large tablet, each with 6 text sizes from 85 to 200% |
+
 ## Logo files
 
 [icons.md](icons.md) names the place of each of the four logos.

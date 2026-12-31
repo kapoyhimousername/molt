@@ -22,7 +22,7 @@ Everything that is not finished, in the order of the work.
 | N7 | Claude Project | texts done, 2026-12-31. The owner creates the Project | [claude-project.md](claude-project.md) |
 | N9 | Molt for Android on real devices: setup, a run, the exchange with a PC, the extras (F5). Then from a PC the test of a keyboard on the lock screen (Q35) | next, by the owner, with the app of the release | [testing.md](testing.md), "The next test on real devices" |
 | N8 | Wi-Fi from a PC on the real devices: pairing, a restart, and whether the device keeps its identity (`getprop ro.serialno`, D8) | next, by the owner, together with N9 | the same section, and `src/molt/link.py` |
-| N19 | The splash screen, the introduction, Home and About of Q81 to Q84 on Windows, on Fedora and on an Android device | next, by the owner, with the next build. The emulator test has the new steps and has not run with them | manual, "The first start" |
+| N19 | The splash screen, the introduction, Home and About of Q81 to Q84, and the display of all pages in different window and text sizes (Q85), on Windows, on Fedora and on an Android device | next, by the owner, with the next build. The emulator test has the new steps and has not run with them | manual, "The first start" |
 | N10 | Device test on the vivo X300 Ultra, Xiaomi 14 and Redmi K70 Pro (D3) | when they are at hand | [device-test.md](device-test.md) |
 | C7 | Entries for OriginOS 7 from the X300 Ultra | after N10 | [improving-the-catalog.md](improving-the-catalog.md) |
 | C6 | ROM range and test date per entry of the library | open. `data/roms.json` has build and date per ROM | [improving-the-catalog.md](improving-the-catalog.md) |
@@ -172,6 +172,7 @@ Linux is an equal part of the first release. The build server clicks through a w
 | Q82 | An introduction as a large window at the first start, with the installation of ADB inside | done as code, 2026-12-31, decision 65. The click test tries a failed and a second installation with a replaced download. Android has nothing to install |
 | Q83 | Home as the page of every start, with arrows to the menu, short descriptions and the next step | done as code, 2026-12-31, decision 64. Pictures of 11 window sizes on Android, layout check on the PC |
 | Q84 | About in the Android app | done as code, 2026-12-31, decision 66 |
+| Q85 | Every page, menu and part displays correctly on Windows, Linux and Android, in every window size, scaling and text size | done as code, 2026-12-31, decisions 67 and 68. Both layout checks measure it, see [window.md](window.md), "Small windows and large text". On Linux: 1616 views of the window and 1950 at 125, 150 and 200% scaling, and 6864 views of the Android app, without a fault. Windows and the emulators run on the build server. Not seen on a real device yet (N19) |
 
 ## Phase 1: repository and core fixes
 

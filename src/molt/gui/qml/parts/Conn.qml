@@ -24,9 +24,9 @@ Float {
     readonly property var words: Words {}
     component Item1: Press {
         property string icon; property string text; property bool on: false
-        width: parent.width; height: Theme.px(38); radius: 11; label: text
+        width: parent.width; height: Math.max(Theme.px(38), said.implicitHeight + Theme.px(12)); radius: 11; label: text
         fill: on ? Qt.alpha(Theme.green, 0.16) : "transparent"
         Glyph { x: Theme.px(10); anchors.verticalCenter: parent.verticalCenter; name: parent.icon; size: Theme.px(18); color: Theme.tx2 }
-        T { x: Theme.px(38); width: parent.width - x - 8; anchors.verticalCenter: parent.verticalCenter; text: parent.text; w: parent.on ? 600 : 450; elide: Text.ElideRight }
+        T { id: said; x: Theme.px(38); width: parent.width - x - 8; anchors.verticalCenter: parent.verticalCenter; text: parent.text; w: parent.on ? 600 : 450; wrapMode: Text.Wrap }
     }
 }

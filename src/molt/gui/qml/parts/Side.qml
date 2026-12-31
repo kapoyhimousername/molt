@@ -138,8 +138,8 @@ Item {
     }
     component Progress1: Column {
         spacing: Theme.px(8)
-        Item { width: parent.width; height: Theme.px(20)
-            T { text: s.step; w: 600; width: parent.width - pct.width - 8; elide: Text.ElideRight; tone: Store.phase === "unlock" || Store.phase === "replug" ? Theme.orange : Theme.tx }
+        Item { width: parent.width; height: Math.max(Theme.px(20), doing.implicitHeight)
+            T { id: doing; text: s.step; w: 600; width: parent.width - pct.width - 8; wrapMode: Text.Wrap; tone: Store.phase === "unlock" || Store.phase === "replug" ? Theme.orange : Theme.tx }
             T { id: pct; anchors.right: parent.right; text: Math.round(100 * Math.min(1, s.share)) + "%"; w: 600 } }
         Track { width: parent.width; value: s.share; tone: Store.phase === "unlock" ? Theme.orange : Theme.blue; wait: Store.phase === "restart" }
     }

@@ -16,7 +16,7 @@ Item {
     readonly property bool two: width > Theme.px(980) && height > 440
     Scroll {
         id: page
-        width: g.two ? Math.min(g.width * 0.68, Theme.px(760)) : g.width; height: g.height; pad: Theme.px(g.width < 560 ? 14 : 30)
+        width: g.two ? Math.min(g.width * 0.68, Theme.px(760)) : g.width; height: g.height; pad: Theme.px(g.width < Theme.px(560) ? 14 : 30)
         Column {
             width: parent.width; spacing: Theme.px(14)
             Column { width: parent.width; spacing: 2
@@ -59,7 +59,7 @@ Item {
                             id: fold
                             y: line.height; width: parent.width; open: s.open
                             content: Column {
-                                leftPadding: Theme.px(g.width < 520 ? 18 : 58); rightPadding: Theme.px(16); bottomPadding: Theme.px(16); spacing: Theme.px(10)
+                                leftPadding: Theme.px(g.width < Theme.px(520) ? 18 : 58); rightPadding: Theme.px(16); bottomPadding: Theme.px(16); spacing: Theme.px(10)
                                 readonly property real room: width - leftPadding - rightPadding
                                 P { visible: s.state1 === "bad"; width: parent.room; tone: Theme.orange; strong: Theme.orange; lines: ["The last test shows that the device still refuses limits."] }
                                 P { visible: s.modelData.id === "adb" && s.ok && Store.adbFrom !== ""; width: parent.room; tone: Theme.tx; lines: [Store.adbFrom] }

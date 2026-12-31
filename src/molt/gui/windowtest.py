@@ -2,7 +2,7 @@
 overlapping text at the window sizes of Snap layouts. Both write a JSON report and end with 0 or 1.
 
     molt-gui --ui-test [FILE]
-    molt-gui --layout-check [FILE] [--quick] [--pictures FOLDER]
+    molt-gui --layout-check [FILE] [--quick] [--pictures FOLDER] [--part 0/4]
 """
 from __future__ import annotations
 
@@ -121,45 +121,169 @@ def _enum(item, name):
         return -1
 
 
-def check(desk, label):
-    """Text that is cut without an ellipsis, that leaves its box or the window, and controls that cover each other."""
-    out, root = [], desk.window.contentItem()
-    boxes = []
-    for i in desk.items():
-        kind = i.metaObject().className()
-        scrolls, clip, p = False, None, i.parentItem()
-        while p is not None:
-            if p.inherits("QQuickFlickable"):
-                scrolls = True
-            if p.clip() and clip is None:
-                clip = p
-            p = p.parentItem()
-        r = i.mapRectToItem(root, i.boundingRect())
-        if clip is not None:
-            c = clip.mapRectToItem(root, clip.boundingRect())
-            if not c.intersects(r):
+CONTROLS = ("Btn_QML", "Sw_QML", "Seg_QML", "Pick_QML", "Field_QML", "Press_QML")
+
+
+def _walk(root):
+    """All visible items as (item, the scroller around it, the frames that clip it inside that scroller, the pane or sheet over the page that it belongs to)."""
+    def go(item, flick, frames, floats, faint):
+        for child in item.childItems():
+            if not child.isVisible() or child.opacity() <= 0.01:
                 continue
-        if i.inherits("QQuickText") and i.property("text"):
-            need, wide = i.property("contentWidth"), i.width()
-            if need > wide + 1.5 and _enum(i, "wrapMode") == 0 and _enum(i, "elide") == 3:
-                out.append("%s: cut text %r (%d of %d px)" % (label, i.property("text")[:50], wide, need))
-            tall = i.property("contentHeight")
-            if tall > i.height() + 3 and i.height() > 0 and _enum(i, "elide") == 3:
-                out.append("%s: text leaves its box %r" % (label, i.property("text")[:50]))
-            if not scrolls and clip is None and (r.right() > root.width() + 1 or r.left() < -1):
-                out.append("%s: text outside the window %r" % (label, i.property("text")[:50]))
-        if kind.startswith(("Btn_QML", "Sw_QML", "Seg_QML", "Pick_QML", "Field_QML")):
-            if r.right() > root.width() + 1 and not scrolls:
-                out.append("%s: %s outside the window" % (label, kind.split("_")[0]))
-            if clip is not None:
-                r = r.intersected(clip.mapRectToItem(root, clip.boundingRect()))
-            boxes.append((i, kind.split("_")[0], r))
-    for n, (a, ka, ra) in enumerate(boxes):
-        for b, kb, rb in boxes[n + 1:]:
-            o = ra.intersected(rb)
-            if o.width() > 2 and o.height() > 2 and not _above(a, b) and not _above(b, a) and _floats(a) == _floats(b):
-                out.append("%s: %s covers %s" % (label, ka, kb))
+            f = child if child.objectName() in ("floating", "sheets") else floats
+            pale = faint or child.opacity() < 0.1
+            yield child, flick, frames, f, pale
+            if child.metaObject().className().startswith(("Roll_QML", "DevicePic_QML", "AppIcon_QML")):      # digits that roll behind a window, and pictures
+                continue
+            if child.inherits("QQuickFlickable"):
+                yield from go(child, child, (), f, pale)
+            elif child.clip():
+                if child.height() < 1 or child.width() < 1:     # a closed fold
+                    continue
+                yield from go(child, flick, frames + (child,), f, pale)
+            else:
+                yield from go(child, flick, frames, f, pale)
+    yield from go(root, None, (), None, False)
+
+
+def _box(i, root):
+    from PySide6.QtCore import QRectF
+    return i.mapRectToItem(root, QRectF(0, 0, i.width(), i.height()))      # boundingRect() of a TextInput is only its text
+
+
+def _ink(i, root):
+    """The part of a text item that its words cover. The item itself is often wider or taller."""
+    from PySide6.QtCore import QRectF
+    w, h = i.property("contentWidth"), i.property("contentHeight")
+    x, y = 0.0, 0.0
+    if i.inherits("QQuickText"):
+        w = min(w, i.width()) if _enum(i, "elide") != 3 else w
+        across, down = _enum(i, "horizontalAlignment"), _enum(i, "verticalAlignment")
+        x = {2: i.width() - w, 4: (i.width() - w) / 2}.get(across, 0.0)
+        y = {64: i.height() - h, 128: (i.height() - h) / 2}.get(down, 0.0)
+        x += i.property("leftPadding") if across == 1 else 0
+        y += (i.property("topPadding") - i.property("bottomPadding")) / 2 if down == 128 else 0
+    return i.mapRectToItem(root, QRectF(x, y, w, h))
+
+
+def _broken(i):
+    """A word that is wider than its box. Qt breaks it in the middle. Names of packages, files and addresses may break, and Chinese."""
+    import html
+    import re
+
+    from PySide6.QtGui import QFontMetricsF
+    room = i.width() - (i.property("leftPadding") or 0) - (i.property("rightPadding") or 0)
+    m = QFontMetricsF(i.property("font"))
+    text = str(i.property("text"))
+    if "<" in text:
+        text = html.unescape(re.sub(r"<[^>]+>", lambda t: " " if t.group() == "<br>" else "", text))
+    for word in text.split():
+        if len(word) > 3 and not re.search(r"[./\\_:]\w|[\u3000-\u9fff]", word) and max(m.horizontalAdvance(x) for x in re.split(r"(?<=-)", word)) > room + 1.5:
+            return word
+    return ""
+
+
+def check(desk, label):
+    """Text that is cut, shortened or broken inside a word, text and controls that cover each other or leave the window, and
+    a page whose end stays under the bar. It measures the whole page, also the part below the edge of the window."""
+    out, root = [], desk.window.contentItem()
+    texts, boxes, bars, ends = [], [], [], {}
+    for i, flick, frames, floats, faint in _walk(root):
+        kind = i.metaObject().className()
+        if faint:
+            continue
+        if i.objectName() == "floating" and kind.startswith("Side_QML"):
+            bars.append(i.mapRectToItem(root, i.boundingRect()))
+        text = i.inherits("QQuickText") or i.inherits("QQuickTextEdit")
+        control = kind.startswith(CONTROLS)
+        if not text and not control or i.width() < 1 or i.height() < 1:
+            continue
+        if text and not i.property("text"):
+            continue
+        name = repr(str(i.property("text"))[:50]) if text else "%s %r" % (kind.split("_")[0], str(i.property("text") or i.property("label") or "")[:40])
+        r = _ink(i, root) if text else i.mapRectToItem(root, i.boundingRect())
+        if text and i.inherits("QQuickText"):
+            need, wide, elide = i.property("contentWidth"), i.width(), _enum(i, "elide")
+            if need > wide + 1.5 and _enum(i, "wrapMode") == 0 and elide == 3:
+                out.append("%s: cut text %s (%d of %d px)" % (label, name, wide, need))
+            if i.property("contentHeight") > i.height() + 3 and elide == 3:
+                out.append("%s: text leaves its box %s" % (label, name))
+            if i.property("truncated") and not i.property("mono"):      # the last line of the log is long and opens below
+                out.append("%s: shortened text %s" % (label, name))
+        if text and _enum(i, "wrapMode") in (3, 4):
+            word = _broken(i)
+            if word:
+                out.append("%s: broken word %r in %s" % (label, word, name))
+        frame = root.boundingRect()
+        for f in frames:
+            frame = frame.intersected(_box(f, root))
+        if flick is not None:
+            f = flick.mapRectToItem(root, flick.boundingRect())
+            if flick.property("contentWidth") <= flick.width() + 1 and (r.right() > f.right() + 1 or r.left() < f.left() - 1):
+                out.append("%s: %s is wider than its page" % (label, name))
+            for g in frames:                    # a fold in the page may clip its content only while it moves
+                c = _box(g, root)
+                if r.bottom() > c.bottom() + 4 or r.right() > c.right() + 2:
+                    out.append("%s: %s leaves its frame" % (label, name))
+            ends.setdefault(id(flick), [flick, 0, "", floats])
+            if r.bottom() > ends[id(flick)][1]:
+                ends[id(flick)][1:3] = [r.bottom(), name]
+        elif r.right() > frame.right() + 1 or r.left() < frame.left() - 1 or r.bottom() > frame.bottom() + 4 or r.top() < frame.top() - 4:
+            out.append("%s: %s is outside the window" % (label, name))
+        layer = (id(flick), id(floats))
+        if text:
+            texts.append((i, name, r, layer))
+        if control and not (kind.startswith("Press_QML") and r.width() > 200):       # a row that opens is one large Press under its own text
+            boxes.append((i, name, r, layer))
+    for flick, end, name, floats in ends.values():
+        more = flick.property("contentHeight") + (flick.property("bottomMargin") or 0) + (flick.property("originY") or 0) - flick.height() - flick.property("contentY")
+        low = flick.mapRectToItem(root, flick.boundingRect()).bottom()
+        for bar in [] if floats else bars:
+            if _cover(bar, flick.mapRectToItem(root, flick.boundingRect()), 2):
+                low = min(low, bar.top())
+        if flick.inherits("QQuickListView") and low >= flick.mapRectToItem(root, flick.boundingRect()).bottom():
+            continue            # without a bar a list always scrolls to its end, and its height is an estimate
+        if end - max(0, more) > low + 1:
+            out.append("%s: the page ends under the bar or the edge, %s (%d px)" % (label, name, end - max(0, more) - low))
+    for (a, na, ra), (b, nb, rb) in _pairs(boxes, boxes, 2):
+        if not _above(a, b) and not _above(b, a):
+            out.append("%s: %s covers %s" % (label, na, nb))
+    for (a, na, ra), (t, nt, rt) in _pairs(boxes, texts, 3):
+        if not _above(a, t):
+            out.append("%s: %s covers the text %s" % (label, na, nt))
+    for (a, na, ra), (b, nb, rb) in _pairs(texts, texts, 4):
+        out.append("%s: text %s over text %s" % (label, na, nb))
     return out
+
+
+def _pairs(one, two, more):
+    """Pairs of the same layer that cover each other by more than some pixels. Both lists are sorted from top to bottom first, because a page has hundreds of items."""
+    layers = {}
+    for x in one:
+        layers.setdefault(x[3], ([], []))[0].append(x[:3])
+    for x in two:
+        layers.setdefault(x[3], ([], []))[1].append(x[:3])
+    for a, b in layers.values():
+        a.sort(key=lambda x: x[2].top())
+        b.sort(key=lambda x: x[2].top())
+        tall = max([x[2].height() for x in b], default=0)
+        start = 0
+        for n, x in enumerate(a):
+            if one is two:
+                start = n + 1
+            else:
+                while start < len(b) and b[start][2].top() + tall < x[2].top():
+                    start += 1
+            for y in b[start:]:
+                if y[2].top() > x[2].bottom():
+                    break
+                if _cover(x[2], y[2], more):
+                    yield x, y
+
+
+def _cover(a, b, more):
+    o = a.intersected(b)
+    return o.width() > more and o.height() > more
 
 
 def _above(a, b):
@@ -168,15 +292,6 @@ def _above(a, b):
         if p == a:
             return True
         p = p.parentItem()
-    return False
-
-
-def _floats(i):
-    """A pane of glass that the page scrolls under, or a sheet over the page. It covers controls of the page on purpose."""
-    while i is not None:
-        if i.objectName() in ("floating", "sheets"):
-            return True
-        i = i.parentItem()
     return False
 
 
@@ -189,10 +304,15 @@ def _prepare(d):
     d.until("Store.apps.length > 0")
 
 
-def layout(path, quick, pictures):
-    """Looks at every page at the sizes of common screens and Snap layouts."""
+LONG = "com.example.owner.with.a.long.name"
+TALK = ((1280, 760), (640, 480), (460, 380))       # a usual window, a quarter of a small screen, the smallest window
+
+
+def layout(path, quick, pictures, part=(0, 1)):
+    """Looks at every page, sheet and state at the sizes of common screens and Snap layouts, and with the text sizes of Windows.
+    part (2, 4) does every fourth group of views, starting with the third, so that four processes can share the work."""
     os.environ["MOLT_MOTION"] = "0"
-    d, found, seen = Desk(), [], 0
+    d, found, count, seen = Desk(), [], 0, 0
     _prepare(d)
     d.js('Store.sel = ({"com.heytap.browser": "disable", "com.heytap.market": "mute", "com.taobao.taobao": "uninstall"}); Store.rev++')
     d.js("Store.makeReview()")
@@ -201,80 +321,167 @@ def layout(path, quick, pictures):
     d.js("Store.loadOfficial()")
     d.until("Store.tweaks.length > 0 && Store.official.length > 0")
 
-    def look(name, w, h):
+    def mine():
+        """Starts the next group of views, and says whether this process does it."""
+        nonlocal count
+        count += 1
+        return count % part[1] == part[0]
+
+    def look(name, w, h, code="", hand=None):
         nonlocal seen
         seen += 1
-        found.extend(check(d, "%s %dx%d" % (name, w, h)))
-        if pictures:
-            d.window.grabWindow().save(os.path.join(pictures, "%s_%dx%d.png" % (name.replace(" ", "_"), w, h)))
-
-    def tour(tag, sizes, pages=PAGES):
-        for w, h in sizes:
+        if (d.window.width(), d.window.height()) != (w, h):
             d.size(w, h)
-            for page in pages:
-                d.js('Store.run = ""; Store.page = "%s"' % page)
-                d.wait(0.05)
-                look(tag + page, w, h)
+        code and d.js(code)
+        d.wait(0.05)
+        if hand:
+            hand()
+            d.wait(0.05)
+        name = "%s %dx%d" % (name, w, h)
+        wrong = check(d, name)
+        for pause in (0.1, 0.4):            # a list or a Flow moves its parts with a later frame
+            if wrong:
+                d.wait(pause)
+                wrong = check(d, name)
+        found.extend(dict.fromkeys(wrong))
+        if pictures:
+            d.window.grabWindow().save(os.path.join(pictures, name.replace(" ", "_") + ".png"))
+
+    def tour(tag, sizes, pages=PAGES, hand=None, alone=True, scale=1.0):
+        for w, h in sizes:
+            if not alone or mine():
+                text(scale)
+                for page in pages:
+                    look(tag + page, w, h, 'Store.page = "%s"' % page, hand)
+
+    def put(page, **values):
+        """Sets properties of a page, for example which rows are open."""
+        for i in d.items():
+            if i.metaObject().className().startswith(page + "_QML"):
+                for k, v in values.items():
+                    i.setProperty(k, v)
+
+    def text(size):
+        if d.window.property("lookText") != size:
+            d.window.setProperty("lookText", size)
+            d.wait(0.05)
+
+    d.js('Store.run = ""')
     tour("", zones(1.0)[::3] if quick else zones(1.0))
     if not quick:
         tour("150 ", [s for s in zones(1.5) if s not in zones(1.0)])
     d.js("backend.setLook('light')")
     tour("light ", [(1280, 760), (480, 400)])
-    for scale, sizes in ((1.5, [(1280, 760), (640, 700), (460, 380)]), (2.25, [(1280, 900), (700, 700)])):
-        d.window.setProperty("lookText", scale)
-        tour("text%d " % (scale * 100), sizes[:1] if quick else sizes)
-    d.window.setProperty("lookText", 1.0)
-    d.js('Store.helpPart = 1')
-    tour("tools ", [(1280, 760), (640, 480), (460, 380)], ("help",))
-    d.js('Store.helpPart = 0; Store.manual.chapters.forEach(c => { Store.helpAt = c.id })')
-    d.js("Store.logOpen = true")
-    tour("log ", [(1280, 760), (960, 500), (460, 380)])
-    d.js("Store.logOpen = false")
-    # what opens over the pages
-    d.js("Store.loadBoards()")
-    d.until("!!Store.boards")
+    large = ((1.25, TALK[1:]), (1.5, TALK), (2.0, TALK[1:]), (2.25, ((1280, 900), (700, 700), (460, 380))))
+    for size, sizes in large:
+        tour("text%d " % (size * 100), sizes[:1] if quick else sizes if size not in (1.5, 2.25) else sorted(set(sizes) | set(zones(1.0)[::4])), scale=size)
+
+    # everything that opens inside a page
+    apps = d.js("JSON.stringify(Store.apps.map(a => a.package))")
+    every = {p: True for p in json.loads(apps)}
+    tweaks = {t: True for t in json.loads(d.js("JSON.stringify(Store.tweaks.map(t => t.id))"))}
+
+    def whole_list():
+        for i in d.items():
+            if i.inherits("QQuickListView") and i.width() > 200 and i.property("cacheBuffer") == 500:
+                i.setProperty("cacheBuffer", 60000)
+    chapters = {c: True for c in json.loads(d.js("JSON.stringify(Store.manual.chapters.map(c => c.id))"))}
+    for size, (w, h) in [(x, y) for x in (1.0, 1.5, 2.25) for y in TALK]:
+        tag, sizes = "" if size == 1 else "text%d " % (size * 100), [(w, h)]
+        if mine():
+            text(size)
+            d.js("Store.helpPart = 1")
+            tour(tag + "tools ", sizes, ("help",), None, False, size)
+            d.js("Store.helpPart = 0")
+            tour(tag + "open ", sizes, ("help",), lambda: put("HelpPage", opened=chapters), False, size)
+            put("HelpPage", opened={})
+            tour(tag + "open ", sizes, ("tweaks",), lambda: put("TweaksPage", openRow=tweaks), False, size)
+            put("TweaksPage", openRow={})
+        if mine():
+            tour(tag + "open ", sizes, ("apps",), lambda: (put("AppsPage", openRow=every, lockedOpen=True), None if quick else whole_list()), False, size)
+            put("AppsPage", openRow={}, lockedOpen=False)
+        if mine():
+            d.js("Store.logOpen = true")
+            tour(tag + "log ", [(w, max(h, 500) if w == 640 else h)], ("home", "apps", "setup") if quick or size > 1 else PAGES, None, False, size)
+            d.js("Store.logOpen = false")
+        if mine():
+            text(size)
+            _states(d, look, tag, sizes, quick)
+        if mine():
+            text(size)
+            _sheets(d, look, tag, sizes)
+    text(1.0)
+
+    # no device, no ADB, and the guide of every brand
+    d.js('Store.sheet = ""; Store.phase = ""; Store.run = ""; Store.device = null; Store.conn = {state: "none", serials: 0}; Store.known = []; Store.adb = ""; Store.loadGuide()')
+    d.wait(0.4)
+    brands = json.loads(d.js("JSON.stringify(Store.guide.brands.map(b => b[0]))"))
+    for size, (w, h) in [(x, y) for x in (1.0, 1.5, 2.25) for y in TALK]:
+        tag, sizes = "empty " if size == 1 else "empty text%d " % (size * 100), [(w, h)]
+        if mine():
+            tour(tag, sizes, ("home", "device", "setup"), None, False, size)
+            for step, error in ((1, ""), (1, "Could not reach https://dl.google.com/android/repository/repository2-3.xml (timed out). Check the internet connection."), (2, "")):
+                look("%sintro%d%s" % (tag, step + 1, " error" if error else ""), w, h, "Store.intro(%d); Store.adbError = %s" % (step, json.dumps(error)))
+            d.js('Store.sheet = ""')
+            for conn in ("noadb", "unauthorized", "offline", "norights"):
+                tour(tag + conn + " ", sizes, ("home", "device"), lambda c=conn: d.js('Store.conn = {state: "%s", serials: 1}' % c), False, size)
+            d.js('Store.conn = {state: "none", serials: 0}')
+        for few in (brands[0::3], brands[1::3], brands[2::3]):
+            if mine():
+                for brand in few:
+                    d.js('Store.brand = "%s"; Store.loadGuide()' % brand)
+                    d.wait(0.1)
+                    steps = {t: True for t in json.loads(d.js("JSON.stringify(Store.guide.steps.map(t => t.id))"))}
+                    tour(tag + brand + " ", sizes, ("setup",), lambda opened=steps: put("SetupPage", opened=opened), False, size)
+                put("SetupPage", opened={})
+    return report(d, path, {"looked_at": seen, "problems": found}, not found)
+
+
+def _states(d, look, tag, sizes, quick):
+    """What the pages show while Molt works, afterwards, and without content."""
+    keep = "JSON.stringify([Store.review, Store.apps, Store.history, Store.historyRead, Store.drift, Store.tweaks, Store.official])"
+    kept = d.js(keep)
+    items = json.dumps([{"package": LONG + str(n), "name": n and "Shell" or "A name of an app that is longer than usual", "icon": "", "state": "Uninstalled for this user", "action": "mute"} for n in range(3)])
+    runs = [("running " + phase, 'Store.run = "going"; Store.phase = "%s"; Store.total = 30; Store.at = 12; Store.page = "review"' % phase) for phase in (("replug",) if quick else ("changes", "restart", "replug", "reconnect", "unlock", "check"))]
+    runs += [
+        ("stopped", 'Store.run = "stopped"; Store.phase = ""; Store.page = "review"'),
+        ("preparing", 'Store.run = ""; Store.review = null; Store.page = "review"'),
+        ("undo list", 'Store.run = ""; Store.historyRead = true; Store.history = [{at: "2026-11-30T21:14:00", items: %s}]; Store.page = "undo"' % items),
+        ("repair list", 'Store.drift = {items: %s, "new": [{name: "Shell"}, {name: "%s"}], change: "update", never: false}; Store.page = "repair"' % (items, LONG)),
+        ("repair clean", 'Store.drift = {items: [], "new": [], change: "none", never: true}; Store.page = "repair"'),
+        ("comparing", 'Store.drift = null; Store.page = "repair"'),
+        ("reading", 'Store.setBusy("check", true); Store.phase = "names"; Store.phaseCount = 211; Store.page = "apps"'),
+        ("no apps", 'Store.setBusy("check", false); Store.phase = ""; Store.apps = []; Store.listed(); Store.page = "apps"'),
+        ("no tweaks", 'Store.tweaks = []; Store.page = "tweaks"'),
+        ("no offers", 'Store.official = []; Store.page = "get"'),
+        ("done", 'Store.result = {good: 12, bad: [{name: "App with a long name for a test", notes: ["The device refused the change and kept the app on."]}], other: [{name: "Shell", text: "Turned off, because the ROM refuses to uninstall it."}], checks: ["Unlock with PIN", "Camera"], report: ""}; Store.run = "done"; Store.page = "review"'),
+        ("message", 'Store.run = ""; Store.page = "device"; Store.say("The device disconnected while Molt changed its apps. Connect it again and press Check and finish.", true)'),
+    ]
+    for w, h in sizes:
+        for name, code in runs:
+            look(tag + name, w, h, code)
+            d.js(code)              # the next state starts from here, also when another process looks at this one
+        d.js('Store.toast = ""; Store.run = ""; Store.phase = ""; var k = %s; Store.review = k[0]; Store.apps = k[1]; Store.history = k[2]; Store.historyRead = k[3]; Store.drift = k[4]; Store.tweaks = k[5]; Store.official = k[6]; Store.listed()' % kept)
+
+
+def _sheets(d, look, tag, sizes):
+    """What opens over the pages."""
+    if d.js("!Store.boards"):
+        d.js("Store.loadBoards()")
+        d.until("!!Store.boards")
     d.js('Store.managed = [{package: "com.example.owner.with.a.long.name", company: "", yours: true}]')
     d.js('Store.trust = {release: {name: "SolCube", version: "6.2.6", date: "2026-12-01", page: "", id: "solcube"}, check: {certificate: "ab".repeat(32), package: "dev.suite"}}')
     d.js('Store.lifting = {name: "com.example.a.name.that.is.long", why: "hard denylist (name part wifi)", package: "com.example.a.name.that.is.long"}')
     d.js('Store.testSteps = [{name: "ROM, settings and all apps", state: "ok"}, {name: "Silence, limit, suspend, turn off, uninstall", state: "fail", note: "The device disconnected. Reconnect it."}, {name: "Restart", state: "run"}]; Store.testing = true; Store.phase = "replug"')
-    for part in (0, 1, 2):
-        for w, h in ((1280, 760), (640, 480), (460, 380)):
-            d.size(w, h)
-            d.js("Store.intro(%d)" % part)
-            d.wait(0.1)
-            look("sheet intro%d" % (part + 1), w, h)
-    for sheet in ("about", "wifi", "keyboard", "managed", "trust", "lift", "test"):
-        for w, h in ((1280, 760), (640, 480), (460, 380)):
-            d.size(w, h)
-            d.js('Store.sheet = "%s"' % sheet)
-            d.wait(0.1)
-            look("sheet " + sheet, w, h)
+    for w, h in sizes:
+        for step in (0, 1, 2):
+            look("%ssheet intro%d" % (tag, step + 1), w, h, "Store.intro(%d)" % step)
+        for sheet in ("about", "wifi", "keyboard", "managed", "trust", "lift", "test"):
+            look("%ssheet %s" % (tag, sheet), w, h, 'Store.sheet = "%s"' % sheet)
     d.js('Store.testing = false; Store.testResult = {file: "a.zip", failed: ["Restart"], managed: false, id: "x", device_id: "y"}; Store.testSteps = []')
-    for w, h in ((1280, 760), (640, 480), (460, 380)):
-        d.size(w, h)
-        d.wait(0.1)  # a Flow moves its buttons with the next frame
-        look("sheet test done", w, h)
-    d.js('Store.sheet = ""; Store.phase = ""')
-    d.js('Store.result = {good: 12, bad: [{name: "App with a long name for a test", notes: ["The device refused the change and kept the app on."]}], checks: ["Unlock with PIN", "Camera"], report: ""}; Store.run = "done"; Store.page = "review"')
-    for w, h in ((1280, 760), (640, 480), (460, 380)):
-        d.size(w, h)
-        d.wait(0.1)
-        look("done", w, h)
-    d.js('Store.run = ""; Store.device = null; Store.conn = {state: "none", serials: 0}; Store.known = []; Store.adb = ""; Store.loadGuide()')
-    d.wait(0.4)
-    for w, h in ((1280, 760), (640, 480), (460, 380)):
-        d.size(w, h)
-        for page in ("home", "device", "setup"):
-            d.js('Store.page = "%s"' % page)
-            d.wait(0.1)
-            look("empty " + page, w, h)
-        for part, error in ((1, ""), (1, "Could not reach https://dl.google.com/android/repository/repository2-3.xml (timed out). Check the internet connection."), (2, "")):
-            d.js("Store.intro(%d)" % part)
-            d.js("Store.adbError = %s" % json.dumps(error))
-            d.wait(0.1)
-            look("empty intro%d%s" % (part + 1, " error" if error else ""), w, h)
-        d.js('Store.sheet = ""')
-    return report(d, path, {"looked_at": seen, "problems": found}, not found)
+    for w, h in sizes:
+        look(tag + "sheet test done", w, h, 'Store.sheet = "test"')
+    d.js('Store.testResult = null; Store.sheet = ""; Store.phase = ""')
 
 
 def _adb_in_the_introduction(d, step):
@@ -395,8 +602,9 @@ def report(d, path, data, good):
 
 def main(args):
     pictures = args[args.index("--pictures") + 1] if "--pictures" in args else ""
-    free = [a for a in args[1:] if not a.startswith("--") and a != pictures]
+    free = [a for n, a in enumerate(args) if n and not a.startswith("--") and args[n - 1] not in ("--pictures", "--part")]
     path = free[0] if free else ""
     if pictures:
         os.makedirs(pictures, exist_ok=True)
-    return uitest(path) if args[0] == "--ui-test" else layout(path, "--quick" in args, pictures)
+    part = tuple(int(x) for x in args[args.index("--part") + 1].split("/")) if "--part" in args else (0, 1)
+    return uitest(path) if args[0] == "--ui-test" else layout(path, "--quick" in args, pictures, part)

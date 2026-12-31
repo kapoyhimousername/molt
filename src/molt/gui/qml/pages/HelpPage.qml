@@ -12,7 +12,7 @@ Scroll {
     property var path: ({ on: false, fixed: false, other: "", folder: "" })
     property var phone: ({ shipped: false, installed: "" })
     readonly property var names: ({ all: "Molt", pc: "Windows and Linux", phone: "Android app", test: "Test a version" })
-    pad: Theme.px(width < 560 ? 14 : 26); most: Theme.px(880)
+    pad: Theme.px(width < Theme.px(560) ? 14 : 26); most: Theme.px(880)
     function look() {
         Store.call("option", { key: "auto_sync" }, d => sync = d, e => {})
         if (Store.adb !== "") Store.call("adb_path", {}, d => path = d, e => {})
@@ -29,7 +29,7 @@ Scroll {
         Item {
             width: parent.width; height: Theme.px(36)
             T { id: h; text: "Help"; size: 27; w: 640; anchors.verticalCenter: parent.verticalCenter }
-            Field { id: field; visible: Store.helpPart === 0; anchors { right: parent.right; verticalCenter: parent.verticalCenter } width: Math.min(Theme.px(260), parent.width - h.width - 20); icon: "find"; hint: "Search the manual"; onEdited: t => g.query = t.trim().toLowerCase() }
+            Field { id: field; visible: Store.helpPart === 0; anchors { right: parent.right; verticalCenter: parent.verticalCenter } width: Math.min(Theme.px(260), parent.width - h.width - 20); icon: "find"; hint: "Search the manual"; brief: "Search"; onEdited: t => g.query = t.trim().toLowerCase() }
         }
         Seg { width: Math.min(parent.width, Theme.px(300)); options: ["Manual", "Tools"]; index: Store.helpPart; label: "Part"; onPicked: i => Store.helpPart = i }
 

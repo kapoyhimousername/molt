@@ -25,6 +25,7 @@ class Shots {
             val (name, size, page) = line.split(" "); val more = line.split(" ").drop(3)
             val (w, h) = size.split("x").map { it.toInt() }
             RuntimeEnvironment.setQualifiers("w${w}dp-h${h}dp-${if (w > h) "land" else "port"}-${if ("light" in more) "notnight" else "night"}-${if (minOf(w, h) > 600) "xhdpi" else "xxhdpi"}")
+            RuntimeEnvironment.setFontScale(more.firstOrNull { it.startsWith("text") }?.drop(4)?.toFloat() ?: 1f)
             val c = Robolectric.buildActivity(MainActivity::class.java)
             val s = (RuntimeEnvironment.getApplication() as App).store
             c.setup(); idle(700)
@@ -41,7 +42,8 @@ class Shots {
             val v = c.get().window.decorView
             val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
             val t = android.os.HandlerThread("copy").apply { start() }
-            PixelCopy.request(c.get().window, b, { }, Handler(t.looper)); org.robolectric.Shadows.shadowOf(t.looper).idle(); idle(50)
+            // Robolectric measures the page only when it is drawn. The first drawing tells the page its sizes, and the second one shows the result, as on a device.
+            repeat(2) { PixelCopy.request(c.get().window, b, { }, Handler(t.looper)); org.robolectric.Shadows.shadowOf(t.looper).idle(); if (it == 0) pass(200) else idle(50) }
             File(System.getProperty("molt.out")!!, "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
             println("shot $name  ${v.width}x${v.height}")
             c.pause().stop().destroy()

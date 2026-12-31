@@ -62,7 +62,7 @@ fun AppsPage(s: Store) {
     val groups = listOf("A1", "A2", "A3", "A4", "R", "C", "V", "K", "Y", "E", "U", "done")
     val shown by remember(s.apps, q) { derivedStateOf { groups.map { g -> g to s.apps.filter { it.group == g && (q.isEmpty() || q in "${it.name} ${it.pkg} ${it.local}".lowercase()) } }.filter { it.second.isNotEmpty() } } }
     val room = LocalRoom.current; val below = LocalBelow.current
-    val two = room.width >= 860.dp && room.height >= 480.dp         // the details stand beside the list
+    val two = room.width >= 860.dp && !tight(660) && room.height >= 480.dp         // the details stand beside the list
     var picked by remember { mutableStateOf("") }
     val glass = rememberBackdrop()
     val density = LocalDensity.current
@@ -75,7 +75,7 @@ fun AppsPage(s: Store) {
                 shown.forEach { (g, rows) ->
                     item("h$g") {
                         val n = rows.count { it.pkg in s.sel }
-                        Row(Modifier.padding(start = 12.dp, top = 16.dp, bottom = 8.dp), Arrangement.spacedBy(8.dp), Alignment.Bottom) { T(when (g) { "done" -> "Already changed"; "A4" -> "App stores"; "E" -> "Only if you know why"; else -> s.titles.optString(g, g) }, 14.5f, 600); T(if (g == "done") "${rows.size}" else "$n of ${rows.size}", 13f, tone = look.tx3) }
+                        Row(Modifier.padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 8.dp), Arrangement.spacedBy(8.dp), Alignment.Bottom) { T(modifier = Modifier.weight(1f, false), text = when (g) { "done" -> "Already changed"; "A4" -> "App stores"; "E" -> "Only if you know why"; else -> s.titles.optString(g, g) }, size = 14.5f, w = 600); T(if (g == "done") "${rows.size}" else "$n of ${rows.size}", 13f, tone = look.tx3) }
                     }
                     if (g == "U" && q.isEmpty()) item("ask") { Ask(s) }
                     items(rows, { it.pkg }) { a ->
@@ -86,7 +86,7 @@ fun AppsPage(s: Store) {
                 val shut = s.locked.filter { q.isEmpty() || q in (it.getString("name") + it.getString("package")).lowercase() }
                 if (shut.isNotEmpty()) {
                     item("locked") { Row(Modifier.padding(top = 18.dp).fillMaxWidth().glass(18.dp).clip(RoundedCornerShape(18.dp)).background(look.pane).press { lockedOpen = !lockedOpen }.padding(16.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Glyph("lock", 20.dp, look.tx2); T("${shut.size} protected apps. The ${s.kind} needs them, or their names look like it.", 13.5f, tone = look.tx2, modifier = Modifier.weight(1f)); Glyph("down", 18.dp, look.tx2) } }
-                    if (lockedOpen || q.isNotEmpty()) items(shut, { "l" + it.getString("package") }) { a -> Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { AppIcon(a.getString("package"), 36.dp); Column(Modifier.weight(1f)) { T(a.getString("name"), 14.5f, 600, lines = 1); T(a.getString("why"), 13f, tone = look.tx2) }; if (a.optBoolean("lift")) Btn("Allow", tiny = true) { s.lifting = a; s.sheet = "lift" } } }
+                    if (lockedOpen || q.isNotEmpty()) items(shut, { "l" + it.getString("package") }) { a -> Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { AppIcon(a.getString("package"), 36.dp); Column(Modifier.weight(1f)) { T(a.getString("name"), held(14.5f, 1.4f), 600, lines = NAME_LINES); T(a.getString("why"), 13f, tone = look.tx2) }; if (a.optBoolean("lift")) Btn("Allow", tiny = true) { s.lifting = a; s.sheet = "lift" } } }
                 }
             } else Column(Modifier.fillMaxSize().padding(40.dp), Arrangement.spacedBy(16.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
                 T(mapOf("apps" to "Reading the list of apps", "details" to "Reading each app", "roles" to "Reading the default apps", "measure" to "Reading battery and storage", "present" to "Reading what is off already", "names" to "Reading the names")[s.phase] ?: "Reading the ${s.kind}", 17f, 600)
@@ -96,8 +96,7 @@ fun AppsPage(s: Store) {
             val over by remember { derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 8 } }
             CompositionLocalProvider(LocalBackdrop provides glass) {
                 Column(Modifier.padding(horizontal = 8.dp).then(if (over && !reading) Modifier.pane(22.dp, .78f, look.bg, 12.dp, 0.dp) else Modifier).padding(8.dp).onSizeChanged { head = it.height + with(density) { 16.dp.roundToPx() } }, Arrangement.spacedBy(10.dp)) {
-                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                        T("Apps", 27f, 640, modifier = Modifier.padding(end = 4.dp)); Field(s.query, "Name or package", Modifier.weight(1f), "find") { s.query = it }
+                    Searched("Apps", s.query, "Name or package", { s.query = it }, 400) {
                         Box(Modifier.size(42.dp).glass(14.dp, idle = .3f).clip(RoundedCornerShape(14.dp)).background(look.up).tap("Read the device again", enabled = !reading) { s.readApps() }, Alignment.Center) { Glyph("repair", 20.dp, look.tx2) }
                         HelpKey()
                     }
@@ -106,7 +105,7 @@ fun AppsPage(s: Store) {
                 }
                 androidx.compose.animation.AnimatedVisibility(!reading && s.sel.isNotEmpty(), Modifier.align(Alignment.BottomCenter).padding(bottom = below + 4.dp), fadeIn() + scaleIn(spring(.6f, 400f), .8f), fadeOut(tween(120)) + scaleOut(tween(160), .9f)) {
                     Row(Modifier.pane(31.dp, .56f, look.up, 9.dp, 16.dp).padding(start = 22.dp, end = 5.dp, top = 5.dp, bottom = 5.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                        Roll(s.sel.size); T(if (s.sel.size == 1) "change" else "changes", 15f, 600); Spacer(Modifier.width(10.dp)); Btn("Review", main = true) { s.makeReview() }
+                        Roll(s.sel.size); if (!tight(200)) T(if (s.sel.size == 1) "change" else "changes", held(15f, 1.3f), 600, modifier = Modifier.weight(1f, false), lines = 1); Spacer(Modifier.width(10.dp)); Btn("Review", main = true) { s.makeReview() }
                     }
                 }
             }
@@ -140,8 +139,8 @@ private fun AppRow(s: Store, a: Item, first: Boolean, last: Boolean, open: Boole
         Row(Modifier.fillMaxWidth().glass(18.dp, spot = .10f, give = .99f).press("Details of ${a.name}", onClick = toggle).padding(12.dp, 9.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             AppIcon(a.pkg, 40.dp, on || done && a.state != "Not installed", on || done)
             Column(Modifier.weight(1f)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { T(a.name, 15f, 600, lines = 1, modifier = Modifier.weight(1f, false)); if (a.careful.isNotEmpty() && !done) Glyph("warn", 16.dp, look.orange); if (a.needs.isNotEmpty()) Glyph("lock", 15.dp, look.tx3) }
-                T(if (done) a.state + if (a.by.isNotEmpty()) ", by Molt" else "" else if (on) WILLS[action] ?: "" else if (a.twin) a.pkg else a.does, 13f, if (on) 550 else 400, if (on) c else look.tx2, lines = 1)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { T(a.name, held(15f, 1.4f), 600, lines = NAME_LINES, modifier = Modifier.weight(1f, false)); if (a.careful.isNotEmpty() && !done) Glyph("warn", 16.dp, look.orange); if (a.needs.isNotEmpty()) Glyph("lock", 15.dp, look.tx3) }
+                T(if (done) a.state + if (a.by.isNotEmpty()) ", by Molt" else "" else if (on) WILLS[action] ?: "" else if (a.twin) a.pkg else a.does, 13f, if (on) 550 else 400, if (on) c else look.tx2, lines = if (tight(340)) 4 else if (a.twin && !on) 3 else if (on || done) 2 else 1)
             }
             if (done) { if (a.by.isNotEmpty()) Btn("Undo", tiny = true, quiet = true, tone = look.green, busy = s.busy["undo"] == true) { s.undo(listOf(a.pkg)) } }
             else if (a.options.isNotEmpty()) Sw(on, "${VERBS[a.action]} ${a.name}", c, a.needs.isEmpty()) { s.choose(a.pkg, if (on) null else a.action) }
@@ -158,7 +157,8 @@ private fun Details(s: Store, a: Item) = Column(verticalArrangement = Arrangemen
     if (a.needs.isNotEmpty()) P(listOf(a.needs), size = 13.5f)
     if (a.group == "K") Btn("Replace the keyboard", tiny = true) { s.sheet = "keyboard"; s.loadBoards() }
     val act = action ?: a.action
-    if (a.options.size > 1 && a.needs.isEmpty()) Seg(a.options.map { VERBS[it]!! }, a.options.indexOf(act), Modifier.fillMaxWidth()) { s.choose(a.pkg, a.options[it]) }
+    if (a.options.size > 1 && a.needs.isEmpty() && tight(300)) FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) { a.options.forEach { o -> Btn(VERBS[o]!!, tiny = true, fill = if (o == act) mix(look.blue, look.up, .3f) else look.up, tone = if (o == act) look.blue else look.tx) { s.choose(a.pkg, o) } } }
+    else if (a.options.size > 1 && a.needs.isEmpty()) Seg(a.options.map { VERBS[it]!! }, a.options.indexOf(act), Modifier.fillMaxWidth()) { s.choose(a.pkg, a.options[it]) }
     Facts(listOf(Triple("What it does", a.does, null), Triple("You lose", a.lose, null), Triple("What changes", if (a.options.isNotEmpty()) how(act, s.kind) else "", null), Triple("On this ROM", a.refuse, null), Triple("Note", a.note, null), Triple("Evidence", a.evidence.replaceFirstChar { it.uppercase() }, null), Triple("Package", a.pkg, null)))
     if (a.free.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { T("Free replacement: ${a.free}", 13.5f, tone = look.tx2, modifier = Modifier.weight(1f)); Btn(s.getting[a.freeId] ?: "Install", tiny = true, busy = s.getting[a.freeId] != null) { s.getOfficial(a.freeId) } }
     if (a.page.isNotEmpty()) { P(listOf(a.page), size = 13.5f); Btn("Open the switch", tiny = true) { s.call("open_page", JSONObject().put("package", a.pkg)) {} } }
@@ -199,7 +199,7 @@ fun ReviewPage(s: Store) {
                             if (i > 0) Line()
                             Row(Modifier.fillMaxWidth().padding(12.dp, 9.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                                 AppIcon(p, 40.dp, true)
-                                Column(Modifier.weight(1f)) { T(a?.name ?: p, 15f, 600, lines = 1); T(r.text("forecast").ifEmpty { a?.does ?: "" }.replaceFirstChar { it.uppercase() }, 13f, tone = if (r.text("forecast").isNotEmpty()) look.orange else look.tx2, lines = 2) }
+                                Column(Modifier.weight(1f)) { T(a?.name ?: p, held(15f, 1.4f), 600, lines = NAME_LINES); T(r.text("forecast").ifEmpty { a?.does ?: "" }.replaceFirstChar { it.uppercase() }, 13f, tone = if (r.text("forecast").isNotEmpty()) look.orange else look.tx2, lines = if (tight(340)) 12 else 2) }
                                 T(if (bad) "Failed" else VERBS[act] ?: "", 14f, 600, if (bad) look.red else look.tone(tone(act)))
                             }
                         }
@@ -241,7 +241,7 @@ private fun Done(s: Store) {
 
 @Composable
 private fun Rows(list: List<JSONObject>, sub: (JSONObject) -> String, peeled: Boolean, end: @Composable (JSONObject) -> Unit = {}) = Panel {
-    list.forEachIndexed { i, r -> if (i > 0) Line(); Row(Modifier.fillMaxWidth().padding(12.dp, 9.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { AppIcon(r.getString("package"), 40.dp, peeled); Column(Modifier.weight(1f)) { T(r.getString("name"), 15f, 600, lines = 1); T(sub(r), 13f, tone = look.tx2, lines = 1) }; end(r) } }
+    list.forEachIndexed { i, r -> if (i > 0) Line(); Row(Modifier.fillMaxWidth().padding(12.dp, 9.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { AppIcon(r.getString("package"), 40.dp, peeled); Column(Modifier.weight(1f)) { T(r.getString("name"), held(15f, 1.4f), 600, lines = NAME_LINES); T(sub(r), 13f, tone = look.tx2, lines = 3); if (tight()) end(r) }; if (!tight()) end(r) } }
 }
 
 /** All runs with their changes. */
@@ -274,10 +274,10 @@ fun RepairPage(s: Store) {
 /** Settings of the device, in two columns when there is room. */
 @Composable
 fun TweaksPage(s: Store) {
-    val wide = LocalRoom.current.width >= 760.dp
+    val wide = !tight(760)
     var q by remember { mutableStateOf("") }
     Page("", most = 1080.dp) {
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { T("Tweaks", 27f, 640); Field(q, "Search", Modifier.weight(1f), "find") { q = it }; HelpKey() }
+        Searched("Tweaks", q, "Search", { q = it }) { HelpKey() }
         if (q.isBlank()) Row(Modifier.fillMaxWidth().glass(20.dp, idle = .4f).clip(RoundedCornerShape(20.dp)).background(look.pane).press("Extras") { s.page = "extras" }.padding(16.dp, 13.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Glyph("tweaks", 24.dp, look.orange); Column(Modifier.weight(1f)) { T("Extras", 16f, 600); T("Circle to Search, gestures, rules, refresh rate per app, frame rate", 13f, tone = look.tx2) }; Glyph("back", 18.dp, look.tx2, modifier = Modifier.rotate(180f)) }
         if (q.isBlank()) Row(Modifier.fillMaxWidth().glass(20.dp, idle = .4f).clip(RoundedCornerShape(20.dp)).background(look.pane).press("Get apps") { s.go("get") }.padding(16.dp, 13.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Glyph("get", 24.dp, look.orange); Column(Modifier.weight(1f)) { T("Get apps", 16f, 600); T("Apps by other developers and free replacements", 13f, tone = look.tx2) }; Glyph("back", 18.dp, look.tx2, modifier = Modifier.rotate(180f)) }
         if (s.tweaks.isEmpty()) Track(null, Modifier.fillMaxWidth())
@@ -290,7 +290,7 @@ fun TweaksPage(s: Store) {
                         T("Several at once", 14.5f, 600, modifier = Modifier.padding(start = 12.dp, bottom = 8.dp))
                         Panel { s.sets.forEachIndexed { i, o ->
                             if (i > 0) Line(16.dp)
-                            Row(Modifier.fillMaxWidth().padding(16.dp, 11.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Column(Modifier.weight(1f)) { T(o.getString("name"), 15f, 600); T(o.getString("text"), 13f, tone = look.tx2) }; Btn("Use", tiny = true, busy = s.busy["tweak_set"] == true) { s.useSet(o) } }
+                            Split(Modifier.padding(16.dp, 11.dp), end = { Btn("Use", tiny = true, busy = s.busy["tweak_set"] == true) { s.useSet(o) } }) { T(o.getString("name"), 15f, 600); T(o.getString("text"), 13f, tone = look.tx2) }
                         } }
                     }
                     side.forEach { (g, list) -> Column { T(g, 14.5f, 600, modifier = Modifier.padding(start = 12.dp, bottom = 8.dp)); Panel { list.forEachIndexed { i, t -> if (i > 0) Line(16.dp); Tweak(s, t) } } } }
@@ -334,7 +334,6 @@ private fun Tweak(s: Store, t: JSONObject) {
 @Composable
 fun SetupPage(s: Store, pair: () -> Unit) = Page(if (s.ready) "${s.device?.text("name")} is set up" else "Set up Molt") {
     P(if (s.ready) listOf("Molt connects by itself when you open it.") else listOf("You need this once.", "No PC is needed. The device has to be in a Wi-Fi network."))
-    if (!s.ready && s.works.isNotEmpty()) Panel(pad = 16.dp) { T("Devices that work", 15f, 600); Spacer(Modifier.height(6.dp)); P(s.works) }
     var chosen by remember(s.current) { mutableStateOf(s.current) }
     Panel {
         s.guide.forEachIndexed { i, g ->
@@ -344,7 +343,7 @@ fun SetupPage(s: Store, pair: () -> Unit) = Page(if (s.ready) "${s.device?.text(
                 Row(Modifier.fillMaxWidth().glass(18.dp, spot = .1f, give = .99f).press(g.getString("title")) { chosen = if (chosen == id) "" else id }.padding(14.dp, 12.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
                     val back by animateColorAsState(if (state == "done") look.green.copy(alpha = .24f) else if (state == "bad") look.orange.copy(alpha = .26f) else if (now) look.act else look.well, label = "step")
                     Box(Modifier.size(32.dp).clip(RoundedCornerShape(16.dp)).background(back), Alignment.Center) { if (state == "done") Glyph("check", 19.dp, look.green, 2.6f) else if (state == "bad") Glyph("warn", 18.dp, look.orange) else T("${i + 1}", 14f, 650, if (now) Color.White else look.tx2) }
-                    T(g.getString("title"), 15.5f, 600, modifier = Modifier.weight(1f)); if (state == "done") T("Done", 13f, 600, look.green) else if (state == "bad") T("Refused", 13f, 600, look.orange)
+                    T(g.getString("title"), held(15.5f, 1.6f), 600, modifier = Modifier.weight(1f)); if (tight()) Unit else if (state == "done") T("Done", 13f, 600, look.green) else if (state == "bad") T("Refused", 13f, 600, look.orange)
                 }
                 Fold(chosen == id) { Column(Modifier.padding(start = 18.dp, end = 16.dp, bottom = 16.dp), Arrangement.spacedBy(10.dp)) {
                     val lines = g.getJSONArray("lines").strings()
@@ -361,6 +360,7 @@ fun SetupPage(s: Store, pair: () -> Unit) = Page(if (s.ready) "${s.device?.text(
             }
         }
     }
+    if (!s.ready && s.works.isNotEmpty()) Panel(pad = 16.dp) { T("Devices that work", 15f, 600); Spacer(Modifier.height(6.dp)); P(s.works) }      // below the steps, because above them it pushes the button of the open step under the bar of a phone
     if (s.after.isNotEmpty()) Panel(pad = 16.dp) { T("After you are done", 15f, 600); Spacer(Modifier.height(6.dp)); P(s.after) }
 }
 

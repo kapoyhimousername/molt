@@ -658,6 +658,7 @@ Compiles the Android app and draws its pages without an emulator and without Goo
 | `maven.py` | Loads libraries with their dependencies |
 | `data.py` | Writes the answers of the engine for a demo tablet |
 | `Shots.kt` | Draws each page into a PNG file |
+| `Layout.kt` | `run.sh --check`: measures each page, sheet and state in many windows and text sizes |
 | `list.txt` | Which pages, sizes and themes are drawn |
 
 ## `tools/android_pictures/stub/`

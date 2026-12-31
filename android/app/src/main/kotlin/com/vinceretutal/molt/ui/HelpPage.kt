@@ -73,7 +73,7 @@ fun HelpPage(s: Store) {
 /** Paragraphs, steps, points and tables. A table has columns in a wide window. In a narrow one, each row is a small block. */
 @Composable
 private fun Blocks(blocks: JSONArray, modifier: Modifier) = Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-    val wide = LocalRoom.current.width >= 640.dp
+    val wide = !tight(640)
     blocks.objects().forEach { b -> when (b.getString("kind")) {
         "text" -> P(b.getJSONArray("lines").strings())
         "steps", "points" -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -126,7 +126,7 @@ fun ToolsPage(s: Store) {
 }
 
 @Composable
-private fun Tool(title: String, text: String, end: @Composable () -> Unit) = Row(Modifier.fillMaxWidth().padding(16.dp, 12.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Column(Modifier.weight(1f)) { T(title, 15f, 600); T(text, 13f, tone = look.tx2) }; end() }
+private fun Tool(title: String, text: String, end: @Composable () -> Unit) = Split(Modifier.padding(16.dp, 12.dp), 14.dp, end = end) { T(title, 15f, 600); T(text, 13f, tone = look.tx2) }
 
 /** Version, look and source. The rail opens it, and so do Home, Device and the tabs of Help. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -143,9 +143,9 @@ fun AboutPage(s: Store) = Page("About", most = 760.dp, end = null) {
         P(listOf("Molt manages the preinstalled apps of Android phones and tablets, without root and with an undo for each change."))
     }
     Panel {
-        Row(Modifier.padding(16.dp, 12.dp), verticalAlignment = Alignment.CenterVertically) { T("Colors", 15f, 600, modifier = Modifier.weight(1f)); Seg(listOf("System", "Light", "Dark"), listOf("auto", "light", "dark").indexOf(s.colors), Modifier.width(230.dp)) { s.useColors(listOf("auto", "light", "dark")[it]) } }
+        Split(Modifier.padding(16.dp, 12.dp), least = 355, end = { Seg(listOf("System", "Light", "Dark"), listOf("auto", "light", "dark").indexOf(s.colors), Modifier.width(230.dp)) { s.useColors(listOf("auto", "light", "dark")[it]) } }) { T("Colors", 15f, 600) }
         Line(16.dp)
-        Row(Modifier.padding(16.dp, 12.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { T("Glass", 15f, 600); T(if (Build.VERSION.SDK_INT < 31) "Needs Android 12" else "Solid uses less power", 13f, tone = look.tx2) }; Seg(listOf("Glass", "Solid"), if (s.glass && Build.VERSION.SDK_INT >= 31) 0 else 1, Modifier.width(154.dp)) { s.useGlass(it == 0) } }
+        Split(Modifier.padding(16.dp, 12.dp), least = 340, end = { Seg(listOf("Glass", "Solid"), if (s.glass && Build.VERSION.SDK_INT >= 31) 0 else 1, Modifier.width(154.dp)) { s.useGlass(it == 0) } }) { T("Glass", 15f, 600); T(if (Build.VERSION.SDK_INT < 31) "Needs Android 12" else "Solid uses less power", 13f, tone = look.tx2) }
         Line(16.dp)
         var h17 by remember { mutableStateOf(false) }
         LaunchedEffect(Unit) { s.call("option", JSONObject().put("key", "android17_uninstall")) { h17 = it == true } }

@@ -12,6 +12,12 @@ Not published yet.
 - **About** in the Android app: in the menu of a tablet, and beside **Manual** and **Tools** on a phone. Before, only a small text at the end of the page **Device** led to it.
 - **Setup** says which devices work: every brand, from Android 8 with Molt on a PC and from Android 11 with the Android app. The manual has the section "Which devices work".
 
+### Changed
+
+- All pages, sheets and messages of the three versions fit every window size, scaling and text size: texts wrap, rows grow, and buttons move below their text when there is no room beside it.
+- In a very small window, Molt for Windows and Linux uses the largest text size that fits.
+- The Android app shows the steps of **Setup** above the list of devices that work.
+
 ## 2.0.0
 
 Published on 2026-12-31. The first release. The device test ran on a OnePlus Pad Pro with ColorOS 17, a vivo X100s Pro with OriginOS 7 and a Xiaomi 13 (global) with HyperOS 3, on Windows 11 and Fedora 44. The Android app is tested with emulators of Android 12 and 16.

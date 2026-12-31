@@ -51,14 +51,14 @@ Item {
     Column {
         id: head
         objectName: "floating"
-        x: Theme.px(g.width < 560 ? 14 : 26); width: parent.width - x - Theme.px(g.width < 560 ? 14 : 22); y: Theme.px(g.low ? 8 : 14); z: 2; spacing: Theme.px(g.low ? 8 : 12)
+        x: Theme.px(g.width < Theme.px(560) ? 14 : 26); width: parent.width - x - Theme.px(g.width < Theme.px(560) ? 14 : 22); y: Theme.px(g.low ? 8 : 14); z: 2; spacing: Theme.px(g.low ? 8 : 12)
         Item {
             width: parent.width; height: Theme.px(36)
             T { id: h1; text: "Apps"; size: 27; w: 640; anchors.verticalCenter: parent.verticalCenter }
             Row {
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter } spacing: Theme.px(8)
                 Btn { tiny: true; tip: "Shows only the apps that will change"; height: Theme.px(36); radius: 12; visible: head.width > Theme.px(500); text: "Selected"; fill: g.only ? Qt.alpha(Theme.blue, 0.24) : Theme.up; tone: g.only ? Theme.blue : Theme.tx; enabled: Store.apps.length > 0; onClicked: g.only = !g.only }
-                Field { id: field; width: Math.min(Theme.px(230), head.width - h1.width - Theme.px(head.width > Theme.px(500) ? 160 : 60)); icon: "find"; hint: "Name or package"; onEdited: t => Store.query = t }
+                Field { id: field; width: Math.min(Theme.px(230), head.width - h1.width - Theme.px(head.width > Theme.px(500) ? 160 : 60)); icon: "find"; hint: "Name or package"; brief: "Search"; onEdited: t => Store.query = t }
                 Press { width: Theme.px(36); height: width; radius: 12; label: "Read the device again"; tip: "Read the device again (F5)"; fill: Theme.up; enabled: !g.reading; onClicked: Store.readApps(); Glyph { anchors.centerIn: parent; name: "repair"; size: Theme.px(18); color: Theme.tx2 } }
             }
         }
@@ -66,7 +66,7 @@ Item {
             visible: g.height > Theme.px(170)
             width: parent.width; spacing: Theme.px(g.low ? 6 : 10)
             Seg { id: seg; width: Math.min(parent.width, Theme.px(492)); options: ["None", "Low", "Medium", "High"]; index: Store.level; label: "Level"; tips: ["Selects nothing", "Selects lock-screen feeds, ad services and silent app stores", "Selects also telemetry, test tools and leftovers", "Selects also features that most people do not miss"]; enabled: Store.apps.length > 0; onPicked: i => Store.setLevel(i) }
-            T { readonly property bool beside: parent.width > seg.width + Theme.px(280); visible: Store.apps.length > 0 && (beside || !g.low); height: Theme.px(beside ? 36 : 18); verticalAlignment: Text.AlignVCenter; width: beside ? parent.width - seg.width - parent.spacing : parent.width; leftPadding: beside ? 0 : Theme.px(4); elide: Text.ElideRight; size: 13; tone: Theme.tx2
+            T { readonly property bool beside: parent.width > seg.width + Theme.px(360); visible: Store.apps.length > 0 && (beside || !g.low); height: Math.max(Theme.px(beside ? 36 : 18), implicitHeight); wrapMode: Text.Wrap; verticalAlignment: Text.AlignVCenter; width: beside ? parent.width - seg.width - parent.spacing : parent.width; leftPadding: beside ? 0 : Theme.px(4); size: 13; tone: Theme.tx2
                 text: ({ "-1": "Your own selection", 0: "Keeps the device as it is now", 1: "Selects lock screen ads, ad services and store offers", 2: "Selects also telemetry, leftovers and test tools", 3: "Selects also features that few people use" })[Store.level] }
         }
     }
@@ -75,6 +75,10 @@ Item {
         x: head.x; width: parent.width - x - 4; anchors { top: parent.top; bottom: parent.bottom }
         model: rows; clip: true; cacheBuffer: 500; boundsBehavior: Flickable.StopAtBounds
         topMargin: head.y + head.height + Theme.px(16); bottomMargin: Theme.px(28) + Store.below
+        // The rows change their height with the width and the text size. Without this, a row could keep its old place and cover the next one.
+        onWidthChanged: placing.restart()
+        Timer { id: placing; interval: 40; onTriggered: view.forceLayout() }
+        Connections { target: Theme; function onTextChanged() { placing.restart() } }
         onTopMarginChanged: if (!moving && contentY < originY) positionViewAtBeginning()
         opacity: g.reading ? 0 : 1; Behavior on opacity { NumberAnimation { duration: Motion.normal } }
         ScrollBar.vertical: Bar1 {}
@@ -104,11 +108,11 @@ Item {
             Component {
                 id: lockHead
                 Item {
-                    height: Theme.px(74)
+                    height: Theme.px(24) + lockText.parent.height
                     Press {
-                        y: Theme.px(16); width: parent.width; height: Theme.px(50); radius: 16; label: "Protected apps"; onClicked: g.lockedOpen = !g.lockedOpen
+                        y: Theme.px(16); width: parent.width; height: Math.max(Theme.px(50), lockText.implicitHeight + Theme.px(16)); radius: 16; label: "Protected apps"; onClicked: g.lockedOpen = !g.lockedOpen
                         Glyph { x: Theme.px(18); anchors.verticalCenter: parent.verticalCenter; name: "lock"; size: Theme.px(18); color: Theme.tx2 }
-                        T { x: Theme.px(58); width: parent.width - x - Theme.px(44); anchors.verticalCenter: parent.verticalCenter; text: cell.n + " protected apps. The " + Store.kind + " needs them, or their names look like it."; size: 13; tone: Theme.tx2; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight }
+                        T { id: lockText; x: Theme.px(58); width: parent.width - x - Theme.px(44); anchors.verticalCenter: parent.verticalCenter; text: cell.n + " protected apps. The " + Store.kind + " needs them, or their names look like it."; size: 13; tone: Theme.tx2; wrapMode: Text.Wrap }
                         Glyph { anchors { right: parent.right; rightMargin: Theme.px(18); verticalCenter: parent.verticalCenter } name: "down"; size: Theme.px(16); color: Theme.tx2; stroke: 2.4; rotation: g.lockedOpen ? 180 : 0; Behavior on rotation { NumberAnimation { duration: Motion.normal } } }
                     }
                 }
@@ -117,13 +121,13 @@ Item {
                 id: shut
                 Item {
                     readonly property var a: g.lockedBy[cell.key] || ({ name: "", why: "", package: "" })
-                    height: Theme.px(52)
+                    height: Math.max(Theme.px(52), said.implicitHeight + Theme.px(14))
                     Rectangle { anchors.fill: parent; color: Theme.pane; opacity: 0.7; topLeftRadius: cell.first ? 16 : 0; topRightRadius: topLeftRadius; bottomLeftRadius: cell.last ? 16 : 0; bottomRightRadius: bottomLeftRadius; Rectangle { visible: !cell.first; x: Theme.px(58); width: parent.width - x - 14; height: 1; color: Theme.line } }
                     AppIcon { x: Theme.px(12); anchors.verticalCenter: parent.verticalCenter; width: Theme.px(34); height: width; size: width; file: parent.a.icon || ""; glyph: "lock"; pkg: parent.a.package }
                     Btn { id: allow; visible: !!parent.a.lift; anchors { right: parent.right; rightMargin: Theme.px(12); verticalCenter: parent.verticalCenter } tiny: true; text: "Allow"; tip: "This lock is a guess. You can lift it"; onClicked: { Store.lifting = parent.a; Store.sheet = "lift" } }
-                    Column { x: Theme.px(58); width: parent.width - x - (allow.visible ? allow.width + Theme.px(22) : 14); anchors.verticalCenter: parent.verticalCenter
-                        T { width: parent.width; text: parent.parent.a.name; w: 600; elide: Text.ElideRight }
-                        T { width: parent.width; text: parent.parent.a.why; size: 13; tone: Theme.tx2; elide: Text.ElideRight } }
+                    Column { id: said; x: Theme.px(58); width: parent.width - x - (allow.visible ? allow.width + Theme.px(22) : 14); anchors.verticalCenter: parent.verticalCenter
+                        T { width: parent.width; text: parent.parent.a.name; w: 600; wrapMode: Text.Wrap }
+                        T { width: parent.width; text: parent.parent.a.why; size: 13; tone: Theme.tx2; wrapMode: Text.Wrap } }
                 }
             }
         }

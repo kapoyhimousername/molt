@@ -57,6 +57,31 @@ import kotlinx.coroutines.withContext
 fun T(text: String, size: Float = 14.5f, w: Int = 400, tone: Color = look.tx, modifier: Modifier = Modifier, lines: Int = Int.MAX_VALUE, mono: Boolean = false, align: TextAlign = TextAlign.Start) =
     BasicText(text, modifier, type(size, w, mono).copy(color = tone, textAlign = align), overflow = TextOverflow.Ellipsis, maxLines = lines)
 
+/** The size for a text in a place that cannot grow, such as the bar. It follows the text size of Android only up to "most". */
+@Composable
+fun held(size: Float, most: Float = 1.15f): Float = with(androidx.compose.ui.platform.LocalDensity.current) { minOf(size, (size * most).dp.toSp().value) }
+
+/** How many lines a name may take. In a narrow window or with large letters it would lose its end on one line. */
+const val NAME_LINES = 3
+
+/** Whether so few letters fit into a line that text and button cannot stand side by side: a narrow window, large letters, or both. */
+@Composable
+fun tight(least: Int = 270) = LocalRoom.current.width.value / androidx.compose.ui.platform.LocalDensity.current.fontScale < least
+
+/** Words, and a control at their right. Without the room for both, the control goes below the words. */
+@Composable
+fun Split(modifier: Modifier = Modifier, gap: Dp = 12.dp, least: Int = 270, end: @Composable () -> Unit, words: @Composable ColumnScope.() -> Unit) =
+    if (tight(least) || LocalRoom.current.width < least.dp) Column(modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) { Column(content = words); end() }
+    else Row(modifier.fillMaxWidth(), Arrangement.spacedBy(gap), Alignment.CenterVertically) { Column(Modifier.weight(1f), content = words); end() }
+
+/** The title of a page with a search field. Without the room for both, the field goes below the title. */
+@Composable
+fun Searched(title: String, value: String, hint: String, onChange: (String) -> Unit, least: Int = 300, end: @Composable RowScope.() -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val low = tight(least) || LocalRoom.current.width < least.dp       // the keys at the right keep their size when the letters are small
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { T(title, 27f, 640, modifier = if (low) Modifier.weight(1f) else Modifier); if (!low) Field(value, hint, Modifier.weight(1f), "find", onChange = onChange); end() }
+    if (low) Field(value, hint, Modifier.fillMaxWidth(), "find", onChange = onChange)
+}
+
 /** Each sentence starts on its own line. *word* is a name on the screen. */
 @Composable
 fun P(lines: List<String>, modifier: Modifier = Modifier, size: Float = 14.5f, tone: Color = look.tx2, strong: Color = look.tx) {
@@ -115,7 +140,7 @@ fun Btn(text: String, modifier: Modifier = Modifier, main: Boolean = false, tiny
         horizontalArrangement = Arrangement.spacedBy(9.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
         val c = if (main) Color.White else tone
         if (busy) Spin(18.dp, c)
-        T(text, if (tiny) 14f else 16f, 600, c, lines = 2, align = TextAlign.Center)
+        T(text, if (tiny) 14f else 16f, 600, c, lines = 4, align = TextAlign.Center)
     }
 }
 
@@ -160,7 +185,7 @@ fun Seg(options: List<String>, index: Int, modifier: Modifier = Modifier, onPick
     }) {
         Row(Modifier.fillMaxSize().padding(3.dp)) {
             options.forEachIndexed { i, o ->
-                Box(Modifier.weight(1f).fillMaxHeight().glass(11.dp, spot = .14f).press(o, Role.Tab) { onPick(i) }, contentAlignment = Alignment.Center) { T(o, 13.5f, if (i == index) 650 else 500, if (i == index) look.tx else look.tx2, lines = 1) }
+                Box(Modifier.weight(1f).fillMaxHeight().glass(11.dp, spot = .14f).press(o, Role.Tab) { onPick(i) }, contentAlignment = Alignment.Center) { T(o, held(13.5f, 1.3f), if (i == index) 650 else 500, if (i == index) look.tx else look.tx2, lines = 1) }
             }
         }
     }
@@ -239,5 +264,6 @@ private val cache = object : LinkedHashMap<String, ImageBitmap>(300, .7f, true) 
 /** Names and values below each other. Empty values are left out. */
 @Composable
 fun Facts(list: List<Triple<String, String, Color?>>, modifier: Modifier = Modifier, gap: Dp = 112.dp) = Column(modifier, verticalArrangement = Arrangement.spacedBy(7.dp)) {
-    list.filter { it.second.isNotEmpty() }.forEach { (a, b, c) -> Row { T(a, 13.5f, tone = look.tx3, modifier = Modifier.width(gap).padding(end = 10.dp)); T(b, 13.5f, if (c != null && c != look.tx) 600 else 400, c ?: look.tx, mono = a == "Package") } }
+    val low = tight(230)      // then the name stands above its value
+    list.filter { it.second.isNotEmpty() }.forEach { (a, b, c) -> if (low || androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.35f) Column { T(a, 13.5f, tone = look.tx3); T(b, 13.5f, if (c != null && c != look.tx) 600 else 400, c ?: look.tx, mono = a == "Package") } else Row { T(a, 13.5f, tone = look.tx3, modifier = Modifier.width(gap).padding(end = 10.dp)); T(b, 13.5f, if (c != null && c != look.tx) 600 else 400, c ?: look.tx, mono = a == "Package") } }
 }

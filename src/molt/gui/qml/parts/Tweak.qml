@@ -26,7 +26,7 @@ Item {
             id: words
             x: Theme.px(16); width: parent.width - x - (main.below ? 0 : tail.width) - Theme.px(26); y: main.below ? Theme.px(8) : (parent.height - implicitHeight) / 2
             T { width: parent.width; text: r.t.name; w: 600; wrapMode: Text.Wrap }
-            T { width: parent.width; text: r.dead ? (r.t.needs === "app" ? "In Molt for Android" : "This ROM does not show the value") : r.t.text; size: 13; tone: Theme.tx2; elide: Text.ElideRight; maximumLineCount: 2; wrapMode: Text.Wrap }
+            T { width: parent.width; text: r.dead ? (r.t.needs === "app" ? "In Molt for Android" : "This ROM does not show the value") : r.t.text; size: 13; tone: Theme.tx2; wrapMode: Text.Wrap }
         }
         Row {
             id: tail

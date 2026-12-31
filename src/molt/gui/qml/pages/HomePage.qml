@@ -38,17 +38,18 @@ Item {
     }
     component Line2: Press {
         id: l
+        readonly property real tall: said.implicitHeight + Theme.px(12)
         required property var modelData
         readonly property bool now: g.next === modelData[0]
         readonly property bool shut: Store.needy.indexOf(modelData[0]) >= 0 && !Store.ready
         radius: 12; label: modelData[1] + ". " + modelData[3]; objectName: "home-" + modelData[0]
         fill: now ? Qt.alpha(Theme.tone(modelData[2]), 0.16) : "transparent"; tint: Qt.alpha(Theme.tone(modelData[2]), 0.5)
         onClicked: Store.go(modelData[0])
-        Arrow { id: ar; x: Theme.px(8); width: Theme.px(g.width < 480 ? 28 : 46); anchors.verticalCenter: parent.verticalCenter; color: Theme.tone(l.modelData[2]); lively: l.now }
+        Arrow { id: ar; x: Theme.px(8); width: Theme.px(g.width < Theme.px(480) ? 28 : 46); anchors.verticalCenter: parent.verticalCenter; color: Theme.tone(l.modelData[2]); lively: l.now }
         Glyph { id: gl; visible: !g.beside; name: l.modelData[0]; size: Theme.px(20); anchors { left: ar.right; leftMargin: Theme.px(10); verticalCenter: parent.verticalCenter } color: Theme.tone(l.modelData[2]) }
-        Column { anchors { left: ar.right; leftMargin: Theme.px(g.beside ? 12 : 40); right: parent.right; rightMargin: Theme.px(10); verticalCenter: parent.verticalCenter }
-            T { visible: !g.beside || g.rail; width: parent.width; text: l.modelData[1]; size: 13.5; w: 600; elide: Text.ElideRight }
-            T { width: parent.width; text: l.modelData[3] + (l.shut ? ". Opens after Setup" : ""); size: 13; w: l.now ? 550 : 400; tone: l.now ? Theme.tx : Theme.tx2; wrapMode: Text.Wrap; maximumLineCount: g.beside && !g.rail ? 2 : 1; elide: Text.ElideRight } }
+        Column { id: said; anchors { left: ar.right; leftMargin: Theme.px(g.beside ? 12 : 40); right: parent.right; rightMargin: Theme.px(10); verticalCenter: parent.verticalCenter }
+            T { visible: !g.beside || g.rail; width: parent.width; text: l.modelData[1]; size: 13.5; w: 600; wrapMode: Text.Wrap }
+            T { width: parent.width; text: l.modelData[3] + (l.shut ? ". Opens after Setup" : ""); size: 13; w: l.now ? 550 : 400; tone: l.now ? Theme.tx : Theme.tx2; wrapMode: Text.Wrap } }
     }
     component Next: Panel {
         pad: Theme.px(20)
@@ -96,7 +97,7 @@ Item {
                 Head { width: parent.width; size: g.height < 480 ? 25 : 30 }
                 Next { width: parent.width }
                 Panel { width: parent.width; pad: Theme.px(6)
-                    Repeater { model: g.list; Line2 { width: parent.width; height: Theme.px(50) } } }
+                    Repeater { model: g.list; Line2 { width: parent.width; height: Math.max(Theme.px(50), tall) } } }
                 More { width: parent.width } }
         }
     }
