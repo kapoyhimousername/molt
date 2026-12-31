@@ -22,7 +22,7 @@ Everything that is not finished, in the order of the work.
 | N7 | Claude Project | texts done, 2026-12-31. The owner creates the Project | [claude-project.md](claude-project.md) |
 | N9 | Molt for Android on real devices: setup, a run, the exchange with a PC, the extras (F5). Then from a PC the test of a keyboard on the lock screen (Q35) | next, by the owner, with the app of the release | [testing.md](testing.md), "The next test on real devices" |
 | N8 | Wi-Fi from a PC on the real devices: pairing, a restart, and whether the device keeps its identity (`getprop ro.serialno`, D8) | next, by the owner, together with N9 | the same section, and `src/molt/link.py` |
-| N19 | The splash screen, the introduction, Home and About of Q81 to Q84, and the display of all pages in different window and text sizes (Q85), on Windows, on Fedora and on an Android device | next, by the owner, with the next build. The emulator test has the new steps and has not run with them | manual, "The first start" |
+| N19 | The splash screen, the introduction, Home and About of Q81 to Q84, and the display of all pages in different window and text sizes (Q85), on Windows, on Fedora and on an Android device | next, by the owner, with the next build. The build server passed on commit 00d062c, 2026-12-31: Windows and Fedora (run 52949598176), and the emulators with Android 12 and 16 (run 52949600882) | manual, "The first start" |
 | N10 | Device test on the vivo X300 Ultra, Xiaomi 14 and Redmi K70 Pro (D3) | when they are at hand | [device-test.md](device-test.md) |
 | C7 | Entries for OriginOS 7 from the X300 Ultra | after N10 | [improving-the-catalog.md](improving-the-catalog.md) |
 | C6 | ROM range and test date per entry of the library | open. `data/roms.json` has build and date per ROM | [improving-the-catalog.md](improving-the-catalog.md) |
@@ -49,7 +49,7 @@ In `dev`, not released yet.
 | Id | Task | Result |
 | --- | --- | --- |
 | N17 | The manual and the page **Setup** say which devices work: every Android device that ADB sees, from Android 8 on a PC and Android 11 in the app, one device at a time | done, 2026-12-31: `data/setup.json` (`works`), manual "Which devices work". Checked with ruff, pytest, the self-test, the click-through and the quick layout check of the window on Linux, and pictures of the Android app. Not tried on a real device |
-| Q81 to Q84 | Splash screen, introduction, Home, and About in the Android app | done as code, 2026-12-31, decisions 63 to 66. Checked on Linux with ruff, pytest, the self-test, the click-through, the full layout check (937 views) and pictures of the Android app. Not run on Windows, an emulator or a real device (N19) |
+| Q81 to Q84 | Splash screen, introduction, Home, and About in the Android app | done as code, 2026-12-31, decisions 63 to 66. Checked on Linux with ruff, pytest, the self-test, the click-through, the full layout check (937 views) and pictures of the Android app. Run on Windows, Fedora and two emulators on the build server on commit 00d062c. Not run on a real device (N19) |
 | N16 | Build files stay 3 days in place of 7 to 30, because one build has about 390 MB | done, 2026-12-31, in all three workflows that store files. The files of **Refresh data** had no value and used the default of GitHub. Builds that ran before keep their old time. The files of a published release stay |
 
 ### Finished with 2.0.0
@@ -172,7 +172,7 @@ Linux is an equal part of the first release. The build server clicks through a w
 | Q82 | An introduction as a large window at the first start, with the installation of ADB inside | done as code, 2026-12-31, decision 65. The click test tries a failed and a second installation with a replaced download. Android has nothing to install |
 | Q83 | Home as the page of every start, with arrows to the menu, short descriptions and the next step | done as code, 2026-12-31, decision 64. Pictures of 11 window sizes on Android, layout check on the PC |
 | Q84 | About in the Android app | done as code, 2026-12-31, decision 66 |
-| Q85 | Every page, menu and part displays correctly on Windows, Linux and Android, in every window size, scaling and text size | done as code, 2026-12-31, decisions 67 and 68. Both layout checks measure it, see [window.md](window.md), "Small windows and large text". On Linux: 1616 views of the window and 1950 at 125, 150 and 200% scaling, and 6864 views of the Android app, without a fault. Windows and the emulators run on the build server. Not seen on a real device yet (N19) |
+| Q85 | Every page, menu and part displays correctly on Windows, Linux and Android, in every window size, scaling and text size | done as code, 2026-12-31, decisions 67 and 68. Both layout checks measure it, see [window.md](window.md), "Small windows and large text". On Linux: 1616 views of the window and 1950 at 125, 150 and 200% scaling, and 6864 views of the Android app, without a fault. On Windows Server 2025: 3566 views at 100, 125, 150 and 200% without a fault (run 52949598176, commit 00d062c). Fedora 44 and 45 on Wayland and the emulators with Android 12 and 16 (run 52949600882) passed too. Not seen on a real device yet (N19) |
 
 ## Phase 1: repository and core fixes
 
