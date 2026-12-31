@@ -1164,6 +1164,23 @@ def check_not_managed(adb, settings, did, policy=None):
     return verdict.notes
 
 
+ROLES = ("DIALER", "SMS", "BROWSER", "ASSISTANT", "HOME", "CALL_SCREENING", "EMERGENCY")
+
+
+def parse_roles(dump):
+    """The holders of each role in "dumpsys role", for the first user: {"SMS": ["com.example.sms"]}."""
+    got, user, role = {}, "0", ""
+    for line in dump.split("\n"):
+        name, _eq, value = line.strip().partition("=")
+        if name == "user_id":
+            user = value
+        elif name == "name":
+            role = value.rsplit(".", 1)[-1]
+        elif name == "holders" and user == "0" and PKG_RE.match(value):
+            got.setdefault(role, []).append(value)
+    return got
+
+
 def collect_roles(adb, sdk):
     """Packages that have a job right now: home screen, keyboard, phone, messages, browser, assistant and more, with that job as the reason.
     They are locked, whatever the catalog says. The list is read again before each run, because the user can change a default app at any time."""
@@ -1176,9 +1193,20 @@ def collect_roles(adb, sdk):
     add([parse_resolve(adb.shell("cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME"))], "home screen")
     add(parse_component_list(adb.shell("settings get secure default_input_method")), "current keyboard")
     if sdk >= 29:
-        for role in ("DIALER", "SMS", "BROWSER", "ASSISTANT", "HOME", "CALL_SCREENING", "EMERGENCY"):
+        for role in ROLES:
             out = adb.shell("cmd role get-role-holders android.app.role." + role)
+            if "Unknown command" in out:
+                # Android 12 and older cannot answer this (emulator, 2027-01-01). Molt then did not lock the apps for calls, messages and the web.
+                held = parse_roles(adb.shell("dumpsys role"))
+                for r in ROLES:
+                    add(held.get(r, []), "role " + r.lower())
+                break
             add([x for x in re.split(r"[;\s]+", out) if PKG_RE.match(x)], "role " + role.lower())
+    else:
+        # Android 8 and 9 have no roles and keep these apps in settings.
+        add([adb.shell("settings get secure dialer_default_application").strip()], "role dialer")
+        add([adb.shell("settings get secure sms_default_application").strip()], "role sms")
+        add(parse_component_list(adb.shell("settings get secure assistant")), "role assistant")
     add(parse_component_list(adb.shell("settings get secure enabled_accessibility_services")), "accessibility service")
     wv = adb.shell("dumpsys webviewupdate")
     m = re.search(r"Current WebView package \(name, version\): \(([^,]+),", wv)

@@ -304,6 +304,7 @@ class ExtrasService : Service() {
     private fun restore(key: String) {
         val old = extras.old[key] ?: return
         val command = when {
+            key == "assistant" && (old == "null" || old.isEmpty()) -> "cmd role remove-role-holder --user 0 android.app.role.ASSISTANT ${Circle.GOOGLE}"
             key == "assistant" -> if (old.matches(NAME)) "cmd role add-role-holder --user 0 android.app.role.ASSISTANT $old" else "true"
             key.startsWith("rule:") -> old
             old == "null" || old.isEmpty() -> "settings delete ${places.getValue(key)} $key"
@@ -321,7 +322,9 @@ class ExtrasService : Service() {
     /** Circle to Search needs the Google app as the assistant and as the voice service. Returns whether the device kept both. */
     private fun assistant(): Boolean {
         if (!google()) { main.post { extras.circleFault = Circle.why("no service", there = false, taken = false) }; return false }
-        val now = link.run("cmd role get-role-holders --user 0 android.app.role.ASSISTANT")?.second?.trim() ?: return false
+        var now = link.run("cmd role get-role-holders --user 0 android.app.role.ASSISTANT")?.second?.trim() ?: return false
+        // Android 12 answers "Unknown command", and that text was kept as the old assistant. The setting names the app there.
+        if (now.isNotEmpty() && !now.lines().first().matches(NAME)) now = link.run("settings get secure assistant")?.second?.trim()?.substringBefore("/") ?: return false
         if (Circle.GOOGLE !in now) { if (extras.old.putIfAbsent("assistant", now.lines().first()) == null) extras.save(); link.run("cmd role add-role-holder --user 0 android.app.role.ASSISTANT ${Circle.GOOGLE}") }
         change("assist_structure_enabled", "1"); change("assist_screenshot_enabled", "1")
         fun service() = link.run("settings get secure voice_interaction_service")?.second?.trim() ?: ""

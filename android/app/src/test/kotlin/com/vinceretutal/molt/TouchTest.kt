@@ -23,6 +23,20 @@ class TouchTest {
     private fun line(x1: Double, y1: Double, x2: Double, y2: Double, n: Int = 20) = List(n) { x1 + (x2 - x1) * it / n to y1 + (y2 - y1) * it / n }
 
     @Test fun twoFingersThatRest() { put(0, 300, 900, true); put(1, 450, 900, true); touch.event(0, 0, 0, 0); for (t in 0..700L step 60) touch.frame(t); lift(2, 720); assertEquals(listOf("hold"), got) }
+    /** Linux does not send a value that equals the last one of the slot. */
+    @Test fun aHoldAtTheSamePlace() {
+        put(0, 300, 900, true); put(1, 450, 900, true); touch.event(0, 0, 0, 0); for (t in 0..700L step 60) touch.frame(t); lift(2, 720)
+        for (slot in 0..1) { touch.event(3, 0x2f, slot, 1000); touch.event(3, 0x39, slot + 7, 1000); touch.frame(1010) }
+        touch.event(0, 0, 0, 1020); for (t in 1020..1700L step 60) touch.frame(t); lift(2, 1720)
+        assertEquals(listOf("hold", "hold"), got)
+    }
+    /** The clock of the helper can look between two events of one packet. */
+    @Test fun aLookIntoAnUnfinishedPacket() {
+        draw(2, line(100.0, 1500.0, 600.0, 1500.0)); got.clear()
+        touch.event(3, 0x2f, 0, 1000); touch.event(3, 0x39, 9, 1000); touch.frame(1010); put(0, 300, 900); touch.frame(1400); put(1, 450, 900, true); touch.event(0, 0, 0, 1420)
+        for (t in 1420..2100L step 60) touch.frame(t); lift(2, 2120)
+        assertEquals(listOf("hold"), got)
+    }
     @Test fun oneFingerIsNothing() { draw(1, line(500.0, 1500.0, 500.0, 300.0)); assertEquals(emptyList<String>(), got) }
     @Test fun scrollingWithTwoFingersIsNothing() { draw(2, line(500.0, 1500.0, 500.0, 500.0)); assertEquals(emptyList<String>(), got) }
     @Test fun zoomIsNothing() {

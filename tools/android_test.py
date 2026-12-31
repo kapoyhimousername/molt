@@ -196,7 +196,7 @@ def screen():
 
 
 def two_fingers_hold():
-    """Two fingers that rest for about a second."""
+    """Two fingers that rest for about a second. The first one lands on the column of the last touch, which Linux leaves out of the events, see Touch.kt."""
     path, mx, my = screen()
     down = [(3, 0x2F, 0), (3, 0x39, 200), (3, 0x35, mx * 3 // 10), (3, 0x36, my // 2), (3, 0x2F, 1), (3, 0x39, 201), (3, 0x35, mx * 6 // 10), (3, 0x36, my // 2), (1, 330, 1), (0, 0, 0)]
     up = [(3, 0x2F, 0), (3, 0x39, -1), (3, 0x2F, 1), (3, 0x39, -1), (1, 330, 0), (0, 0, 0)]
@@ -279,6 +279,8 @@ def extras(sdk):
 
 def circle_to_search():
     """ColorOS leaves the setting of the voice service empty although the Google app is the assistant, so this test empties it too (OnePlus Pad Pro, 2027-01-01)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+    from molt import core
     google = "com.google.android.googlequicksearchbox"
     setting = "settings get secure voice_interaction_service"
     there = "package:" in sh("pm path " + google)
@@ -294,6 +296,9 @@ def circle_to_search():
     tap("^Tweaks$", 10)
     tap("^Extras$", 20)
     until("^On the screen$", 10)
+    held = core.parse_roles(sh("dumpsys role"))  # what Molt reads on Android 12 and older, where "cmd role" cannot name the holders
+    print("roles:", held)
+    step("the apps for calls and messages are found", held.get("DIALER") and held.get("SMS"), stop=False)
     step("Circle to Search can be turned on", switch("Circle to Search") and until("^Running$", 60))
     if there:
         step("the Google app becomes the voice service", soon(lambda: sh(setting).startswith(google + "/")))
@@ -302,10 +307,11 @@ def circle_to_search():
         sh("am start -a android.settings.SETTINGS")
         time.sleep(4)
         two_fingers_hold()
-        step("a hold starts the voice service again", soon(lambda: sh(setting).startswith(google + "/") and "No active implementation" not in sh("dumpsys voiceinteraction"), 30))
+        again = soon(lambda: sh(setting).startswith(google + "/") and "No active implementation" not in sh("dumpsys voiceinteraction"), 30)
         time.sleep(6)
         shot("circle to search")
-        print("circle:", sh("logcat -d | grep -iE 'Molt.*circle|Omni invocation|VoiceInteractionManager|contextual' | tail -20"))
+        print("circle:", sh("logcat -d | grep -iE 'Molt.*circle|Omni invocation|VoiceInteractionManager|contextual|showSession' | tail -20; tail -n 20 /data/local/tmp/molt/helper.log"))
+        step("a hold starts the voice service again", again)
         sh("input keyevent 4")
         sh("am start -n %s/.MainActivity" % APP)
     else:
@@ -353,6 +359,7 @@ def synchronize():
         last = sync.run(ws, pc, "emulator")
         time.sleep(3)
     step("then both sides are quiet", last["state"] == "same")
+    print("refused by this Android:", sh("run-as %s sh -c 'grep -rhiE \"unknown (command|option|argument)|SecurityException|inaccessible or not found\" files/molt/logs | cut -c1-200 | sort | uniq -c | sort -rn | head -40'" % APP))
 
 
 def get_apps(sdk):

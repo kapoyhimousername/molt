@@ -122,3 +122,54 @@ def test_linux_without_usb_rights_has_its_own_words():
     from molt import engine, link
     text = "List of devices attached\n1234abcd               no permissions (missing udev rules? user is in the plugdev group); see [http://developer.android.com/tools/device.html] usb:1-1.3 transport_id:1\n"
     assert link.parse_devices(text) == [("1234abcd", "no permissions")] and engine.STATES["no permissions"] == "norights"
+
+
+DUMP = """ROLE STATE (dumpsys role):
+{
+  user_states=[
+    {
+      user_id=0
+      roles=[
+        {
+          name=android.app.role.EMERGENCY
+        }
+        {
+          name=android.app.role.DIALER
+          holders=com.example.phone
+        }
+        {
+          name=android.app.role.SMS
+          holders=com.example.sms
+        }
+      ]
+    }
+    {
+      user_id=10
+      roles=[
+        {
+          name=android.app.role.BROWSER
+          holders=com.example.work
+        }
+      ]
+    }
+  ]
+}"""
+
+
+class Old:
+    """A device that does not know "cmd role get-role-holders"."""
+    def __init__(self, answers):
+        self.answers = answers
+
+    def shell(self, command, timeout=0):
+        return next((a for q, a in self.answers.items() if command.startswith(q)), "")
+
+
+def test_android_12_and_older_still_lock_the_apps_for_calls_and_messages():
+    adb = Old({"cmd role": "Unknown command: get-role-holders\nRole manager (role) commands:", "dumpsys role": DUMP})
+    assert core.collect_roles(adb, 31) == {"com.example.phone": "role dialer", "com.example.sms": "role sms"}
+
+
+def test_android_8_and_9_keep_the_apps_for_calls_and_messages_in_settings():
+    adb = Old({"settings get secure dialer": "com.example.phone\n", "settings get secure sms": "null", "settings get secure assistant": "com.example.help/.Main"})
+    assert core.collect_roles(adb, 28) == {"com.example.phone": "role dialer", "com.example.help": "role assistant"}

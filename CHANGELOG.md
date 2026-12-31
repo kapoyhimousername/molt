@@ -24,6 +24,8 @@ Version of 2027-01-01. The Android app, Wi-Fi from a PC, Windows 11 and Fedora 4
 - **Circle to Search** on ColorOS, which leaves the voice service of the Google app turned off. Molt turns it on, also after a restart. When it does not open, the message names the cause, in every app and on the page **Extras**.
 - A cable that joins a Wi-Fi connection counts as a new connection: Molt says so and synchronizes. After each new connection it says whether something was new.
 - The synchronization asks again when the app gives no answer, runs after a change of apps too, and sends to an app that has no data yet. **Help**, **Tools** shows the last time.
+- On devices with Android 12 and older, the apps for calls, messages and the web are locked while they do that job, also when the library does not know them.
+- The Android app sees a gesture also when a finger lands on the column or the row of the finger before it.
 - The keyboard test goes on when the tablet ends the USB connection once after the restart.
 - A connection that adb lists but that gives no answer ends after 25 seconds with what to do, in place of up to 2 minutes. The other connection of the same device is used.
 - The log and the export no longer hold the name of the account on the PC.

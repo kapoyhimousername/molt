@@ -9,7 +9,7 @@ import kotlin.math.hypot
  */
 class Touch(private val maxX: Int, private val maxY: Int, private val found: (String) -> Unit) {
     /** The way of one finger. */
-    private class Finger(var x: Int = -1, var y: Int = -1, var x0: Int = -1, var y0: Int = -1, var down: Boolean = false)
+    private class Finger(var x: Int = -1, var y: Int = -1, var x0: Int = -1, var y0: Int = -1, var down: Boolean = false, var id: Int = -1)
 
     private val fingers = Array(16) { Finger() }
     private var slot = 0
@@ -20,14 +20,24 @@ class Touch(private val maxX: Int, private val maxY: Int, private val found: (St
     private val path = ArrayList<Pair<Float, Float>>()
     @Volatile var wanted: Set<String> = emptySet()
 
-    /** One event of Linux: type, code and value, with its time in milliseconds. */
+    /**
+     * One event of Linux: type, code and value, with its time in milliseconds.
+     *
+     * Linux leaves out a value that equals the last one of the same slot. A finger that lands on the column or the row of the finger before it
+     * therefore comes without that value, so the old one has to stay. Molt forgot it until 2.0.1 and did not see the finger (emulator, 2027-01-01).
+     * A finger counts from the end of its packet on, because its place is known only then.
+     */
+    @Synchronized
     fun event(type: Int, code: Int, value: Int, now: Long) {
         if (type == 3) when (code) {
             0x2f -> slot = value.coerceIn(0, 15)
-            0x39 -> fingers[slot].apply { down = value >= 0; x = -1; y = -1; x0 = -1; y0 = -1 }
-            0x35 -> fingers[slot].apply { x = value; if (x0 < 0) x0 = value }
-            0x36 -> fingers[slot].apply { y = value; if (y0 < 0) y0 = value }
-        } else if (type == 0 && code == 0) frame(now)
+            0x39 -> fingers[slot].id = value
+            0x35 -> fingers[slot].x = value
+            0x36 -> fingers[slot].y = value
+        } else if (type == 0 && code == 0) {
+            for (f in fingers) if (f.down != f.id >= 0) { f.down = f.id >= 0; f.x0 = f.x; f.y0 = f.y }
+            frame(now)
+        }
     }
 
     /** Called every few milliseconds too, because a finger that rests sends no events. */
