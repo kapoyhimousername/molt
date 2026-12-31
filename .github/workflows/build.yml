@@ -75,6 +75,9 @@ jobs:
       - name: Layout at several scalings and text sizes
         timeout-minutes: 25
         run: |
+          # The screen of the build server is 1024 x 768, and Windows makes no window larger than its screen.
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { "The screen keeps its size: $_" }
+          Add-Type -AssemblyName System.Windows.Forms; "Screen: $([System.Windows.Forms.Screen]::PrimaryScreen.Bounds)"
           $bad = 0
           foreach ($s in '1', '1.25', '1.5', '2') {
             $env:QT_SCALE_FACTOR = $s
@@ -132,6 +135,7 @@ jobs:
           path: |
             ui.json
             layout-*.json
+            layout-*.png
             pictures/
             install.log
 
@@ -179,9 +183,12 @@ jobs:
           cd /tmp && export WAYLAND_DISPLAY=molt QT_QPA_PLATFORM=wayland QT_LOGGING_RULES="qt.qpa.plugin=true"
           timeout 300 molt-window --ui-test wl.json || { cat wl.json /tmp/weston.log; exit 1; }
           python3 -c "import json; print(len(json.load(open('/tmp/wl.json'))['steps']), 'steps passed on Wayland')"
+          # One screen for each process, because Wayland does not draw a window that another one hides.
+          for n in 0 1 2 3; do weston --backend=headless --renderer=gl --width=3840 --height=2160 --socket=molt$n --idle-time=0 > /tmp/weston$n.log 2>&1 || weston --backend=headless --width=3840 --height=2160 --socket=molt$n --idle-time=0 > /tmp/weston$n.log 2>&1 & done
+          sleep 5
           for s in 1.25 1.5; do
             pids=""
-            for n in 0 1 2 3; do QT_SCALE_FACTOR=$s timeout 600 molt-window --layout-check wl-$s-$n.json --quick --part $n/4 & pids="$pids $!"; done
+            for n in 0 1 2 3; do WAYLAND_DISPLAY=molt$n QT_SCALE_FACTOR=$s timeout 600 molt-window --layout-check wl-$s-$n.json --quick --part $n/4 & pids="$pids $!"; done
             for p in $pids; do wait $p || { cat wl-$s-*.json; exit 1; }; done
           done
 

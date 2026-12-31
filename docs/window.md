@@ -136,7 +136,7 @@ The window on the PC has a side panel from 1060 px and a floating bar below that
 
 These rules hold on all three systems. The layout checks fail when a page breaks one.
 
-- No text is cut or shortened with dots, and no word breaks in the middle. A text wraps, and its row grows. Three exceptions: the last line of the log, the description in a row of the app list on Android with normal letters (its details show all of it), and names of packages, files and addresses, which may break.
+- No text is cut or shortened with dots, and no word breaks in the middle. A text wraps, and its row grows. Three exceptions: the last line of the log, the description in a row of the app list on Android with normal letters (its details show all of it), and names of packages, files, addresses and compounds with a hyphen, which may break.
 - Words and a control stand side by side only with room for both. Otherwise the control goes below the words: `Split`, `Searched` and `tight` in `ui/Kit.kt`, `slim`, `stacked` and `Flow` in the QML files. Measure the room in letters: `Theme.px(...)` on the PC, `tight(...)` on Android.
 - A button in a `Flow` is never wider than the page. Its text wraps.
 - On the PC, the text size of Windows (up to 225%) applies as far as the window has room for 340 x 240 at normal size (decision 67). On Android, the menu, the keys and large titles grow less than the text (`held`).

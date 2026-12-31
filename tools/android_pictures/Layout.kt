@@ -87,7 +87,11 @@ class Layout {
             settle(root); check(root, where)
         }
         // A page that still grows when it scrolls, such as the open manual, is not at its end after the first try.
-        if (scrolls > 0) { nodes(root).mapNotNull { it.node.config.getOrNull(SemanticsActions.ScrollBy)?.action }.forEach { it.invoke(0f, 900000f) }; settle(root) }
+        if (scrolls > 0) for (n in 1..8) {
+            val short = nodes(root).filter { x -> x.node.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.let { it.value() < it.maxValue() - 1 } == true }
+            if (short.isEmpty()) break
+            short.mapNotNull { it.node.config.getOrNull(SemanticsActions.ScrollBy)?.action }.forEach { it.invoke(0f, 900000f) }; settle(root)
+        }
         // the last text of a page has to come up above the bar that floats over it
         val all = nodes(root); val big = all.filter { it.node.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) != null }
         val bar = all.lastOrNull { it.press && it.node.config.getOrNull(SemanticsActions.OnClick)?.label == "Setup" && it.scroll == null }?.takeIf { s -> all.any { it.press && it.scroll == null && it.node.config.getOrNull(SemanticsActions.OnClick)?.label == "Home" && kotlin.math.abs(it.rect.top - s.rect.top) < 9 } }
@@ -108,7 +112,7 @@ class Layout {
                 val dots = (0 until l.lineCount).any { l.isLineEllipsized(it) }
                 if (dots) { if (!(n.text.length > 28 && l.layoutInput.maxLines == 1 && (view == "apps" || view == "toast"))) fault(where, "$view: shortened text \"$short\"") }      // a row of the list shows the start of the description, and its details show all of it
                 else if (l.multiParagraph.height > l.size.height + 2 || (0 until l.lineCount).any { l.getLineRight(it) - l.getLineLeft(it) > l.size.width + 2 }) fault(where, "$view: cut text \"$short\"")
-                for (i in 0 until l.lineCount - 1) { val e = l.getLineEnd(i); val t = l.layoutInput.text.text; if (e in 1 until t.length && latin(t[e - 1]) && latin(t[e])) { val word = t.substring(0, e).takeLastWhile { !it.isWhitespace() } + t.substring(e).takeWhile { !it.isWhitespace() }; if (word.none { it in "._/:" } && word.length < 28) fault(where, "$view: broken word \"$word\"") } }
+                for (i in 0 until l.lineCount - 1) { val e = l.getLineEnd(i); val t = l.layoutInput.text.text; if (e in 1 until t.length && latin(t[e - 1]) && latin(t[e])) { val word = t.substring(0, e).takeLastWhile { !it.isWhitespace() } + t.substring(e).takeWhile { !it.isWhitespace() }; if (word.none { it in "._/:-" } && word.length < 28) fault(where, "$view: broken word \"$word\"") } }
                 if (r.width < 14 * dp && n.text.length > 3) fault(where, "$view: no room for \"$short\"")
             }
             if ((n.layout != null || n.press) && r.width > 0) {

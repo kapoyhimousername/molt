@@ -53,6 +53,8 @@ Each row is a fault that happened. Read the row before you change the code it na
 | At large text sizes, words were shortened or broken, and buttons were wider than the page | Fixed heights, one line for each text, and thresholds in pixels that ignored the text size | The rows measure their text. `Btn.qml` wraps in a `Flow`. `Main.qml` limits the text size to the window | `--layout-check` |
 | The entries **Help** and **Dark theme** of the menu covered each other at 150% text in a low window | The height of the menu used 16 px for margins that grow with the text | `Sidebar.qml` | `--layout-check` |
 | Rows of the app list could cover each other after a change of the window size | The list keeps the place of a row when only its height changes | `AppsPage.qml`: `forceLayout` after a change of width or text size | `--layout-check` |
+| On Windows at 100 and 125%, lines of Home covered each other (run 52941524785) | Windows draws letters on whole pixels there, so a text is wider than on Linux, wrapped, and was higher than its entry in the menu | `HomePage.qml`: `measure` compares the text with the room, and the list is used without it | `--layout-check` on Windows |
+| The layout check on Wayland reported parts at old places | Wayland does not draw a window that another one hides, and Qt places the parts when it draws | `build.yml`: one screen for each process. `windowtest.py` draws before it looks again | |
 | The layout check did not see faults below the edge of the window | It skipped everything outside the visible part | `windowtest.py`: `check` measures the whole page | |
 
 The defects of the prototype, cndebloat 1.0.1, are in [tracker.md](tracker.md).

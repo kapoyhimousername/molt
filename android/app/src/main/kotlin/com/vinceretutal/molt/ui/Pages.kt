@@ -140,7 +140,7 @@ private fun AppRow(s: Store, a: Item, first: Boolean, last: Boolean, open: Boole
             AppIcon(a.pkg, 40.dp, on || done && a.state != "Not installed", on || done)
             Column(Modifier.weight(1f)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { T(a.name, held(15f, 1.4f), 600, lines = NAME_LINES, modifier = Modifier.weight(1f, false)); if (a.careful.isNotEmpty() && !done) Glyph("warn", 16.dp, look.orange); if (a.needs.isNotEmpty()) Glyph("lock", 15.dp, look.tx3) }
-                T(if (done) a.state + if (a.by.isNotEmpty()) ", by Molt" else "" else if (on) WILLS[action] ?: "" else if (a.twin) a.pkg else a.does, 13f, if (on) 550 else 400, if (on) c else look.tx2, lines = if (tight(340)) 4 else if (a.twin && !on) 3 else if (on || done) 2 else 1)
+                T(if (done) a.state + if (a.by.isNotEmpty()) ", by Molt" else "" else if (on) WILLS[action] ?: "" else if (a.twin) a.pkg else a.does, 13f, if (on) 550 else 400, if (on) c else look.tx2, lines = if (tight(340)) 12 else if (a.twin && !on) 3 else if (on || done) 2 else 1)
             }
             if (done) { if (a.by.isNotEmpty()) Btn("Undo", tiny = true, quiet = true, tone = look.green, busy = s.busy["undo"] == true) { s.undo(listOf(a.pkg)) } }
             else if (a.options.isNotEmpty()) Sw(on, "${VERBS[a.action]} ${a.name}", c, a.needs.isEmpty()) { s.choose(a.pkg, if (on) null else a.action) }

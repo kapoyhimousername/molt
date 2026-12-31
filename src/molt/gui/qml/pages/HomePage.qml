@@ -9,7 +9,19 @@ Item {
     readonly property var d: Store.shown
     readonly property bool any: Store.known.some(k => k.ready)
     readonly property bool rail: !!menu && menu.rail
-    readonly property bool beside: !!menu && menu.fits && width >= Theme.px(740) && height >= menu.navTop + 9 * menu.navStep + 12
+    readonly property bool beside: !!menu && menu.fits && width >= Theme.px(740) && height >= menu.navTop + 9 * menu.navStep + 12 && fitting
+    // A line beside the menu is as high as its entry: with a rail the name and one line of text, else two lines of text. Windows draws letters wider at 100 %, so the room is measured.
+    readonly property real part: Math.min(Theme.px(560), width * 0.54)
+    readonly property real place: part - Theme.px(6 + 8 + 46 + 12 + 10)
+    readonly property bool fitting: measure.implicitWidth <= (rail ? 1 : 1.8) * place && measure.lines <= (menu ? menu.navStep : 0) - 2
+    Column {
+        id: measure
+        visible: false
+        readonly property real lines: g.rail ? called.implicitHeight + told.implicitHeight : 2 * told.implicitHeight
+        T { id: called; text: "Apps"; size: 13.5; w: 600 }
+        T { id: told; text: "Apps"; size: 13 }
+        Repeater { model: g.list; T { required property var modelData; text: modelData[3] + (Store.needy.indexOf(modelData[0]) >= 0 && !Store.ready ? ". Opens after Setup" : ""); size: 13; w: 550 } }
+    }
     readonly property string next: Store.ready ? "apps" : !Store.live && any ? "device" : "setup"
     readonly property var list: [
         ["device", "Device", "blue", "Connection, storage and last run of the " + Store.kind],
@@ -72,13 +84,12 @@ Item {
     // ---- wide: the lines beside the menu, the next step at the right
     Item {
         visible: g.beside; anchors.fill: parent
-        readonly property real part: Math.min(Theme.px(560), g.width * 0.54)
         id: wide
-        Head { x: Theme.px(20); width: wide.part - x; y: Math.max(Theme.px(8), (g.menu ? g.menu.navTop : 0) - height - Theme.px(4)) + Theme.px(8) }
+        Head { x: Theme.px(20); width: g.part - x; y: Math.max(Theme.px(8), (g.menu ? g.menu.navTop : 0) - height - Theme.px(4)) + Theme.px(8) }
         Repeater { model: g.beside ? g.list : []
-            Line2 { required property int index; x: Theme.px(6); y: g.menu.navTop + (index + 1) * g.menu.navStep; width: wide.part - x; height: g.menu.navStep - 2 } }
+            Line2 { required property int index; x: Theme.px(6); y: g.menu.navTop + (index + 1) * g.menu.navStep; width: g.part - x; height: g.menu.navStep - 2 } }
         Item {
-            anchors { left: parent.left; leftMargin: wide.part + Theme.px(26); right: parent.right; rightMargin: Theme.px(28); top: parent.top; bottom: parent.bottom; topMargin: Theme.px(18); bottomMargin: Theme.px(18) }
+            anchors { left: parent.left; leftMargin: g.part + Theme.px(26); right: parent.right; rightMargin: Theme.px(28); top: parent.top; bottom: parent.bottom; topMargin: Theme.px(18); bottomMargin: Theme.px(18) }
             Item { id: pic; anchors { left: parent.left; right: parent.right; top: parent.top; bottom: card.top; bottomMargin: Theme.px(16) }
                 visible: height > 90
                 readonly property string file: g.beside ? Store.pictureOf(g.d) : ""

@@ -30,6 +30,6 @@ Press {
         Glyph { visible: b.icon !== "" && !b.busy; name: b.icon; size: Theme.px(b.tiny ? 15 : 18); anchors.verticalCenter: parent.verticalCenter; color: words.color; stroke: 2.2 }
         Spin { visible: b.busy; size: Theme.px(b.tiny ? 14 : 18); anchors.verticalCenter: parent.verticalCenter; color: words.color; running: b.busy && b.visible }
         T { id: words; text: b.text; size: b.big ? 16 : b.tiny ? 13 : 14; w: 600; color: b.kind === "main" ? "#FFFFFF" : b.tone; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter
-            width: Math.min(implicitWidth, Math.max(20, b.width - Theme.px(b.big ? 40 : 22) - (b.icon !== "" || b.busy ? Theme.px(26) : 0))); anchors.verticalCenter: parent.verticalCenter }
+            width: Math.min(Math.ceil(implicitWidth) + 1, Math.max(20, b.width - Theme.px(b.big ? 40 : 22) - (b.icon !== "" || b.busy ? Theme.px(26) : 0))); anchors.verticalCenter: parent.verticalCenter }
     }
 }

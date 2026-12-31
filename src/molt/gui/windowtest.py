@@ -170,6 +170,8 @@ def _broken(i):
     """A word that is wider than its box. Qt breaks it in the middle. Names of packages, files and addresses may break, and Chinese."""
     import html
     import re
+    if i.property("lineCount") == 1:
+        return ""
 
     from PySide6.QtGui import QFontMetricsF
     room = i.width() - (i.property("leftPadding") or 0) - (i.property("rightPadding") or 0)
@@ -252,7 +254,7 @@ def check(desk, label):
         if not _above(a, t):
             out.append("%s: %s covers the text %s" % (label, na, nt))
     for (a, na, ra), (b, nb, rb) in _pairs(texts, texts, 4):
-        out.append("%s: text %s over text %s" % (label, na, nb))
+        out.append("%s: text %s over text %s, %s" % (label, na, nb, " and ".join("%d,%d %dx%d" % (r.x(), r.y(), r.width(), r.height()) for r in (ra, rb))))
     return out
 
 
@@ -342,8 +344,11 @@ def layout(path, quick, pictures, part=(0, 1)):
         for pause in (0.1, 0.4):            # a list or a Flow moves its parts with a later frame
             if wrong:
                 d.wait(pause)
+                d.window.grabWindow()       # Wayland draws no hidden window, and without a drawing the parts keep their old places
                 wrong = check(d, name)
         found.extend(dict.fromkeys(wrong))
+        if wrong and path:      # the build server keeps the picture of a fault
+            d.window.grabWindow().save("%s-%s.png" % (path.removesuffix(".json"), name.replace(" ", "_")))
         if pictures:
             d.window.grabWindow().save(os.path.join(pictures, name.replace(" ", "_") + ".png"))
 
