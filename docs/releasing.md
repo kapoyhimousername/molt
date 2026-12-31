@@ -154,3 +154,5 @@ Apps of others change their versions and sometimes their certificate. Do this be
 ## Before the next version
 
 Set the version in `src/molt/__init__.py`, add a section to `CHANGELOG.md`, run the checks of [testing.md](testing.md), and push `dev` to `main`: `git push origin dev:main`. The build starts by itself. A push starts only the workflows whose files changed. Start the other one by hand on `main`, so that both have a run of the newest commit.
+
+A test build has the same number as the release that follows. On Fedora, install the release over it with `sudo dnf reinstall ./molt-android-*.rpm`. On Android, undo all changes in the test app and uninstall it first, because its signature differs. On Windows, install the release over it.
