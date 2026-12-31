@@ -64,3 +64,5 @@ Newest last. A decision changes only with new evidence, as a new entry that name
 | 58 | 2026-12-31 | `docs/files.md` names every file with its purpose, and a test keeps it complete. A file that nothing uses is shown to the owner before it is removed. Copies in `archive/` and `reference/upstream/` stay, because they show where rules came from | Wish of the owner. Another person or LLM can check the project without guessing |
 | 59 | 2026-12-31 | The product text starts with what Molt manages and names tested ROMs. It does not say "debloater" or "built for Chinese ROMs" | Wish of the owner. The new text is true for all brands that Molt supports |
 | 60 | 2026-12-31 | The files for assistants (`src/molt/data/assistant`) follow the device tests like the program does | They told an LLM that OriginOS 7 refuses to turn apps off, and the plan would have been weaker than needed |
+| 61 | 2026-12-31 | The repository is private again. Confirms 31 | The owner set it on the day of the release |
+| 62 | 2026-12-31 | Texts that were wrong in a release are corrected on `main` afterwards. The tag stays | Readers see `main`, and the tag has to match the published files |

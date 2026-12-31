@@ -6,7 +6,7 @@ Molt manages the preinstalled apps of Android phones and tablets. It removes, di
 
 It works without root and with a locked bootloader. A built-in library of 1569 apps and public ratings give the suggestions, and you choose what changes. Molt needs no account, no cloud service and no LLM.
 
-Version **2.0.0** is the first release. [CHANGELOG.md](CHANGELOG.md) lists its functions, and [docs/tracker.md](docs/tracker.md) lists what is open.
+Version **2.0.0** is the first release, published on 2026-12-31. [CHANGELOG.md](CHANGELOG.md) lists its functions, and [docs/tracker.md](docs/tracker.md) lists what is open.
 
 ## What it does
 
@@ -24,7 +24,7 @@ The files are on the page [Releases](https://github.com/kapoyhimousername/molt/r
 
 | System | File | Installation |
 | --- | --- | --- |
-| Windows 11 | `Molt-<version>-setup.exe` | Double-click |
+| Windows 11 | `Molt-<version>-win-x64-setup.exe` | Double-click |
 | Android 11 or newer | `Molt-android.apk` | Open it on the device, or press **Install** in Molt on a PC under **Help**, **Tools** |
 | Fedora 44 or newer | `molt-android-<version>-1.noarch.rpm` | `sudo dnf install ./molt-android-*.rpm` |
 | Another Linux | `Molt-<version>-linux-x86_64.tar.gz` | Unpack it and run `./install.sh` in the folder `Molt` |

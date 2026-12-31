@@ -15,12 +15,14 @@ Everything that is not finished, in the order of the work. The tables below hold
 | N3 | Device test on a Xiaomi device | done with a Xiaomi 13 global, 2026-12-30. Xiaomi 14 and Redmi K70 Pro: N10 | [devices.md](devices.md) |
 | N4 | Use the results | done, 2026-12-31: `data/roms.json`, 299 new entries, no unknown system app on the three devices. Build and date per entry (C6) and the X300 Ultra (C7) stay open | [improving-the-catalog.md](improving-the-catalog.md) |
 | N5 | Molt on Fedora 44 with a real device | done by cable, 2026-12-31. Wi-Fi: N8 | manual, "Test a version" |
-| N6 | Sign, try and publish 2.0.0 | next, by the owner | [releasing.md](releasing.md) |
-| N7 | Claude Project: title, description, instructions, handoff prompt | after the owner confirms the release | [claude-project.md](claude-project.md) |
-| N8 | Wi-Fi on the real devices: pairing, a restart, `getprop ro.serialno` over Wi-Fi (D8) | after the release | `src/molt/link.py` |
-| N9 | Molt for Android on real devices: setup, a run, the exchange with a PC, and the extras (F5) | with the signed app, before publishing if possible | manual, "Test a version" |
+| N6 | Sign and publish 2.0.0 | done, 2026-12-31, tag `v2.0.0`, commit `b349856`. All five files, their checksums and both signatures of the owner were checked after the release | [releasing.md](releasing.md) |
+| N7 | Claude Project: title, description, instructions, handoff prompt | texts done, 2026-12-31. The owner creates the Project | [claude-project.md](claude-project.md) |
+| N8 | Wi-Fi on the real devices: pairing, a restart, `getprop ro.serialno` over Wi-Fi (D8) | next, by the owner, together with N9 | `src/molt/link.py` |
+| N9 | Molt for Android on real devices: setup, a run, the exchange with a PC, and the extras (F5) | next, by the owner, with the signed app | manual, "Test a version" |
 | N10 | Device test on the vivo X300 Ultra, Xiaomi 14 and Redmi K70 Pro | when they are at hand | [device-test.md](device-test.md) |
-| N13 | Visibility of the repository | waiting, W4 | GitHub, **Settings**, **Danger Zone** |
+| N13 | Visibility of the repository | done, 2026-12-31. The owner set it to private | W4 |
+| N14 | Storage of the build server: 212 files with 7.55 GB on 2026-12-31, far above what a private repository includes. The next build can fail for that reason | waiting for the owner: delete the old files, and keep new ones for 3 days | [releasing.md](releasing.md), "Storage of the build server" |
+| N15 | Branch `data`: everything in it is in `main`, and **Refresh data** starts by hand | waiting for the owner: delete it | `.github/workflows/data.yml` |
 | N11 | Long press of the power key and volume in steps of 1% (features.md) | open | [features.md](features.md) |
 | N12 | Undo on the PC what the Android app changed, and the other way round | idea. Today each app undoes its own changes | `knowledge.export`, `runs.json` |
 
@@ -115,7 +117,7 @@ Linux is an equal part of the first release. The build server clicks through a w
 | Q65 | The first release contains the results of the vivo device, the tablet and possibly the Xiaomi 14 | done, 2026-12-31, with a Xiaomi 13 in place of the Xiaomi 14 |
 | Q66 | Linux works fully in the first release, especially Fedora | done, 2026-12-31. Tried by the owner on Fedora 44 |
 | Q67 | The owner gets every step for signing, testing and publishing again when the release is ready | with N6 |
-| Q68 | Claude Project after the release, only when he confirms | N7 |
+| Q68 | Claude Project after the release, only when he confirms | done, 2026-12-31, [claude-project.md](claude-project.md) |
 | Q69 | The lists of all repositories that the owner named are part of the library | done, 2026-12-31. The app names in each of them were compared with the catalog. What is left are names of code and test data |
 | Q70 | The device test is a part of Molt | done, 2026-12-30: **Help**, **Tools**, **Test this device** |
 | Q71 | A typical user needs no manual: every step and prerequisite is on the page where it is needed | done, 2026-12-31: where ADB comes from, its installation on Linux, what each level selects, what a ROM refuses, and what was done in another way |
@@ -125,7 +127,8 @@ Linux is an equal part of the first release. The build server clicks through a w
 | Q75 | Every file and folder is named with its purpose, also those that are used rarely | done, 2026-12-31, [files.md](files.md), kept complete by `tests/test_files.py` |
 | Q76 | No dead files | done, 2026-12-31. 29 icon sizes that no program loads were removed, and restored on the same day because the owner wants to keep them. [files.md](files.md) says what they are for. Now used: `KNOWLEDGE_NETWORK.md`, which two files named and no code copied, and the picture of the Xiaomi 13, which had no model code |
 | Q77 | What the memory of the assistant knows and the repository did not | done, 2026-12-31, [continue.md](continue.md), "What the owner wants" |
-| Q78 | The release happens after Q73 to Q77 are in the repository, on one new build | N6 |
+| Q78 | The release happens after Q73 to Q77 are in the repository, on one new build | done, 2026-12-31, N6 |
+| Q79 | After the release: check it, correct the name of the installer in all documents, name what can be cleaned up | done, 2026-12-31. Clean-up: N14 and N15 |
 
 ## Phase 1: repository and core fixes
 
@@ -208,12 +211,12 @@ Each has a check in the self-test.
 | --- | --- | --- |
 | F8 | Emulator test of 2.0.0 (Actions run 52746686220, 2026-12-30) | Android 16: all 37 steps passed, with the restart, undo, three window sizes, extras and the release build. Android 12: 25 steps passed, then the search hits for the refresh rate were behind the keyboard. Fixed afterwards in `AppList`, the rest of the extras on Android 12 passed in the run of commit `1bc1a10` |
 | F6 | Restart of the device: Android writes changes some seconds late, and `adb reboot` lost them. Found on the emulator, fixed with `Adb.restart` | done, 2026-12-30 |
-| F7 | GitHub does not start jobs any more: "recent account payments have failed or your spending limit needs to be increased". The last complete green runs are on `dev`, commit `1bc1a10` | solved, 2026-12-30. Expensive workflows run on `main` and by hand only. The repository is public since then, see W4 |
+| F7 | GitHub does not start jobs any more: "recent account payments have failed or your spending limit needs to be increased". The last complete green runs are on `dev`, commit `1bc1a10` | solved, 2026-12-30. Expensive workflows run on `main` and by hand only. The repository was public from then until 2026-12-31, see W4 |
 | F5 | Extras of the Android app on the real devices: Circle to Search, gestures, refresh rate per app, frame rate | open |
 | F1 | Tweaks and the installation of official apps, see `features.md` | done, 2026-12-30 |
 | F2 | Android app | built and tested on emulators, 2026-12-30. Open: the real devices |
 | F3 | Fedora package | done, 2026-12-30 |
-| F4 | First release | ready to sign, N6 |
+| F4 | First release | done, 2026-12-31, N6 |
 
 ## Questions for the owner
 
@@ -222,4 +225,4 @@ Each has a check in the self-test.
 | W1 | Rim on the small icons | answered 2026-12-30: yes. Done |
 | W2 | Square logo in the taskbar | answered 2026-12-30: yes, and all four are used in the tool |
 | W3 | Resolvent certificate for Molt | answered 2026-12-30: yes |
-| W4 | GitHub showed the repository as public on 2026-12-31. Decision 31 says private, because it holds pictures of the makers. Private again, or public without the pictures? | waiting. Private limits the minutes of the build server. Public needs the pictures removed from the files and from the history, see [device-pictures.md](device-pictures.md) |
+| W4 | GitHub showed the repository as public on 2026-12-31. Decision 31 says private, because it holds pictures of the makers. Private again, or public without the pictures? | answered 2026-12-31: private. The owner changed it on the day of the release. Private limits the minutes and the storage of the build server. Public would need the pictures removed from the files and from the history, see [device-pictures.md](device-pictures.md) |

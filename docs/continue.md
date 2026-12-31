@@ -9,12 +9,13 @@ For any person or LLM, in any program. Nothing here depends on one provider, and
 | Rules and checks | [AGENTS.md](../AGENTS.md) |
 | What each file is for | [files.md](files.md) |
 | What is done, what is next | [tracker.md](tracker.md). The first section lists everything that is open |
-| What the owner wants | the section below, and the requirements Q1 to Q78 in the tracker |
+| What the owner wants | the section below, and the requirements Q1 to Q79 in the tracker |
 | What is settled | [decisions.md](decisions.md) |
 | Which fixes must not be undone | [fixes.md](fixes.md) |
 | How the code is built | [architecture.md](architecture.md) |
 | What real devices showed | [devices.md](devices.md) |
 | How to test | [testing.md](testing.md) |
+| Texts for a Claude Project | [claude-project.md](claude-project.md) |
 | How to release | [releasing.md](releasing.md), [signing.md](signing.md) |
 | How to use an export of a user | [improving-the-catalog.md](improving-the-catalog.md) |
 
@@ -29,7 +30,7 @@ A program without access to GitHub can work with the ZIP of the repository. It r
 
 ## What the owner wants
 
-Collected from his messages up to 2026-12-31. Newer wishes go into the tracker as a requirement, and here when they hold for all future work.
+Collected from his messages up to 2026-12-31. Release 2.0.0 was published on 2026-12-31. Newer wishes go into the tracker as a requirement, and here when they hold for all future work.
 
 - Molt is for him, his friends and family. It is never sold. The repository stays private, also after the release, and the pictures of the devices stay inside.
 - Devices stay unrooted with a locked bootloader. Chinese ROMs of vivo, OPPO and OnePlus come first, then their global ROMs, then Xiaomi.
@@ -61,7 +62,7 @@ Collected from his messages up to 2026-12-31. Newer wishes go into the tracker a
 | Xiaomi 14, black | China | not at hand |
 | Redmi K70 Pro, black | China | not at hand |
 
-He uses Windows 11 and a ThinkBook with Fedora 44. He has not tried the Android app yet. The first version came from another LLM under the name cndebloat, see [archive/README.md](../archive/README.md).
+He uses Windows 11 and a ThinkBook with Fedora 44. He has not reported a test of the Android app on a real device yet. The first version came from another LLM under the name cndebloat, see [archive/README.md](../archive/README.md).
 
 ## Finish a piece of work
 

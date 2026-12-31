@@ -17,7 +17,7 @@ All of them have to come from the same commit of `main`.
 
 ## Step 3: unpack
 
-In File Explorer, open **Downloads**. For each ZIP, right-click it, choose **Extract all**, keep the folder that Windows suggests, and click **Extract**.
+In File Explorer, open **Downloads**. Delete ZIP files and folders of an earlier build first, because Windows calls the new ones `molt-app-folder (1)` and the script then takes the old build. Unpack all five ZIP files. For each one, right-click it, choose **Extract all**, keep the folder that Windows suggests, and click **Extract**.
 
 | ZIP | Folder afterwards | Look inside |
 | --- | --- | --- |
@@ -48,10 +48,10 @@ OK   Molt-android.apk is signed by Vince Retutal
 ...
 OK   Molt.exe  (Windows status: ...)
 OK   molt-cli.exe  (Windows status: ...)
-OK   Molt-2.0.0-setup.exe  (Windows status: ...)
+OK   Molt-2.0.0-win-x64-setup.exe  (Windows status: ...)
 
 Signed app:       ...\Documents\molt\installer\output\signed\Molt-android.apk
-Signed installer: ...\Documents\molt\installer\output\signed\Molt-2.0.0-setup.exe
+Signed installer: ...\Documents\molt\installer\output\signed\Molt-2.0.0-win-x64-setup.exe
 SHA-256: ...
 ```
 
@@ -69,19 +69,47 @@ Android accepts an update only from the same certificate. Keep the backup of the
 ## Step 5: try it
 
 1. In File Explorer, open `Documents\molt\installer\output\signed`.
-2. Double-click `Molt-2.0.0-setup.exe`. Leave **Trust the publisher certificate on this PC** ticked. Press **Next**, **Install** and **Finish**.
+2. Double-click `Molt-2.0.0-win-x64-setup.exe`. Leave **Trust the publisher certificate on this PC** ticked. Press **Next**, **Install** and **Finish**.
 3. Molt opens. Connect the device, open **Help**, **Tools** and press **Install** beside "Install Molt on the device".
 4. Do the points of the manual, chapter **Test a version**. It says what to look for and what to send.
 
 ## Step 6: publish
 
+Do not push to `main` between the build and this step, so that the tag, the programs and the source are the same commit. This shows the commit of the source and of the Windows build:
+
+```powershell
+$b = [IO.File]::ReadAllBytes("$HOME\Downloads\molt-main.zip"); [Text.Encoding]::ASCII.GetString($b[-40..-1])
+Get-Content "$HOME\Downloads\molt-app-folder\_internal\molt\data\build.json" -Raw
+```
+
 1. Open <https://github.com/kapoyhimousername/molt/releases/new>.
 2. Click **Choose a tag**, type `v2.0.0` and click **Create new tag: v2.0.0 on publish**. Under **Target**, choose `main`.
 3. Title: `Molt 2.0.0`. Text: the first paragraph of `README.md`, the table with the files from its section "Installation", the section `2.0.0` of `CHANGELOG.md`, and the line with the SHA-256.
-4. Drag these files into the field **Attach binaries**: `Molt-2.0.0-setup.exe` and `Molt-android.apk` from the folder `signed`, `molt-main.zip` from Downloads, the `.rpm` file from `molt-fedora.zip`, and the `.tar.gz` file from `molt-linux.zip`.
+4. Drag these five files into the field **Attach binaries** and wait until each upload has finished:
+
+   | File | Folder |
+   | --- | --- |
+   | `Molt-2.0.0-win-x64-setup.exe` | `Documents\molt\installer\output\signed` |
+   | `Molt-android.apk` | the same folder. The files in `Downloads\molt-android` do not have the signature of the owner |
+   | `molt-android-2.0.0-1.noarch.rpm` | `Downloads\molt-fedora` |
+   | `Molt-2.0.0-linux-x86_64.tar.gz` | `Downloads\molt-linux` |
+   | `molt-main.zip` | `Downloads`, the ZIP file itself |
+
 5. Press **Publish release**. While the repository is private, only people with access see the page. Give the files to family and friends another way, for example Google Drive, together with `molt-main.zip`.
 
 The GPL asks for the source code of each version that someone receives. The ZIP of the same commit fulfills that, also while the repository is private.
+
+## Step 7: check the release
+
+1. The page shows the tag `v2.0.0`, the label **Latest** and five files besides the two "Source code" files of GitHub.
+2. The checksum that GitHub shows beside each file equals the one in the text.
+3. On the main page of the repository, the label **Private** stands beside the name.
+4. Correct texts after the release on `dev` and push them to `main`. The tag keeps the state of the release.
+5. Delete the build files that are no longer needed, see "Storage of the build server" below.
+
+## Storage of the build server
+
+One build of all programs stores about 390 MB. In a private repository, GitHub Free includes 500 MB of storage and 2,000 minutes per month, and GitHub Pro 1 GB and 3,000 minutes ([source](https://docs.github.com/en/billing/reference/product-usage-included)). The builds delete themselves after 7 to 30 days. After a release its files are on the release page, so the stored ones can go at once: open <https://github.com/kapoyhimousername/molt/actions>, click a run, and press the bin beside each file under **Artifacts**.
 
 ## Description of the repository
 

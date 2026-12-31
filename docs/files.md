@@ -348,7 +348,7 @@ A small program that Molt copies to the device. It reads names and icons and off
 
 | File | Purpose |
 | --- | --- |
-| `molt.iss` | Inno Setup builds `Molt-<version>-setup.exe`: files, shortcuts, trust of the certificate, removal |
+| `molt.iss` | Inno Setup builds `Molt-<version>-win-x64-setup.exe`: files, shortcuts, trust of the certificate, removal |
 
 ## `packaging/`
 
