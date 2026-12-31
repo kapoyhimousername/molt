@@ -68,6 +68,7 @@ class Extras(private val app: App) {
     /** Values that were there before an extra changed them. They are written back when the extra ends. */
     val old = ConcurrentHashMap(pairs(o.optJSONObject("old")))
     var state by mutableStateOf("off")   // off, starting, on, no wifi, failed
+    var circleFault by mutableStateOf("")   // why Circle to Search did not open the last time
 
     val used get() = counter || circle || rates.isNotEmpty() || rules.any { it.on }
 
@@ -85,7 +86,7 @@ class Extras(private val app: App) {
     private fun changed() { save(); if (used) ExtrasService.start(app) else ExtrasService.stop(app) }
 
     fun useCounter(on: Boolean) { counter = on; changed() }
-    fun useCircle(on: Boolean) { circle = on; changed() }
+    fun useCircle(on: Boolean) { circle = on; circleFault = ""; changed() }
     fun rate(pkg: String, hertz: String?) { rates = if (hertz == null) rates - pkg else rates + (pkg to hertz); changed() }
     fun put(r: Rule) { rules = if (rules.any { it.id == r.id }) rules.map { if (it.id == r.id) r else it } else rules + r; changed() }
     fun remove(r: Rule) { rules = rules.filter { it.id != r.id }; changed() }
@@ -157,10 +158,13 @@ class HelperLink(private val app: App, private val heard: (JSONObject) -> Unit, 
     }
 
     /** The exit code and the text of a command, or null when the helper is gone. */
-    fun run(command: String): Pair<Int, String>? {
+    fun run(command: String) = ask(JSONObject().put("do", "run").put("command", command))
+
+    /** Sends a request and waits for its answer. */
+    fun ask(o: JSONObject): Pair<Int, String>? {
         val id = synchronized(this) { next++ }
         val wait = java.util.concurrent.ArrayBlockingQueue<Pair<Int, String>>(1).also { waits[id] = it }
-        if (!tell(JSONObject().put("do", "run").put("id", id).put("command", command))) return null
+        if (!tell(o.put("id", id))) { waits.remove(id); return null }
         return wait.poll(20, java.util.concurrent.TimeUnit.SECONDS)
     }
 
@@ -237,7 +241,7 @@ class ExtrasService : Service() {
         work.execute {
             // Android stops an app in the background sooner or later when nobody asks it not to.
             link.run("cmd deviceidle whitelist +$packageName; cmd appops set --user 0 $packageName RUN_ANY_IN_BACKGROUND allow; cmd appops set --user 0 $packageName SYSTEM_ALERT_WINDOW allow")
-            if (extras.circle) assistant() else { restore("assistant"); restore("assist_structure_enabled"); restore("assist_screenshot_enabled") }
+            if (extras.circle || extras.rules.any { it.on && it.todo == "circle" }) assistant() else { restore("assistant"); restore("voice_interaction_service"); restore("assist_structure_enabled"); restore("assist_screenshot_enabled") }
             if (extras.rates.isEmpty()) { restore("peak_refresh_rate"); restore("min_refresh_rate") }
             if ("power2" in gestures) change("camera_double_tap_power_gesture_disabled", "1") else restore("camera_double_tap_power_gesture_disabled")
             main.post { if (extras.counter) show() else hide(); judge(); alarm(); val on = active.toSet(); work.execute { extras.old.keys.filter { it.startsWith("rule:") && it.removePrefix("rule:").toLong() !in on }.forEach { restore(it) } } }
@@ -251,18 +255,41 @@ class ExtrasService : Service() {
             d.has("fps") -> { fps = d.getInt("fps"); draw() }
             d.has("heat") -> { heat = d.getDouble("heat"); draw() }
             d.has("touch") -> { val g = d.getString("touch"); val hit = extras.rules.filter { it.on && it.whenIs == "gesture" && it.value == g }; if (hit.isNotEmpty()) hit.forEach { act(it) } else if (g == "hold" && extras.circle) circle() }
-            d.has("circle") -> if (!d.getBoolean("circle")) molt.store.say("Circle to Search did not open. It needs the Google app.", true)
         }
     }
 
-    /** Opens Circle to Search. From the tile, the panel of the quick settings has to close first. */
+    /**
+     * Opens Circle to Search. From the tile, the panel of the quick settings has to close first.
+     *
+     * Android shows a session only while a voice service runs. ColorOS leaves the setting of that service empty, and empties it again at each restart,
+     * although the Google app is the assistant (OnePlus Pad Pro, ColorOS 17, 2027-01-01: "No active implementation"). So a refusal sets it again and
+     * waits up to 4 seconds until Android has started the service.
+     */
     fun circle(panel: Boolean = false) {
-        if (!panel) { link.tell(JSONObject().put("do", "circle")); return }
-        work.execute { link.run("cmd statusbar collapse"); Thread.sleep(400); link.tell(JSONObject().put("do", "circle")) }
+        work.execute {
+            if (panel) { link.run("cmd statusbar collapse"); Thread.sleep(400) }
+            fun open() = link.ask(JSONObject().put("do", "circle"))?.second
+            var got = open()
+            var taken = true
+            if (got == "no service") {
+                taken = assistant()
+                for (n in 0 until 10) { if (!taken || got != "no service") break; Thread.sleep(400); got = open() }
+            }
+            if (got == null) { main.post { fault("The helper of the extras does not answer. Open Molt and look at Extras") }; return@execute }
+            val why = Circle.why(got, got == "ok" || google(), taken)
+            if (why.isNotEmpty()) Log.w("Molt", "circle: $got")
+            main.post { if (why.isEmpty()) extras.circleFault = "" else fault(why) }
+        }
+    }
+
+    /** The message of the store shows only inside Molt, and the user is in another app when a gesture fails. The page Extras keeps the reason. */
+    private fun fault(text: String) {
+        extras.circleFault = text
+        if (MainActivity.visible) molt.store.say(text, true) else android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_LONG).show()
     }
 
     // ---------------------------------------------------------------- values that are remembered and restored
-    private val places = mapOf("peak_refresh_rate" to "system", "min_refresh_rate" to "system", "camera_double_tap_power_gesture_disabled" to "secure", "assist_structure_enabled" to "secure", "assist_screenshot_enabled" to "secure")
+    private val places = mapOf("peak_refresh_rate" to "system", "min_refresh_rate" to "system", "camera_double_tap_power_gesture_disabled" to "secure", "voice_interaction_service" to "secure", "assist_structure_enabled" to "secure", "assist_screenshot_enabled" to "secure")
 
     /** Writes a value and remembers the one from before, once. A second change must not overwrite the first old value. */
     private fun change(key: String, value: String) {
@@ -279,7 +306,7 @@ class ExtrasService : Service() {
         val command = when {
             key == "assistant" -> if (old.matches(NAME)) "cmd role add-role-holder --user 0 android.app.role.ASSISTANT $old" else "true"
             key.startsWith("rule:") -> old
-            old == "null" -> "settings delete ${places.getValue(key)} $key"
+            old == "null" || old.isEmpty() -> "settings delete ${places.getValue(key)} $key"
             else -> "settings put ${places.getValue(key)} $key '${old.replace("'", "")}'"
         }
         if (link.run(command)?.first == 0) { extras.old.remove(key); extras.save() }
@@ -288,12 +315,19 @@ class ExtrasService : Service() {
     /** The refresh rate for the app on the screen, or the old one. */
     private fun refresh(hertz: String?) { if (hertz == null) { restore("peak_refresh_rate"); restore("min_refresh_rate") } else { change("peak_refresh_rate", "$hertz.0"); change("min_refresh_rate", "$hertz.0") } }
 
-    /** Circle to Search needs the Google app as the assistant. */
-    private fun assistant() {
-        val google = "com.google.android.googlequicksearchbox"
-        val now = link.run("cmd role get-role-holders --user 0 android.app.role.ASSISTANT")?.second?.trim() ?: return
-        if (google !in now) { if (extras.old.putIfAbsent("assistant", now.lines().first()) == null) extras.save(); link.run("cmd role add-role-holder --user 0 android.app.role.ASSISTANT $google") }
+    /** Whether the Google app is installed and turned on. */
+    private fun google() = link.run("pm list packages --user 0 -e ${Circle.GOOGLE}")?.second?.lines()?.any { it.trim() == "package:${Circle.GOOGLE}" } != false
+
+    /** Circle to Search needs the Google app as the assistant and as the voice service. Returns whether the device kept both. */
+    private fun assistant(): Boolean {
+        if (!google()) { main.post { extras.circleFault = Circle.why("no service", there = false, taken = false) }; return false }
+        val now = link.run("cmd role get-role-holders --user 0 android.app.role.ASSISTANT")?.second?.trim() ?: return false
+        if (Circle.GOOGLE !in now) { if (extras.old.putIfAbsent("assistant", now.lines().first()) == null) extras.save(); link.run("cmd role add-role-holder --user 0 android.app.role.ASSISTANT ${Circle.GOOGLE}") }
         change("assist_structure_enabled", "1"); change("assist_screenshot_enabled", "1")
+        fun service() = link.run("settings get secure voice_interaction_service")?.second?.trim() ?: ""
+        if (service().startsWith(Circle.GOOGLE + "/")) return true
+        change("voice_interaction_service", Circle.SERVICE)
+        return service().startsWith(Circle.GOOGLE + "/")
     }
 
     // ---------------------------------------------------------------- rules
@@ -454,7 +488,7 @@ class BootReceiver : BroadcastReceiver() {
 class CircleTile : TileService() {
     override fun onClick() {
         val s = ExtrasService.running
-        if (s == null || !molt.extras.circle) { molt.extras.useCircle(true); return }
+        if (s == null || !molt.extras.circle) { molt.extras.useCircle(true); android.widget.Toast.makeText(this, "Circle to Search is on now. Tap the tile again to open it", android.widget.Toast.LENGTH_LONG).show(); return }
         // The panel closes first, so that the search sees the app behind it.
         s.circle(panel = true)
     }

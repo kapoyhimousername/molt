@@ -162,7 +162,9 @@ QtObject {
         conn = d
         if (!booted) return
         if (testing) return                     // the test restarts the device itself
-        if (live && !was && run !== "going") { readDevice(); say(d.state === "wifi" ? "Connected by Wi-Fi" : "Connected by cable") }
+        // A cable that joins a Wi-Fi connection counts as a new connection. Before 2.0.1 nothing happened then, so the window showed no message,
+        // did not synchronize, and kept the old device when the cable belonged to another one (OnePlus Pad Pro, 2027-01-01).
+        if (live && (!was || before !== d.state) && run !== "going") { syncTell = true; readDevice(); say(d.state === "wifi" ? "Connected by Wi-Fi" : "Connected by cable") }
         else if (!live && was && run !== "going") say("The " + kind + " is not connected any more", true)
         if (!live && needy.indexOf(page) >= 0 && run === "" ) page = "device"
         if (before !== d.state) limitsState = ""
@@ -180,7 +182,7 @@ QtObject {
         known = k
         brand = ["oplus", "vivo", "xiaomi", "samsung"].indexOf(d.brand) >= 0 ? d.brand : "any"
         loadGuide()
-        if (d.ready) syncSoon.restart()
+        if (d.ready) { syncTries = 0; syncSoon.interval = 1800; syncSoon.restart() }
     }
     function loadGuide() { call("setup", { brand: brand, sdk: device ? device.sdk : 0, locale: device ? device.locale : "" }, d => { guide = d }) }
 
@@ -352,10 +354,21 @@ QtObject {
             if (d.entries && apps.length) call("apps", {}, x => setApps(x))
         })
     }
-    property Timer syncSoon: Timer { interval: 1800; onTriggered: if (s.ready && s.run === "" && !s.testing) s.call("sync", {}, d => {
+    property bool syncTell: true                // after a new connection the user gets the result also when nothing was new
+    property int syncTries: 0
+    property var synced: null                   // when both sides had the same data, and the device
+    // The result page of a run ("done") does not stop the synchronization. Before, the result of a run reached the app only at the next connection.
+    property Timer syncSoon: Timer { interval: 1800; onTriggered: if (s.ready && s.run !== "going" && !s.testing) s.call("sync", {}, d => {
+        if (d.state === "silent") { s.syncLater(); return }
         if (d.state === "done") s.say("Synchronized with Molt on the " + s.kind)
+        else if (d.state === "same" && s.syncTell) s.say("Molt on the " + s.kind + " has the same data")
+        s.syncTell = false
+        if (d.state === "done" || d.state === "same") s.readSynced()
         if (d.got && d.got.entries && s.apps.length) s.call("apps", {}, x => s.setApps(x))
-    }, e => {}) }
+    }, e => s.syncLater()) }
+    // The app gives no answer while the device is locked after a restart, while it starts, and while it works. So Molt asks again three times.
+    function syncLater() { if (syncTries < 3) { syncSoon.interval = [15000, 60000, 180000][syncTries++]; syncSoon.restart() } }
+    function readSynced() { call("synced", {}, d => { synced = d }, e => {}) }
     property var lifting: null                  // the locked app that the sheet asks about
     function lift(pkg) { call("lift", { package: pkg }, d => { var keep = sel; setApps(d); sel = keep; level = -1; rev++; sheet = ""; say("Allowed. It is under Unknown apps now"); rowWanted(pkg) }) }
 

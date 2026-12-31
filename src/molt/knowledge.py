@@ -375,7 +375,7 @@ def export(ws, path, own=True, only=None, test=None, log=None, leave_out=()):
     if not devices and not others and not library["new"] and not library["changed"]:
         raise core.ToolError("There is nothing to export yet. Connect a device and press Check for bloat first.")
     said = [] if only else answers(ws)
-    info = {"schema": SCHEMA, "kind": "device test" if only else "everything", "origin": origin(ws), "stamp": stamp(), "at": core.now_iso(), "shipped_data_updated": base, "own_apps_included": bool(own),
+    info = {"schema": SCHEMA, "kind": "device test" if only else "everything", "origin": origin(ws), "stamp": stamp(), "at": datetime.datetime.now().astimezone().isoformat(timespec="milliseconds"), "shipped_data_updated": base, "own_apps_included": bool(own),
             "summary": {"devices": len(devices), "new_apps": sum(d.get("apps_new", 0) for d in devices), "tests": sum(len(d.get("tests", [])) for d in devices), "answers": len(said), "library_new": len(library["new"]),
                         "library_changed": len(library["changed"]), "imported": len(others)}, "devices": devices, "imported": others}
     files["export.json"] = json.dumps(info, indent=1, ensure_ascii=False)
@@ -510,8 +510,17 @@ def _merge_library(ws, library):
     return added
 
 
-def import_zip(ws, path):
+def _moment(at):
+    """The time of an export as a number. The text alone compares wrong after a change of the time zone."""
+    try:
+        return datetime.datetime.fromisoformat(str(at)).timestamp()
+    except ValueError:
+        return 0.0
+
+
+def import_zip(ws, path, direct=False):
     """Takes over an export or a device test. The data of each installation has its own folder, and newer data replaces older data of the same one.
+    direct: the file comes from that installation at this moment (sync.py), so it is the newest one, also when a clock was set back.
 
     Molt never merges foreign data into the undo files or the approved state of a device, so an import changes no device."""
     files = _read_zip(path)
@@ -535,7 +544,8 @@ def import_zip(ws, path):
         if not head or name == me or not re.fullmatch(r"[0-9a-z-]{4,40}", name):
             continue
         old = core.read_json(os.path.join(_imported_dir(ws, name), "export.json"), default={})
-        if str(old.get("at") or "") >= str(head.get("at") or "") and old:
+        # Without "direct", two exports of one second, or a tablet whose clock was wrong after an empty battery, counted as known, and the data was lost.
+        if old and not (direct and not who) and _moment(old.get("at")) >= _moment(head.get("at")):
             done["same"] += 1
             continue
         shutil.rmtree(_imported_dir(ws, name), ignore_errors=True)

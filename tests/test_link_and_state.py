@@ -67,6 +67,16 @@ def test_log_keeps_version_numbers():
     assert link.Log().mask("adb 37.0.3, build 16.0.2.400, 1.2.3.4") == "adb 37.0.3, build 16.0.2.400, 1.2.3.4"
 
 
+def test_the_name_of_the_account_on_the_pc_stays_out_of_the_log():
+    """adb push prints the whole path of the file, and the folder of the user holds the name of the account."""
+    mask = link.Log().mask
+    assert mask("C:\\Users\\Jane Doe\\AppData\\Local\\Molt\\sync\\transfer.zip: 1 file pushed") == "C:\\Users\\[name]\\AppData\\Local\\Molt\\sync\\transfer.zip: 1 file pushed"
+    assert mask('"c:\\\\users\\\\jane\\\\x.json"') == '"c:\\\\users\\\\[name]\\\\x.json"' and mask("C:/Users/jane/x") == "C:/Users/[name]/x"
+    assert mask("/home/jane/.local/share/Molt/a.zip and /home/jane/b") == "/home/[name]/.local/share/Molt/a.zip and /home/[name]/b"
+    for same in ("https://example.com/home/news/1", "C:\\Program Files\\Molt\\Molt.exe", "/data/app/com.example/base.apk", "Home/Tools/Test"):
+        assert mask(same) == same
+
+
 def test_log_file_is_renewed(tmp_path, monkeypatch):
     monkeypatch.setattr(link, "KEEP_BYTES", 300)
     log = link.Log(str(tmp_path / "adb.log"))

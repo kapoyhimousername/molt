@@ -32,6 +32,8 @@ class MainActivity : ComponentActivity() {
         if (need.isEmpty()) { PairingService.start(this); molt.store.openDeveloperOptions() } else ask.launch(need.toTypedArray())
     }
 
-    override fun onResume() { super.onResume(); molt.store.watch(true) }
-    override fun onPause() { super.onPause(); molt.store.watch(false) }
+    override fun onResume() { super.onResume(); visible = true; molt.store.watch(true) }
+    override fun onPause() { super.onPause(); visible = false; molt.store.watch(false) }
+
+    companion object { var visible = false }        // the messages of Molt are on the screen
 }

@@ -186,13 +186,27 @@ def switch(name):
     return False
 
 
-def three_fingers_down():
-    """Writes the events of three fingers into the touch screen, as the hardware would."""
+def screen():
+    """The path of the touch screen and the largest values of both directions."""
     for part in sorted(sh("getevent -p").split("add device")[1:], key=lambda t: "INPUT_PROP_DIRECT" not in t):
         x, y = (re.search(r"%s\s*: value -?\d+, min -?\d+, max (\d+)" % c, part) for c in ("0035", "0036"))
         if x and y:
             break
-    path, mx, my = re.search(r"/dev/input/event\d+", part).group(0), int(x.group(1)), int(y.group(1))
+    return re.search(r"/dev/input/event\d+", part).group(0), int(x.group(1)), int(y.group(1))
+
+
+def two_fingers_hold():
+    """Two fingers that rest for about a second."""
+    path, mx, my = screen()
+    down = [(3, 0x2F, 0), (3, 0x39, 200), (3, 0x35, mx * 3 // 10), (3, 0x36, my // 2), (3, 0x2F, 1), (3, 0x39, 201), (3, 0x35, mx * 6 // 10), (3, 0x36, my // 2), (1, 330, 1), (0, 0, 0)]
+    up = [(3, 0x2F, 0), (3, 0x39, -1), (3, 0x2F, 1), (3, 0x39, -1), (1, 330, 0), (0, 0, 0)]
+    text = ["; ".join("sendevent %s %d %d %d" % ((path,) + e) for e in part) for part in (down, up)]
+    print("hold:", sh("su 0 sh -c '%s; sleep 1.2; %s'" % tuple(text)).strip()[:200])
+
+
+def three_fingers_down():
+    """Writes the events of three fingers into the touch screen, as the hardware would."""
+    path, mx, my = screen()
     out = []
 
     def send(*event):
@@ -261,6 +275,47 @@ def extras(sdk):
     step("the helper ends with the last extra", "molt-helper" not in sh(helper))
     sh("input keyevent 4")
     time.sleep(1)
+
+
+def circle_to_search():
+    """ColorOS leaves the setting of the voice service empty although the Google app is the assistant, so this test empties it too (OnePlus Pad Pro, 2027-01-01)."""
+    google = "com.google.android.googlequicksearchbox"
+    setting = "settings get secure voice_interaction_service"
+    there = "package:" in sh("pm path " + google)
+    print("Google app:", there, "assistant:", sh("cmd role get-role-holders android.app.role.ASSISTANT").strip(), "voice service:", sh(setting).strip())
+    sh("settings put secure voice_interaction_service ''")
+
+    def soon(check, seconds=20):
+        end = time.time() + seconds
+        while time.time() < end and not check():
+            time.sleep(1)
+        return check()
+    sh("am start -n %s/.MainActivity" % APP)
+    tap("^Tweaks$", 10)
+    tap("^Extras$", 20)
+    until("^On the screen$", 10)
+    step("Circle to Search can be turned on", switch("Circle to Search") and until("^Running$", 60))
+    if there:
+        step("the Google app becomes the voice service", soon(lambda: sh(setting).startswith(google + "/")))
+        sh("settings put secure voice_interaction_service ''")
+        step("the ROM can turn the service off again", soon(lambda: "No active implementation" in sh("dumpsys voiceinteraction")))
+        sh("am start -a android.settings.SETTINGS")
+        time.sleep(4)
+        two_fingers_hold()
+        step("a hold starts the voice service again", soon(lambda: sh(setting).startswith(google + "/") and "No active implementation" not in sh("dumpsys voiceinteraction"), 30))
+        time.sleep(6)
+        shot("circle to search")
+        print("circle:", sh("logcat -d | grep -iE 'Molt.*circle|Omni invocation|VoiceInteractionManager|contextual' | tail -20"))
+        sh("input keyevent 4")
+        sh("am start -n %s/.MainActivity" % APP)
+    else:
+        step("without the Google app the page says so", until("needs the Google app", 20))
+        step("nothing was changed for it", google not in sh(setting))
+    for _ in range(3):
+        sh("input swipe 360 500 360 1200 200")
+    switch("Circle to Search")
+    step("the old value comes back with the switch", soon(lambda: sh(setting).strip() in ("", "null")))
+    sh("input keyevent 4")
 
 
 def restart(done):
@@ -446,7 +501,7 @@ def main():
         whole_run()
         extras(sdk)
     # Each of these parts stands alone, so one run shows the faults of all.
-    for part, given in ((synchronize, ()), (get_apps, (sdk,)), (device_test, ())):
+    for part, given in (*[(circle_to_search, ())] * (os.environ.get("MOLT_TEST") != "short"), (synchronize, ()), (get_apps, (sdk,)), (device_test, ())):
         alone(part, *given)
     step("no crash", APP not in "".join(x for x in adb("logcat", "-d", "-b", "crash").split("\n\n")), stop=False)
     if len(sys.argv) > 3:  # the small release build, which has other names inside

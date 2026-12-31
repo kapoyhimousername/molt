@@ -137,6 +137,7 @@ class Phone:
 
     def __init__(self, engine_there):
         self.there, self.calls, self.files = engine_there, [], {}
+        self.deaf = False       # the import fails on the device after the copy ended
 
     def shell(self, command, timeout=0):
         self.calls.append(command.split(" ")[1] if command.startswith("content") else command.split(" ")[0])
@@ -144,15 +145,21 @@ class Phone:
             return "package:/data/app/base.apk"
         m = re.search(r"content://com\.vinceretutal\.molt\.sync/(\w+)/([0-9a-f]{12})", command)
         if m.group(1) == "state":
-            return "Row: noise\n" + json.dumps({"origin": knowledge.origin(self.there.ws), "mark": knowledge.fingerprint(self.there.ws, m.group(2)), "version": "2"})
-        knowledge.import_zip(self.there.ws, self.files["/data/local/tmp/molt-sync.zip"])
+            return "Row: noise\n" + json.dumps({"origin": knowledge.origin(self.there.ws), "mark": knowledge.fingerprint(self.there.ws, m.group(2)), "version": "2",
+                                               "yours": next((x["at"] for x in knowledge.imported(self.there.ws) if x["origin"] == m.group(2)), "")})
+        if self.deaf:
+            return ""
+        knowledge.import_zip(self.there.ws, self.files["/data/local/tmp/molt-sync.zip"], direct=True)
         return ""
 
     def read_bytes(self, command, timeout=0):
         asker = command.rsplit("/", 1)[1]
         path = os.path.join(self.there.ws.root, "out.zip")
-        knowledge.export(self.there.ws, path, leave_out=(asker,))
         self.calls.append("export")
+        try:
+            knowledge.export(self.there.ws, path, leave_out=(asker,))
+        except core.ToolError as e:
+            return ("Error while accessing provider\njava.io.FileNotFoundException: %s" % e).encode()
         with open(path, "rb") as f:
             return f.read()
 
@@ -176,6 +183,55 @@ def test_both_sides_learn_and_then_it_is_quiet(both):
         last = sync.run(pc.ws, phone, "tablet")
     phone.calls.clear()
     assert last["state"] == "same" and sync.run(pc.ws, phone, "tablet")["state"] == "same" and "export" not in phone.calls
+
+
+def test_a_new_app_without_data_still_gets_what_the_pc_knows(both, monkeypatch):
+    """On 2027-01-01 the refusal of a fresh app ended the whole exchange, so the PC never sent anything."""
+    _a, pc, _path = both
+    answer(pc, "com.example.riddle")
+    fresh = machine(monkeypatch, run=False)
+    got = sync.run(pc.ws, Phone(fresh), "tablet")
+    assert got["state"] == "done" and got["sent"] and not got["got"] and set(library(fresh)) == {"com.example.riddle"}
+    assert sync.last(pc.ws)["at"]
+
+
+def test_another_fault_of_the_app_is_asked_again(both):
+    app, pc, _path = both
+    phone = Phone(app)
+    for _n in range(3):
+        sync.run(pc.ws, phone, "tablet")
+    answer(app, "com.example.mystery")
+    phone.read_bytes = lambda *_a, **_k: b"Error while accessing provider"
+    assert sync.run(pc.ws, phone, "tablet")["state"] == "silent"
+    del phone.read_bytes
+    got = sync.run(pc.ws, phone, "tablet")
+    assert got["got"]["entries"] == 1
+
+
+def test_a_file_that_the_app_lost_is_sent_again(both):
+    app, pc, _path = both
+    phone = Phone(app)
+    phone.deaf = True
+    assert sync.run(pc.ws, phone, "tablet")["sent"] and not knowledge.imported(app.ws)
+    phone.deaf = False
+    assert sync.run(pc.ws, phone, "tablet")["sent"] and knowledge.imported(app.ws)
+    for _n in range(3):
+        got = sync.run(pc.ws, phone, "tablet")
+    assert got["state"] == "same"
+
+
+def test_a_clock_that_was_set_back_loses_nothing(both):
+    """A tablet can start with a wrong year after an empty battery. The exchange still takes its newest data, and a file picked by hand keeps its rule."""
+    app, pc, path = both
+    assert sync.run(pc.ws, Phone(app), "tablet")["got"]["new"] == 1
+    note = os.path.join(pc.ws.root, "imported", knowledge.origin(app.ws), "export.json")
+    core.write_json(note, dict(core.read_json(note), at="2036-01-01T00:00:00+08:00"))
+    answer(app, "com.example.mystery")
+    assert sync.run(pc.ws, Phone(app), "tablet")["got"]["entries"] == 1
+    core.write_json(note, dict(core.read_json(note), at="2036-01-01T00:00:00+08:00"))
+    app.do_share(path)
+    assert pc.do_import_data(path)["same"] == 1
+    assert knowledge._moment("2027-01-01T09:00:00+09:00") == knowledge._moment("2027-01-01T08:00:00.000+08:00")
 
 
 def test_a_device_without_the_app_costs_one_question(both):

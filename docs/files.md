@@ -163,6 +163,7 @@ Unit tests that run on the build server before the APK is built.
 | --- | --- |
 | `AdbTest.kt` | The ADB client against a small ADB service that answers at once |
 | `ClockTest.kt` | Times and days of the rules |
+| `CircleTest.kt` | The reason that the user reads when Circle to Search does not open |
 | `TouchTest.kt` | Holds, swipes and shapes with one to three fingers |
 
 ## `archive/`

@@ -528,6 +528,34 @@ def _adb_in_the_introduction(d, step):
     d.js("var k = %s; Store.adb = k[0]; Store.adbFrom = k[1]; Store.conn = k[2]" % kept)
 
 
+def _synchronization(d, step):
+    """The messages about Molt on the device, with the answers of the exchange replaced. tests/test_sync.py tests the exchange itself."""
+    engine, answers, asked = d.main.backend.engine, [], []
+    engine.do_sync = lambda: asked.append(1) or dict({"got": None, "sent": False}, state=answers.pop(0) if answers else "same")
+
+    def plug(state):
+        d.js('Store.event("connection", {state: "%s", serials: 2})' % state)
+
+    d.js('Store.conn = {state: "wifi", serials: 1}; Store.run = "done"; Store.toast = ""')
+    answers[:] = ["done"]
+    plug("usb")
+    step("a cable that joins Wi-Fi counts as a new connection", d.js("Store.toast") == "Connected by cable", d.js("Store.toast"))
+    step("it synchronizes, also while the result of a run is open", d.until('Store.toast.indexOf("Synchronized with Molt on the") === 0', 30), d.js("Store.toast"))
+    d.js('Store.run = ""')
+    answers[:] = ["silent", "same"]
+    plug("wifi")
+    asked.clear()
+    step("without an answer Molt asks again later", d.until("Store.syncTries === 1 && Store.syncSoon.running", 30) and d.js("Store.syncSoon.interval") == 15000 and "Molt on" not in d.js("Store.toast"), d.js("Store.toast"))
+    d.js("Store.syncSoon.interval = 1; Store.syncSoon.restart()")
+    step("the user hears that both sides have the same data", d.until('/^Molt on the .+ has the same data$/.test(Store.toast)', 20) and len(asked) == 2, d.js("Store.toast"))
+    d.js('Store.toast = ""; Store.readDevice()')
+    d.until("!Store.reading && !Store.syncSoon.running && !Store.busy.sync", 30)
+    step("without a new connection it stays quiet", d.js("Store.toast") == "", d.js("Store.toast"))
+    del engine.do_sync
+    d.js("Store.look()")
+    d.until("!Store.busy.look", 20)
+
+
 def uitest(path):
     """Clicks through a whole run with the simulated tablet."""
     d, steps = Desk(), []
@@ -596,6 +624,7 @@ def uitest(path):
         step("the device test runs and undoes its changes", d.click("Start the test") and d.until("!Store.testing", 240) and d.js("!!Store.testResult && Store.testResult.failed.length === 0"), d.js("Store.testError || JSON.stringify(Store.testSteps.filter(x => x.state !== 'ok'))"))
         d.js('Store.sheet = ""')
         d.until("Store.ready && !Store.reading", 30)
+        _synchronization(d, step)
         d.click(name="log")
         d.wait(0.6)
         step("the log opens and the page makes room", d.js("Store.logOpen"))

@@ -96,6 +96,9 @@ class Log:
         text = re.sub(r"\b\d{1,3}(?:\.\d{1,3}){3}:\d{1,5}\b", "[address]", text)
         text = re.sub(r"\b(?:10|127|172|192|169|100)(?:\.\d{1,3}){3}\b", "[address]", text)
         text = re.sub(r"\[[0-9A-Fa-f:]{4,}\]:\d{1,5}", "[address]", text)
+        # The folder of the user holds the name of the account on the PC. "adb push" prints it with every file that it copies.
+        text = re.sub(r"(?i)\b([A-Z]:[\\/]+Users[\\/]+)[^\\/:*?\"<>|\r\n]+(?=[\\/])", r"\1[name]", text)
+        text = re.sub(r"(?<![\w.\]])(/home/)[^/\s:\"']+(?=/)", r"\1[name]", text)
         text = re.sub(r"\b(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}\b", "[address]", text)
         text = re.sub(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+", "[e-mail]", text)
         return re.sub(r"(UserInfo\{\d+:)[^:}]*", r"\1[name]", text)

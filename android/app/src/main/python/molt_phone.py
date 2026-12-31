@@ -268,7 +268,8 @@ def start(host, folder):
 # ---------------------------------------------------------------- what SyncProvider.kt offers to a PC (see sync.py)
 def sync_state(asker):
     ws = started["engine"].ws
-    return json.dumps({"origin": knowledge.origin(ws), "mark": knowledge.fingerprint(ws, asker), "version": core.TOOL_VERSION})
+    yours = next((x["at"] for x in knowledge.imported(ws) if x["origin"] == asker), "")
+    return json.dumps({"origin": knowledge.origin(ws), "mark": knowledge.fingerprint(ws, asker), "version": core.TOOL_VERSION, "yours": yours})
 
 
 def sync_export(asker, path):
@@ -276,7 +277,7 @@ def sync_export(asker, path):
 
 
 def sync_import(path):
-    got = knowledge.import_zip(started["engine"].ws, path)
+    got = knowledge.import_zip(started["engine"].ws, path, direct=True)
     started["engine"].emit("imported", got)
 
 

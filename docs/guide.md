@@ -18,7 +18,7 @@ The Android app is a normal APK. You can install it without a PC, or let Molt on
 
 Both apps read what is on the device, so changes of one app show up in the other. The list of undo lines is separate: undo a change with the app that made it.
 
-When a device with Molt for Android is connected to a PC with Molt, by cable or over Wi-Fi, both sides exchange what they learned: descriptions of apps, device data, tests and answers of an AI. Nothing leaves the two devices. The switch is under **Help**, **Tools**.
+When a device with Molt for Android is connected to a PC with Molt, by cable or over Wi-Fi, both sides exchange what they learned: descriptions of apps, device data, tests and answers of an AI. Nothing leaves the two devices. After each new connection, the PC says whether something was new. The app can answer only after the first unlock that follows a restart, so the PC asks again up to three times. The switch and the time of the last exchange are under **Help**, **Tools**.
 
 ### The first start
 
@@ -285,7 +285,7 @@ Open **Tweaks**, then **Extras**. Every extra is off at first. They run in the b
 
 | Extra | What it does |
 | --- | --- |
-| Circle to Search | Opens when two fingers rest on the screen, or with a tile in the quick settings. The Google app becomes the assistant |
+| Circle to Search | Opens when two fingers rest on the screen, or with a tile in the quick settings. The Google app becomes the assistant and its voice service. Google has not turned it on for every model. When it does not open, Molt says why |
 | Frame rate and temperature | A small field over every app. The frame rate needs Android 13 |
 | Refresh rate per app | Sets 60 to 165 Hz while the app is open |
 | Rules and gestures | When something happens, do something, for example "From 22:30 to 07:00, silent, then back" |
@@ -316,7 +316,7 @@ Do this once with each new version, on a device that you can use for half an hou
 
 ### More points for Windows
 
-- Connect a device that has Molt for Android. Molt says "Synchronized with Molt on the tablet" when one side had something new.
+- Connect a device that has Molt for Android. Molt says "Synchronized with Molt on the tablet" when one side had something new, and "Molt on the tablet has the same data" when not. A cable that joins a Wi-Fi connection shows the message again.
 - Uninstall Molt in the Windows settings and install it again. The undo lines are still there.
 - Move the window to a second screen with another scaling. The text stays sharp.
 - Pull the cable while the list of apps is read. Molt says "Not connected", and works again after you plug it in.

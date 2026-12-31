@@ -58,6 +58,8 @@ ALLOWED_SETTINGS = {("global", "wifi_scan_always_enabled"): "0", ("global", "ble
 REFUSAL_POLICIES = ("strongest", "restrict", "disable", "suspend", "leave", "ask")
 # What adb says when a command did not reach any device.
 GONE = re.compile(r"device '.*' not found|no devices/emulators found|device offline")
+# Commands that only read, without a second command behind them. They can be sent twice.
+ONLY_READS = re.compile(r"(?:getprop|dumpsys (?!deviceidle|battery \w)\S|cat /|pm (?:list|path)|cmd package list|ime list|settings (?:get|list)|cmd appops get|cmd role get|am get-|df /|df -k /|wm (?:size|density)$)[^;&|<>`$()\n]*")
 BUCKET_NAMES = {10: "active", 20: "working_set", 30: "frequent", 40: "rare", 45: "restricted"}
 
 if hasattr(sys.stdout, "reconfigure"):
@@ -70,6 +72,13 @@ if hasattr(sys.stdout, "reconfigure"):
 
 class ToolError(Exception):
     """An expected, user-facing error. Printed without a traceback."""
+
+
+class Silent(ToolError):
+    """The device is listed, and gives no answer in time."""
+
+
+ANSWER_SECONDS = 25  # for the first question to a device. A slow emulator needs up to 10
 
 
 # ----------------------------------------------------------------------------
@@ -379,7 +388,7 @@ class Adb(object):
     def wireless(self):
         return link.is_wireless(self.serial)
 
-    def run(self, args, timeout=120, use_serial=True):
+    def run(self, args, timeout=120, use_serial=True, again=True):
         full = list(self.base)
         if use_serial and self.serial:
             full += ["-s", self.serial]
@@ -394,7 +403,7 @@ class Adb(object):
                 code, got, wrong = p.returncode, p.stdout, p.stderr
         except subprocess.TimeoutExpired:
             self.log.write("E", "adb", "timed out after %ss" % timeout)
-            raise ToolError("adb command timed out after %ss: %s" % (timeout, " ".join(args[:3])))
+            raise Silent("adb command timed out after %ss: %s" % (timeout, " ".join(args[:3])))
         except OSError as e:
             raise ToolError("Could not start adb (%s)." % e)
 
@@ -407,9 +416,13 @@ class Adb(object):
         self.log.answer(args, code, out, err)
         # The device is gone, so this command never reached it and can be sent again. Do not remove this: ColorOS 17 on the OnePlus Pad Pro
         # ends the USB connection some seconds after the first unlock that follows a restart, and builds a new one.
-        # "error: closed" is not in this list on purpose, because that command may have run already.
-        if code and self.seen and not TRANSPORT and not self.fast and args[0] in ("shell", "push", "install") and GONE.search(err) and self.wait_back():
-            return self.run(args, timeout, use_serial)
+        # After "error: closed" the command may have run already, so only a question is asked again, and only once. The keyboard test of the
+        # same tablet ended with this error 15 seconds after its restart, while it read one app (2027-01-01).
+        if code and self.seen and not TRANSPORT and not self.fast and args[0] in ("shell", "push", "install"):
+            if GONE.search(err) and self.wait_back():
+                return self.run(args, timeout, use_serial)
+            if again and "error: closed" in err and args[0] == "shell" and ONLY_READS.fullmatch(args[1]) and self.wait_back():
+                return self.run(args, timeout, use_serial, again=False)
         self.seen = self.seen or (code == 0 and args[0] == "shell")
         return code, out, err
 
@@ -504,7 +517,11 @@ class Adb(object):
 
     def device_key(self):
         """A short hash that tells two devices of the same model apart. The serial number itself is never stored."""
-        serial = self.getprop("ro.serialno") or self.getprop("ro.boot.serialno")
+        try:
+            serial = self.getprop("ro.serialno", ANSWER_SECONDS) or self.getprop("ro.boot.serialno", ANSWER_SECONDS)
+        except Silent:
+            # adb can list a device whose connection is dead. On 2027-01-01 the window waited 104 seconds for this first question.
+            raise Silent("The device is connected, but it does not answer. Unplug the cable, wait 3 seconds, and plug it in again. On Wi-Fi, switch Wireless debugging off and on. Nothing was changed.")
         if not serial:
             if self.wireless:
                 # The name of a wireless connection changes, so it cannot stand for the device.
@@ -537,6 +554,8 @@ class Adb(object):
         old, self.serial = self.serial, serial
         try:
             return self.device_key()
+        except Silent:
+            raise
         except ToolError:
             return None
         finally:
@@ -554,11 +573,21 @@ class Adb(object):
         if not online and wireless and self.find_wireless():
             online, rows = self.online()
         if len(online) > 1:
-            keys = {n: self.key_of(n) for n in online}
-            if wanted and wanted in keys.values():
+            keys = {}
+            for n in online:
+                try:
+                    keys[n] = self.key_of(n)
+                except Silent as e:  # the same device can answer over its other connection
+                    silent = e
+            if not keys:
+                raise silent
+            online = list(keys)
+            if len(online) == 1:
+                pass
+            elif wanted and wanted in keys.values():
                 online = [n for n in online if keys[n] == wanted]
             elif None in keys.values() or len(set(keys.values())) > 1:
-                raise ToolError("More than one device is connected. Disconnect the others, or name one with --device-id. '%s status' lists the names." % CMD)
+                raise ToolError("More than one device is connected. Unplug the others, or turn off their Wireless debugging. On the command line, --device-id names one, and '%s status' lists the names." % CMD)
         if not online:
             states = [state for _n, state in rows]
             if "unauthorized" in states:
@@ -576,13 +605,17 @@ class Adb(object):
         if not online and self.find_wireless():
             online, _rows = self.online()
         for n in online:
-            if self.key_of(n) == self.key:
+            try:
+                same = self.key_of(n) == self.key
+            except Silent:
+                continue
+            if same:
                 self.serial = n
                 return True
         return False
 
-    def getprop(self, name):
-        return self.shell("getprop " + name).strip()
+    def getprop(self, name, timeout=120):
+        return self.shell("getprop " + name, timeout).strip()
 
 
 # ----------------------------------------------------------------------------

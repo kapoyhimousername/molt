@@ -33,7 +33,8 @@ class SyncProvider : ContentProvider() {
         val folder = File(app.cacheDir, "sync").apply { mkdirs() }
         return when (parts[0]) {
             "state" -> read(File(folder, "state.json").apply { writeText(python.callAttr("sync_state", pc).toString()) })
-            "export" -> read(File(folder, "out.zip").also { python.callAttr("sync_export", pc, it.path) })
+            // Only the text of a FileNotFoundException reaches the PC. sync.py reads "nothing to export" from it.
+            "export" -> read(File(folder, "out.zip").also { file -> runCatching { python.callAttr("sync_export", pc, file.path) }.onFailure { throw FileNotFoundException(it.message ?: "The export failed") } })
             "import" -> {
                 if ('w' !in mode) throw FileNotFoundException("only for writing")
                 val file = File(folder, "in-${System.nanoTime()}.zip")

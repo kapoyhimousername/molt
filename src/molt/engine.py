@@ -676,6 +676,9 @@ class Engine:
         _s, adb, _dev, did = self.context()
         return sync.run(self.ws, adb, did)
 
+    def do_synced(self):
+        return sync.last(self.ws)
+
     # ---------------------------------------------------------------- device test
     def _tell(self):
         return {"say": lambda text: self.emit("test", {"text": text.strip()}), "step": lambda name, state, note="": self.emit("test", {"name": name, "state": state, "note": note})}

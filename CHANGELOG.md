@@ -21,6 +21,12 @@ Not published yet.
 ### Fixed
 
 - **Apps** on Windows and Linux opened with its first rows under the header.
+- **Circle to Search** on ColorOS, which leaves the voice service of the Google app turned off. Molt turns it on, also after a restart. When it does not open, the message names the cause, in every app and on the page **Extras**.
+- A cable that joins a Wi-Fi connection counts as a new connection: Molt says so and synchronizes. After each new connection it says whether something was new.
+- The synchronization asks again when the app gives no answer, runs after a change of apps too, and sends to an app that has no data yet. **Help**, **Tools** shows the last time.
+- The keyboard test goes on when the tablet ends the USB connection once after the restart.
+- A connection that adb lists but that gives no answer ends after 25 seconds with what to do, in place of up to 2 minutes. The other connection of the same device is used.
+- The log and the export no longer hold the name of the account on the PC.
 
 ## 2.0.0
 

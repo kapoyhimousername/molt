@@ -15,6 +15,7 @@ Scroll {
     pad: Theme.px(width < Theme.px(560) ? 14 : 26); most: Theme.px(880)
     function look() {
         Store.call("option", { key: "auto_sync" }, d => sync = d, e => {})
+        Store.readSynced()
         if (Store.adb !== "") Store.call("adb_path", {}, d => path = d, e => {})
         if (Store.live && Store.device) Store.call("phone_app", {}, d => phone = d, e => {})
     }
@@ -71,8 +72,8 @@ Scroll {
                     Sw { label: "Include the apps that I installed"; on: g.own; onToggled: g.own = !g.own } }
                 Tool { title: "Import"; text: "Takes over an export or a device test from another PC, a phone or a tablet. It changes no device."; under: true
                     Btn { tiny: true; text: "Choose a file"; busy: !!Store.busy.import_data; onClicked: data.open() } }
-                Tool { title: "Synchronize with Molt for Android"; text: "When a device with the app is connected, both sides exchange what they learned. Nothing leaves the two devices."; under: true
-                    Sw { label: "Synchronize with Molt for Android"; on: g.sync; onToggled: Store.call("option", { key: "auto_sync", value: !on }, d => g.sync = d) } } }
+                Tool { title: "Synchronize with Molt for Android"; text: "When a device with the app is connected, both sides exchange what they learned. Nothing leaves the two devices." + (Store.synced ? " Last time: " + Qt.formatDateTime(new Date(Store.synced.at), "d MMMM, hh:mm") + (Store.synced.device ? ", " + Store.synced.device : "") + "." : ""); under: true
+                    Sw { label: "Synchronize with Molt for Android"; on: g.sync; onToggled: Store.call("option", { key: "auto_sync", value: !on }, d => { g.sync = d; if (d && Store.ready) { Store.syncTell = true; Store.syncTries = 0; Store.syncSoon.interval = 1800; Store.syncSoon.restart() } }) } } }
             Panel { width: parent.width
                 Tool { title: "Test this device"; text: "Tries what the ROM of this device allows. The result helps to improve Molt for it."
                     Btn { tiny: true; text: Store.testing ? "Show" : "Test"; enabled: Store.live; onClicked: { if (!Store.testing) { Store.testResult = null; Store.testError = "" } Store.sheet = "test" } } } }

@@ -73,7 +73,7 @@ object Helper {
         when (d.getString("do")) {
             "watch" -> { watch = d; front = ""; if (!d.optBoolean("fps")) fps.follow(-1); val g = d.optJSONArray("touch") ?: JSONArray(); Buttons.wanted(List(g.length()) { g.getString(it) }.toSet(), d.optBoolean("power")) }
             "run" -> work.execute { val (code, text) = run(d.getString("command")); tell(JSONObject().put("id", d.getInt("id")).put("code", code).put("out", text)) }
-            "circle" -> work.execute { tell(JSONObject().put("circle", circle())) }
+            "circle" -> work.execute { tell(JSONObject().put("id", d.getInt("id")).put("code", 0).put("out", circle())) }
             "stop" -> exitProcess(0)
         }
     }
@@ -112,14 +112,23 @@ object Helper {
     /** The temperature under the surface in degrees, as the maker reports it. */
     private fun heat(): Float? = Regex("mValue=([0-9.]+), mType=3,").find(run("dumpsys thermalservice").second.substringAfter("Current temperatures from HAL"))?.groupValues?.get(1)?.toFloatOrNull()
 
-    /** Opens Circle to Search of the Google app: the assistant session, with the entry that Google's own launcher uses. */
-    private fun circle(): Boolean = runCatching {
+    /**
+     * Opens Circle to Search of the Google app: the assistant session, with the entry that Google's own launcher uses.
+     * Returns "ok", "no service" (Android runs no voice service, so it cannot show a session), "off" (Google says that this model has no
+     * Circle to Search), or the error of Android.
+     */
+    private fun circle(): String = runCatching {
+        val began = java.text.SimpleDateFormat("MM-dd HH:mm:ss.SSS", java.util.Locale.ROOT).format(java.util.Date())
         val s = service("voiceinteraction", "com.android.internal.app.IVoiceInteractionManagerService")
         val m = Class.forName("com.android.internal.app.IVoiceInteractionManagerService").methods.first { it.name == "showSessionFromSession" }
         val args = Bundle().apply { putLong("invocation_time_ms", SystemClock.elapsedRealtime()); putInt("omni.entry_point", 1) }
         val values = m.parameterTypes.mapIndexed { i, t -> when { t == Bundle::class.java -> args; t == Int::class.javaPrimitiveType -> 7; t == String::class.java && i > 0 -> "com.android.shell"; else -> null } }
-        m.invoke(s, *values.toTypedArray()) as? Boolean ?: true
-    }.onFailure { complain("circle", it) }.getOrDefault(false)
+        if (m.invoke(s, *values.toTypedArray()) == false) "no service" else {
+            // The Google app opens its session and closes it again without a picture when Google has not turned the function on for the model. Only the log says so.
+            Thread.sleep(1500)
+            if (Circle.OFF in run("logcat -d -t '$began' 2>/dev/null | grep -F '${Circle.OFF}'").second) "off" else "ok"
+        }
+    }.getOrElse { complain("circle", it); (it.cause ?: it).toString() }
 
     /** The frame rate that Android itself counts for one task (Android 13 and newer). */
     private class Fps {
@@ -184,6 +193,23 @@ object Helper {
                 while (true) { from.readFully(b.array()); event(b.getShort(size - 8).toInt() and 0xFFFF, b.getShort(size - 6).toInt() and 0xFFFF, b.getInt(size - 4)) }
             } }
         }
+    }
+}
+
+/** What both sides know about Circle to Search. */
+object Circle {
+    const val GOOGLE = "com.google.android.googlequicksearchbox"
+    const val SERVICE = "$GOOGLE/com.google.android.voiceinteraction.GsaVoiceInteractionService"
+    const val OFF = "Omni invocation failed"
+
+    /** What the user reads when it did not open. there: whether the Google app is installed and turned on. taken: whether the device kept the setting of the voice service. */
+    fun why(answer: String, there: Boolean, taken: Boolean): String = when {
+        answer == "ok" -> ""
+        !there -> "Circle to Search needs the Google app. Install it or turn it on"
+        answer == "off" -> "Google has not turned on Circle to Search for this model"
+        answer == "no service" && !taken -> "The device did not accept the Google app as its voice service"
+        answer == "no service" -> "The Google app did not start. Allow it to start by itself (auto launch) in the settings"
+        else -> "Circle to Search did not open: ${answer.lineSequence().first().take(140)}"
     }
 }
 
