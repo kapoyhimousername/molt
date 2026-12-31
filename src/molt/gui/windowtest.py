@@ -127,8 +127,11 @@ CONTROLS = ("Btn_QML", "Sw_QML", "Seg_QML", "Pick_QML", "Field_QML", "Press_QML"
 def _walk(root):
     """All visible items as (item, the scroller around it, the frames that clip it inside that scroller, the pane or sheet over the page that it belongs to)."""
     def go(item, flick, frames, floats, faint):
+        listed = item.parentItem() is not None and item.parentItem().inherits("QQuickListView")
         for child in item.childItems():
             if not child.isVisible() or child.opacity() <= 0.01:
+                continue
+            if listed and child.y() == 0 and (child.property("index") or 0) > 0:     # a row that the list has made ahead and not placed yet. Qt does not draw it
                 continue
             f = child if child.objectName() in ("floating", "sheets") else floats
             pale = faint or child.opacity() < 0.1
@@ -258,6 +261,18 @@ def check(desk, label):
     return out
 
 
+def _start(desk, label):
+    """A page that has opened shows its first line. A list with a header over it could start under that header."""
+    out = []
+    for i in desk.items():
+        if i.inherits("QQuickFlickable") and i.isVisible() and i.height() > 150:
+            off = i.property("contentY") - (i.property("originY") or 0) + (i.property("topMargin") or 0)
+            log = i.inherits("QQuickListView") and not i.property("topMargin")      # it stays at its last line
+            if off > 1 and not log:
+                out.append("%s: the page starts %d px too low, under its header" % (label, off))
+    return out
+
+
 def _pairs(one, two, more):
     """Pairs of the same layer that cover each other by more than some pixels. Both lists are sorted from top to bottom first, because a page has hundreds of items."""
     layers = {}
@@ -340,12 +355,13 @@ def layout(path, quick, pictures, part=(0, 1)):
             hand()
             d.wait(0.05)
         name = "%s %dx%d" % (name, w, h)
-        wrong = check(d, name)
+        fresh = code.startswith("Store.page =") and not hand
+        wrong = check(d, name) + (_start(d, name) if fresh else [])
         for pause in (0.1, 0.4):            # a list or a Flow moves its parts with a later frame
             if wrong:
                 d.wait(pause)
                 d.window.grabWindow()       # Wayland draws no hidden window, and without a drawing the parts keep their old places
-                wrong = check(d, name)
+                wrong = check(d, name) + (_start(d, name) if fresh else [])
         found.extend(dict.fromkeys(wrong))
         if wrong and path:      # the build server keeps the picture of a fault
             d.window.grabWindow().save("%s-%s.png" % (path.removesuffix(".json"), name.replace(" ", "_")))

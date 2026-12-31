@@ -37,10 +37,10 @@ Item {
     Connections {
         target: Store
         function onListed() { g.openRow = ({}); g.build() }
-        function onQueryChanged() { g.build(); view.positionViewAtBeginning() }
+        function onQueryChanged() { g.build(); view.contentY = view.originY - view.topMargin }
         function onRowWanted(pkg) { for (var i = 0; i < rows.count; i++) if (rows.get(i).key === pkg) { view.show(i); return } Store.query = ""; g.only = false; for (i = 0; i < rows.count; i++) if (rows.get(i).key === pkg) { view.show(i); return } }
     }
-    onOnlyChanged: { build(); view.positionViewAtBeginning() }
+    onOnlyChanged: { build(); view.contentY = view.originY - view.topMargin }
     onLockedOpenChanged: { var y = view.contentY; build(); view.contentY = y }
     Component.onCompleted: build()
     readonly property var lockedBy: { var m = {}; Store.locked.forEach(a => m[a.package] = a); return m }
@@ -77,9 +77,12 @@ Item {
         topMargin: head.y + head.height + Theme.px(16); bottomMargin: Theme.px(28) + Store.below
         // The rows change their height with the width and the text size. Without this, a row could keep its old place and cover the next one.
         onWidthChanged: placing.restart()
-        Timer { id: placing; interval: 40; onTriggered: view.forceLayout() }
+        Timer { id: placing; interval: 40; onTriggered: { view.forceLayout(); view.toStart() } }
         Connections { target: Theme; function onTextChanged() { placing.restart() } }
-        onTopMarginChanged: if (!moving && contentY < originY) positionViewAtBeginning()
+        // The header lies over the list, so the list starts at -topMargin. positionViewAtBeginning() goes to 0, where the header covers the first rows.
+        function toStart() { if (!moving && !glide.running && contentY < originY + 1) contentY = originY - topMargin }
+        onTopMarginChanged: toStart()
+        onCountChanged: Qt.callLater(toStart)
         opacity: g.reading ? 0 : 1; Behavior on opacity { NumberAnimation { duration: Motion.normal } }
         ScrollBar.vertical: Bar1 {}
         populate: Transition { enabled: Motion.on; NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 260 } }

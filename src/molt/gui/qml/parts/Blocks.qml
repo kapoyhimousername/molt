@@ -30,7 +30,7 @@ Column {
                     id: tb
                     readonly property var head: one.modelData.head
                     readonly property bool roomy: width >= Theme.px(150) * head.length
-                    readonly property real first: head[0] === "No." ? Theme.px(44) : Math.min(Theme.px(210), width * 0.28)
+                    readonly property real first: head[0] === "No." ? Theme.px(44) : Math.max(Theme.px(100), Math.min(Theme.px(210), width * 0.28))
                     Repeater { model: (tb.roomy ? [tb.head] : []).concat(one.modelData.rows)
                         Item {
                             id: row

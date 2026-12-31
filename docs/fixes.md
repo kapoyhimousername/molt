@@ -55,6 +55,7 @@ Each row is a fault that happened. Read the row before you change the code it na
 | Rows of the app list could cover each other after a change of the window size | The list keeps the place of a row when only its height changes | `AppsPage.qml`: `forceLayout` after a change of width or text size | `--layout-check` |
 | On Windows at 100 and 125%, lines of Home covered each other (run 52941524785) | Windows draws letters on whole pixels there, so a text is wider than on Linux, wrapped, and was higher than its entry in the menu | `HomePage.qml`: `measure` compares the text with the room, and the list is used without it | `--layout-check` on Windows |
 | The layout check on Wayland reported parts at old places | Wayland does not draw a window that another one hides, and Qt places the parts when it draws | `build.yml`: one screen for each process. `windowtest.py` draws before it looks again | |
+| Apps on the PC opened with its first rows under the header, since the first version with a glass header | `positionViewAtBeginning()` ignores `topMargin` and goes to `contentY` 0, and the header covers the first rows there | `AppsPage.qml`: `toStart()` runs after each change of the list and the header | `--layout-check`, `_start` |
 | The layout check did not see faults below the edge of the window | It skipped everything outside the visible part | `windowtest.py`: `check` measures the whole page | |
 
 The defects of the prototype, cndebloat 1.0.1, are in [tracker.md](tracker.md).

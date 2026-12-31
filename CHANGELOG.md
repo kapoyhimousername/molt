@@ -18,6 +18,10 @@ Not published yet.
 - In a very small window, Molt for Windows and Linux uses the largest text size that fits.
 - The Android app shows the steps of **Setup** above the list of devices that work.
 
+### Fixed
+
+- **Apps** on Windows and Linux opened with its first rows under the header.
+
 ## 2.0.0
 
 Published on 2026-12-31. The first release. The device test ran on a OnePlus Pad Pro with ColorOS 17, a vivo X100s Pro with OriginOS 7 and a Xiaomi 13 (global) with HyperOS 3, on Windows 11 and Fedora 44. The Android app is tested with emulators of Android 12 and 16.

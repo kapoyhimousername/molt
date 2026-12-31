@@ -13,6 +13,7 @@ Item {
     readonly property bool done: a.group === "done"
     readonly property bool can: a.options.length > 0 && !a.needs
     readonly property bool roomy: width >= Theme.px(720)
+    readonly property bool tight: width < Theme.px(340)     // a long word of a name needs each pixel in the smallest window
     readonly property color tone: Theme.tone(Store.tones[action || a.action] || "blue")
     readonly property int wait: Store.waitOf(a.package)
     implicitHeight: main.height + fold.height
@@ -30,18 +31,18 @@ Item {
         id: main
         width: parent.width; height: Math.max(Theme.px(r.roomy ? 46 : 54), words.implicitHeight + Theme.px(12))
         Press { anchors { fill: parent; margins: 2 } radius: 14; give: 0.995; label: "Details of " + r.a.name; over: Qt.alpha(Theme.tx, 0.045); activeFocusOnTab: false; onClicked: r.toggleOpen(); glass.spot: 0.06 }
-        AppIcon { id: icon; x: Theme.px(12); anchors.verticalCenter: parent.verticalCenter; width: Theme.px(34); height: width; size: width; file: r.a.icon || ""; glyph: Icons.groups[r.a.group] || "box"; pkg: r.a.package; peeled: r.on || r.done && r.a.state !== "Not installed"; gray: r.on || r.done; wait: r.wait }
+        AppIcon { id: icon; x: Theme.px(r.tight ? 8 : 12); anchors.verticalCenter: parent.verticalCenter; width: Theme.px(34); height: width; size: width; file: r.a.icon || ""; glyph: Icons.groups[r.a.group] || "box"; pkg: r.a.package; peeled: r.on || r.done && r.a.state !== "Not installed"; gray: r.on || r.done; wait: r.wait }
         Grid {
             id: words
-            x: Theme.px(58); anchors.verticalCenter: parent.verticalCenter
-            width: parent.width - x - tail.width - Theme.px(22)
+            x: Theme.px(r.tight ? 50 : 58); anchors.verticalCenter: parent.verticalCenter
+            width: parent.width - x - tail.width - Theme.px(r.tight ? 14 : 22)
             columns: r.roomy ? 2 : 1; columnSpacing: Theme.px(14); verticalItemAlignment: Grid.AlignVCenter
             T { id: nm; width: r.roomy ? Theme.px(200) : parent.width; text: r.a.name; w: 600; wrapMode: Text.Wrap }
             T { width: r.roomy ? parent.width - nm.width - parent.columnSpacing : parent.width; text: r.a.twin ? r.a.package : r.a.does || ""; size: 13; tone: Theme.tx2; wrapMode: Text.Wrap; visible: text !== "" }
         }
         Row {
             id: tail
-            anchors { right: parent.right; rightMargin: Theme.px(14); verticalCenter: parent.verticalCenter }
+            anchors { right: parent.right; rightMargin: Theme.px(r.tight ? 8 : 14); verticalCenter: parent.verticalCenter }
             spacing: Theme.px(8)
             T { visible: text !== "" && r.width > Theme.px(430); anchors.verticalCenter: parent.verticalCenter; size: 13; w: 550; tone: r.on ? r.tone : Theme.tx3
                 text: r.done ? r.a.state + (r.a.by ? ", by Molt" : "") : r.on ? Store.wills[r.action] : r.a.needs ? "Locked" : r.a.state === "limited" ? "Limited" : "" }
