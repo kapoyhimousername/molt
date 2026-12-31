@@ -48,10 +48,10 @@ OK   Molt-android.apk is signed by Vince Retutal
 ...
 OK   Molt.exe  (Windows status: ...)
 OK   molt-cli.exe  (Windows status: ...)
-OK   Molt-2.0.0-win-x64-setup.exe  (Windows status: ...)
+OK   Molt-2.0.1-win-x64-setup.exe  (Windows status: ...)
 
 Signed app:       ...\Documents\molt\installer\output\signed\Molt-android.apk
-Signed installer: ...\Documents\molt\installer\output\signed\Molt-2.0.0-win-x64-setup.exe
+Signed installer: ...\Documents\molt\installer\output\signed\Molt-2.0.1-win-x64-setup.exe
 SHA-256: ...
 ```
 
@@ -69,7 +69,7 @@ Android accepts an update only from the same certificate. Keep the backup of the
 ## Step 5: try it
 
 1. In File Explorer, open `Documents\molt\installer\output\signed`.
-2. Double-click `Molt-2.0.0-win-x64-setup.exe`. Leave **Trust the publisher certificate on this PC** ticked. Press **Next**, **Install** and **Finish**.
+2. Double-click `Molt-2.0.1-win-x64-setup.exe`. Leave **Trust the publisher certificate on this PC** ticked. Press **Next**, **Install** and **Finish**.
 3. Molt opens. Connect the device, open **Help**, **Tools** and press **Install** beside "Install Molt on the device".
 4. Do the points of the manual, chapter **Test a version**. It says what to look for and what to send.
 
@@ -83,29 +83,28 @@ Get-Content "$HOME\Downloads\molt-app-folder\_internal\molt\data\build.json" -Ra
 ```
 
 1. Open <https://github.com/kapoyhimousername/molt/releases/new>.
-2. Click **Choose a tag**, type `v2.0.0` and click **Create new tag: v2.0.0 on publish**. Under **Target**, choose `main`.
-3. Title: `Molt 2.0.0`. Text: the first paragraph of `README.md`, the table with the files from its section "Installation", the section `2.0.0` of `CHANGELOG.md`, and the line with the SHA-256.
+2. Click **Choose a tag**, type `v2.0.1` and click **Create new tag: v2.0.1 on publish**. Under **Target**, choose `main`.
+3. Title: `Molt 2.0.1`. Text: the first paragraph of `README.md`, the table with the files from its section "Installation", the section `2.0.1` of `CHANGELOG.md`, and the line with the SHA-256.
 4. Drag these five files into the field **Attach binaries** and wait until each upload has finished:
 
    | File | Folder |
    | --- | --- |
-   | `Molt-2.0.0-win-x64-setup.exe` | `Documents\molt\installer\output\signed` |
+   | `Molt-2.0.1-win-x64-setup.exe` | `Documents\molt\installer\output\signed` |
    | `Molt-android.apk` | the same folder. The files in `Downloads\molt-android` do not have the signature of the owner |
-   | `molt-android-2.0.0-1.noarch.rpm` | `Downloads\molt-fedora` |
-   | `Molt-2.0.0-linux-x86_64.tar.gz` | `Downloads\molt-linux` |
+   | `molt-android-2.0.1-1.noarch.rpm` | `Downloads\molt-fedora` |
+   | `Molt-2.0.1-linux-x86_64.tar.gz` | `Downloads\molt-linux` |
    | `molt-main.zip` | `Downloads`, the ZIP file itself |
 
-5. Press **Publish release**. While the repository is private, only people with access see the page. Give the files to family and friends another way, for example Google Drive, together with `molt-main.zip`.
+5. Press **Publish release**. For someone who cannot open the page, put the files on Google Drive, together with `molt-main.zip`.
 
-The GPL asks for the source code of each version that someone receives. The ZIP of the same commit fulfills that, also while the repository is private.
+The GPL asks for the source code of each version that someone receives. The ZIP of the same commit fulfills that.
 
 ## Step 7: check the release
 
-1. The page shows the tag `v2.0.0`, the label **Latest** and five files besides the two "Source code" files of GitHub.
+1. The page shows the tag `v2.0.1`, the label **Latest** and five files besides the two "Source code" files of GitHub.
 2. The checksum that GitHub shows beside each file equals the one in the text.
-3. On the main page of the repository, the label **Private** stands beside the name.
-4. Correct texts after the release on `dev` and push them to `main`. The tag keeps the state of the release.
-5. Delete the build files that are no longer needed, see "Storage of the build server" below.
+3. Correct texts after the release on `dev` and push them to `main`. The tag keeps the state of the release.
+4. Delete the build files that are no longer needed, see "Storage of the build server" below.
 
 ## Published releases
 

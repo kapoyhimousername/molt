@@ -44,7 +44,7 @@
    "brand": "oplus",
    "sdk": 37,
    "name": "ColorOS 17",
-   "tested": "OnePlus Pad Pro (OPD2404), build OPD2404_17.0.0.101(CN01), 2026-12-30 and 2026-12-31: 61 of 63 system apps without an icon can be turned off",
+   "tested": "OnePlus Pad Pro (OPD2404), build OPD2404_17.0.0.101(CN01), 2026-12-30, 2026-12-31 and 2027-01-01: 61 of 63 system apps without an icon can be turned off",
    "refuses": {
     "disable": [
      "com.heytap.browser",

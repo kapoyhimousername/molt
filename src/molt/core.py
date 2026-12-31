@@ -521,7 +521,8 @@ class Adb(object):
             serial = self.getprop("ro.serialno", ANSWER_SECONDS) or self.getprop("ro.boot.serialno", ANSWER_SECONDS)
         except Silent:
             # adb can list a device whose connection is dead. On 2027-01-01 the window waited 104 seconds for this first question.
-            raise Silent("The device is connected, but it does not answer. Unplug the cable, wait 3 seconds, and plug it in again. On Wi-Fi, switch Wireless debugging off and on. Nothing was changed.")
+            way = "Switch Wireless debugging off and on" if TRANSPORT else "Unplug the cable, wait 3 seconds, and plug it in again. On Wi-Fi, switch Wireless debugging off and on"
+            raise Silent("The device is connected, but it does not answer. %s. Nothing was changed." % way)
         if not serial:
             if self.wireless:
                 # The name of a wireless connection changes, so it cannot stand for the device.

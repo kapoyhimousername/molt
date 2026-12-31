@@ -6,7 +6,7 @@ Molt manages the preinstalled apps of Android phones and tablets. It removes, di
 
 It works without root and with a locked bootloader. A built-in library of 1569 apps and public ratings give the suggestions, and you choose what changes. Molt needs no account, no cloud service and no LLM.
 
-Version **2.0.0** is the first release, published on 2026-12-31. [CHANGELOG.md](CHANGELOG.md) lists its functions, and [docs/tracker.md](docs/tracker.md) lists what is open.
+Version **2.0.1** adds the start screens and corrects the faults of the tests on real devices. [CHANGELOG.md](CHANGELOG.md) lists the changes, and [docs/tracker.md](docs/tracker.md) lists what is open.
 
 ## What it does
 
@@ -44,11 +44,11 @@ Molt works with every Android device that ADB sees. A PC with Molt needs a devic
 
 | Tested on a real device | ROM | Date |
 | --- | --- | --- |
-| OnePlus Pad Pro (OPD2404), from Windows 11 and Fedora 44 | ColorOS 17, Android 17 | 2026-12-30, 2026-12-31 |
+| OnePlus Pad Pro (OPD2404), with Molt for Android, and from Windows 11 and Fedora 44 | ColorOS 17, Android 17 | 2026-12-30 to 2027-01-01 |
 | vivo X100s Pro (V2324HA) | OriginOS 7, Android 17 | 2026-12-30 |
 | Xiaomi 13 global (2211133G) | HyperOS 3, Android 16 | 2026-12-30 |
 
-[docs/devices.md](docs/devices.md) has the results. The Android app passed its tests on emulators with Android 12 and 16. A test on a real device is open.
+[docs/devices.md](docs/devices.md) has the results. The Android app also passed its tests on emulators with Android 12 and 16.
 
 ## Command line
 

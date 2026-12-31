@@ -2,7 +2,7 @@
 
 ## 2.0.1
 
-Not published yet.
+Version of 2027-01-01. The Android app, Wi-Fi from a PC, Windows 11 and Fedora 44 were tested with a OnePlus Pad Pro with ColorOS 17. The faults of that test are corrected below. Circle to Search depends on Google too, which turns it on per model.
 
 ### Added
 

@@ -40,7 +40,7 @@ python -m pytest -q
 python molt-cli.py selftest
 ```
 
-While the repository is private, the build server has a monthly limit of minutes and storage. A run that fails without a step was not started, see N14 in the tracker. Put `[skip ci]` into the message of a commit that changes only documents. `dev` runs the workflow Tests only. **Windows app** and **Android app** run on `main`, and by hand with **Run workflow**, which also starts the emulators. Collect changes before a push, and run the checks above locally first.
+The build server can have a monthly limit of minutes and storage. A run that fails without a step was not started, see N14 in the tracker. Put `[skip ci]` into the message of a commit that changes only documents. `dev` runs the workflow Tests only. **Windows app** and **Android app** run on `main`, and by hand with **Run workflow**, which also starts the emulators. Collect changes before a push, and run the checks above locally first.
 
 `docs/testing.md` lists all checks with their time, also those for the window and the Android app. After a change of `docs/guide.md`, run `python tools/make_manual.py`.
 

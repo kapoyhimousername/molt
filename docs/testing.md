@@ -13,9 +13,21 @@ The steps, the expected results and what to send are in the manual, chapter **Te
 
 The [device test](device-test.md) asks a ROM what it allows. It is inside Molt and also a program of its own. Use it for a ROM that [devices.md](devices.md) does not describe yet.
 
-## The next test on real devices
+## Short test for 2.0.1
 
-Open: N8, N9 and N19 in the [tracker](tracker.md). The steps are for version 2.0.1, built from commit 00d062c on 2026-12-31. GitHub deletes its files on 2027-01-03. Later, start **Windows app** and **Android app** by hand on `dev` and replace the three links.
+Open: N20 in the [tracker](tracker.md). It needs the signed app of [releasing.md](releasing.md), step 5, the OnePlus Pad Pro and the PC, and takes about 10 minutes. A failure here does not block the release, because the reason stands on the page.
+
+1. On the tablet, open Molt, then **Tweaks**, **Extras**. Turn on **Circle to Search** and wait 5 seconds.
+2. Hold two fingers still on the screen for about a second, inside Molt. The search of Google opens over the page. Close it with the back gesture.
+3. Do the same on the home screen and in another app, for example the browser.
+4. Restart the tablet, unlock it, open Molt once and repeat point 3.
+5. If it does not open, a message appears in every app, and the page **Extras** shows the same reason under the switch. "Google has not turned on Circle to Search for this model" means that Molt cannot change it. Take a screenshot of any other message.
+6. Turn **Circle to Search** off if you do not want it. Molt writes the old assistant back.
+7. Keep Molt open on the PC while the tablet is connected over Wi-Fi, then connect the cable. Within a minute Molt says "Synchronized with Molt on the tablet", or "Molt on the tablet has the same data" when nothing was new. **Help**, **Tools** shows the time.
+
+## Full test on real devices
+
+Done for version 2.0.1 on 2027-01-01 with the OnePlus Pad Pro (N8, N9 and N19 in the [tracker](tracker.md)). Repeat it for a version that changes the connection, the setup or the pages, and on each new device.
 
 ### Before you start
 
@@ -24,9 +36,9 @@ You need the Windows PC, the OnePlus Pad Pro or the vivo X100s Pro, a USB cable 
 ### Part A: Get the test build and install it
 
 1. On the PC, open **Downloads** in File Explorer. Delete the ZIP files and folders named `molt-installer-unsigned` and `molt-android` of earlier builds.
-2. In the browser, sign in to GitHub and open these two links. Each one downloads a ZIP file:
-   - Windows: [molt-installer-unsigned.zip](https://github.com/kapoyhimousername/molt/actions/runs/52949598176/artifacts/18323478571)
-   - Android: [molt-android.zip](https://github.com/kapoyhimousername/molt/actions/runs/52949600882/artifacts/18323282546)
+2. In the browser, sign in to GitHub. Open each page below, click the newest run with a green tick, scroll down to **Artifacts** and click the file. If the file is older than 3 days, GitHub has deleted it. Press **Run workflow** then, choose the branch `dev`, press the green button and wait for the green tick.
+   - Windows: `molt-installer-unsigned` on the page [Windows app](https://github.com/kapoyhimousername/molt/actions/workflows/build.yml)
+   - Android: `molt-android` on the page [Android app](https://github.com/kapoyhimousername/molt/actions/workflows/android.yml)
 3. In **Downloads**, right-click each ZIP file, choose **Extract all** and click **Extract**.
 4. Close Molt. Open the folder `Downloads\molt-installer-unsigned` and double-click `Molt-2.0.1-win-x64-setup.exe`. If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**. At the end, untick **Start Molt** and click **Finish**. Your devices and undo lines stay.
 5. If an older Molt is on the device, open it, press **Undo**, then **Undo all**, and uninstall the app. The test build has another signature, and Android refuses it as an update.
@@ -82,7 +94,7 @@ $exe = "$env:LOCALAPPDATA\Programs\Molt\Molt.exe", "$env:ProgramFiles\Molt\Molt.
 12. In **Help**, **Tools**, run **Test this device**. It ends with "Every part worked" or names the parts that failed.
 13. Turn the device, use split screen, and set the largest font size and display size in the Android settings. Open every page. Then set the old sizes again.
 14. Switch between light and dark under **About**.
-15. Connect the cable and open Molt on the PC. It says "Synchronized with Molt on the tablet" (or "phone") when one side had something new.
+15. Open Molt on the PC, then connect the cable. Within a minute it says "Synchronized with Molt on the tablet" (or "phone"), or "Molt on the tablet has the same data" when nothing was new. A cable that joins a Wi-Fi connection shows the message again. **Help**, **Tools** shows the time of the last exchange.
 
 ### Part E: Wi-Fi from a PC (N8)
 
@@ -102,7 +114,7 @@ $exe = "$env:LOCALAPPDATA\Programs\Molt\Molt.exe", "$env:ProgramFiles\Molt\Molt.
 
 ### Part G: Optional: Fedora on the ThinkBook
 
-1. Download [molt-fedora.zip](https://github.com/kapoyhimousername/molt/actions/runs/52949598176/artifacts/18323856555) and unpack it into **Downloads**. Right-click an empty place in the folder with the `.rpm` file and choose **Open in Terminal**.
+1. Download `molt-fedora` on the page of the Windows build in part A and unpack it into **Downloads**. Right-click an empty place in the folder with the `.rpm` file and choose **Open in Terminal**.
 2. Run `sudo dnf install ./molt-android-2.0.1-1.noarch.rpm`, type your password and answer `y`.
 3. Start **Molt** from the list of applications, and repeat C1 to C3 and C6.
 4. Set the display to 125 or 150 percent. The text stays sharp.
@@ -149,4 +161,4 @@ A commit message with `[skip ci]` starts nothing. Use it for commits that change
 
 Two results of the emulators were no fault of Molt: a run stopped because Android showed "System UI isn't responding", and a run with Android 16 found an app off that Molt had not changed (N18). Repeat such a run once before you look for a fault.
 
-Minutes of the build server are limited while the repository is private. Run the local checks first, and start an emulator run after a change of the connection, the engine on the phone, the synchronization or the extras.
+Minutes of the build server can be limited (N14 in the tracker). Run the local checks first, and start an emulator run after a change of the connection, the engine on the phone, the synchronization or the extras.

@@ -21,7 +21,7 @@ For any person or LLM, in any program. Nothing here depends on one provider, and
 
 ## Start
 
-1. Clone `https://github.com/kapoyhimousername/molt` and check out `dev`. If the repository is private, the program needs access that the owner gave.
+1. Clone `https://github.com/kapoyhimousername/molt` and check out `dev`. The program may need access that the owner gives.
 2. `python -m venv .venv`, then `.venv/bin/pip install -e ".[window,dev]"` (Windows: `.venv\Scripts\pip`).
 3. Run the first three checks of [testing.md](testing.md). They pass on every commit of `dev`.
 4. Take the first item of the tracker that is `next`.
@@ -30,19 +30,19 @@ A program without access to GitHub can work with the ZIP of the repository. It r
 
 ## Where the work stopped
 
-State of 2026-12-31, after release 2.0.0. The tracker has the details and wins when it is newer.
+State of 2027-01-01, before the release of 2.0.1. The tracker has the details and wins when it is newer.
 
-- Release 2.0.0 is published and checked. The changes for 2.0.1 are in `dev`, and the tracker lists them.
-- The branch `data` and all stored builds are deleted. `main` and `dev` are the only branches.
-- The repository was public at the last check on 2026-12-31, although the decision is private (N13). The owner has to confirm one of the two. GitHub starts builds while it is public, and refused them while it was private (N14). A failed run without any step in it has this reason, and the code is not at fault. Read the message of the run before you look for a fault.
-- The owner tests Molt for Android and Wi-Fi next (N8, N9). His answer is the ZIP of **Export for an AI** and the numbers of the points that failed. Work on it follows [improving-the-catalog.md](improving-the-catalog.md).
-- Then come the fixes for version 2.0.1, and later N10 to N12. N16 and N17 are done in `dev`.
+- Release 2.0.0 is published. Version 2.0.1 is ready in `dev` and `main`, and the owner signs and publishes it with [releasing.md](releasing.md).
+- The owner tested Molt for Android, Wi-Fi from a PC, Windows and Fedora on 2027-01-01 with the OnePlus Pad Pro. All worked except Circle to Search and one message of the synchronization. Both are fixed.
+- Circle to Search needs a short test on the tablet (N20). If it still fails, the message on the page **Extras** names the cause.
+- A run of the build server that fails without any step was not started (N14). The code is not at fault. Read the message of the run before you look for a fault.
+- After the release: enter its commit, runs and checksums in [releasing.md](releasing.md), "Published releases", then go on with version 2.1.0 (N10 to N12).
 
 ## What the owner wants
 
 Collected from his messages up to 2026-12-31. Release 2.0.0 was published on 2026-12-31. Newer wishes go into the tracker as a requirement, and here when they hold for all future work.
 
-- Molt is for him, his friends and family. It is never sold. The repository stays private, also after the release, and the pictures of the devices stay inside.
+- Molt is for him, his friends and family. It is never sold. He decides about the visibility of the repository alone, and nobody asks about it.
 - Devices stay unrooted with a locked bootloader. Chinese ROMs of vivo, OPPO and OnePlus come first, then their global ROMs, then Xiaomi.
 - Molt must not open abruptly: a splash screen of at least 3 seconds, an introduction at the first start, and Home with arrows to the menu at every start.
 - Everything can be done in the apps, with help inside them. Files such as the manual are a backup. A typical user finds every step, prerequisite and explanation on the page where it is needed.
@@ -69,14 +69,14 @@ Collected from his messages up to 2026-12-31. Release 2.0.0 was published on 202
 
 | Device | Version | State |
 | --- | --- | --- |
-| OnePlus Pad Pro, green | China, ColorOS 17 | tested from Windows and Fedora. "Disable system optimization" is on since 2026-12-30 |
+| OnePlus Pad Pro, green | China, ColorOS 17 | tested from Windows and Fedora, and with Molt for Android. "Disable system optimization" is on since 2026-12-30 |
 | vivo X100s Pro | China, OriginOS 7 | tested |
 | Xiaomi 13 | global, HyperOS 3 | tested |
 | vivo X300 Ultra, white | China, OriginOS 7 | not at hand |
 | Xiaomi 14, black | China | not at hand |
 | Redmi K70 Pro, black | China | not at hand |
 
-The look and the signing come from Resolvent, his Windows app in the repository `kapoyhimousername/resolvent-win`. He uses Windows 11 and a ThinkBook with Fedora 44. He has not reported a test of the Android app on a real device yet. The first version came from another LLM under the name cndebloat, see [archive/README.md](../archive/README.md).
+The look and the signing come from Resolvent, his Windows app in the repository `kapoyhimousername/resolvent-win`. He uses Windows 11 and a ThinkBook with Fedora 44. The first version came from another LLM under the name cndebloat, see [archive/README.md](../archive/README.md).
 
 ## Finish a piece of work
 

@@ -35,6 +35,19 @@ One ran with the test program on Windows 11 (adb 37.0.3), one inside Molt on Fed
 | App-op POST_NOTIFICATION | a change is answered with "allow" and leaves this value behind. The permission decides |
 | USB after a restart | the PC saw the tablet again after 21 and 22 seconds, without unplugging the cable |
 
+### Test of 2027-01-01, with Molt for Android and Wi-Fi
+
+The owner tested the build of commit 00d062c: the Android app on the tablet, and Molt on Windows 11 and on Fedora 44. The tablet was connected by cable and by Wi-Fi.
+
+| Question | Answer |
+| --- | --- |
+| Device test inside the Android app | all 10 steps passed. `com.android.egg` was uninstalled with the helper and with `setSystemAppInstallState`, and came back |
+| Wi-Fi from a PC | works after a restart without a new pairing. The tablet kept its identity |
+| New keyboard on the lock screen | works with SwiftKey Beta |
+| USB after a restart | once, adb answered "error: closed" 15 s after the start. The next question worked |
+| A connection that ended without a message | adb listed it for some more minutes, and each command waited for its whole time limit |
+| Voice service | the Google app holds the role of the assistant, but `voice_interaction_service` is empty, and `dumpsys voiceinteraction` says "(No active implementation)". Circle to Search cannot open in this state. A report about the OnePlus Ace 5 with ColorOS 16 says that the ROM empties the value again at each restart ([MiCTS, PR 192](https://github.com/parallelcc/MiCTS/pull/192)) |
+
 ## vivo X100s Pro, V2324HA, China version
 
 Build `CP2A.260605.016`, OriginOS 7, Android 17 (API 37), MediaTek. Device test of 2026-12-30 with Windows 11.

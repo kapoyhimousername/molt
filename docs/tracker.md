@@ -7,9 +7,9 @@ Last update: 2026-12-31.
 ## Where the project stands
 
 - Version 2.0.0 was published on 2026-12-31 as tag `v2.0.0`, commit `b349856`. [releasing.md](releasing.md), "Published releases", has the checksums.
-- `main` holds the release and later documents. The program changes for 2.0.1 are in `dev`, see "Finished for 2.0.1".
-- The repository was public at the last check, although decision 61 says private (N13). GitHub starts builds only in the public state at the moment (N14).
-- The next step belongs to the owner: the test of the Android app and of Wi-Fi on a real device (N8 and N9).
+- Version 2.0.1 is ready in `dev` and `main` since 2027-01-01, see "Finished for 2.0.1". The owner signs and publishes it with [releasing.md](releasing.md).
+- The owner tested Molt for Android, Wi-Fi from a PC and the start screens on the OnePlus Pad Pro on 2027-01-01 (N8, N9, N19). Two faults came out, and both are fixed.
+- The next step belongs to the owner: the release of 2.0.1, with a short test of Circle to Search on the tablet (N20).
 
 ## Open work
 
@@ -17,12 +17,9 @@ Everything that is not finished, in the order of the work.
 
 | Id | Task | State | Where to start |
 | --- | --- | --- | --- |
-| N13 | Visibility of the repository | waiting for the owner, W4. It was private at the check of the release (2026-12-31, 11:16 Philippine time) and public again at 11:57. Decision 61 says private. While it is public, everyone can load the release and see the pictures of the makers | GitHub, **Settings**, **Danger Zone** |
-| N14 | GitHub starts jobs while the repository is public (run 52896445213, 2026-12-31). While it was private, it refused them: "recent account payments have failed or your spending limit needs to be increased" (run 52892792169) | depends on N13. If it becomes private, the owner first looks at <https://github.com/settings/billing> for a failed payment, then for the minutes and the storage of Actions. The 212 stored build files with 7.55 GB were deleted on 2026-12-31. What was used already can count until the end of the billing cycle | [releasing.md](releasing.md), "Storage of the build server" |
+| N20 | Circle to Search on the OnePlus Pad Pro after the fix. Only the tablet can show whether Google has turned the function on for this model | next, by the owner, with the signed app of 2.0.1. It does not block the release | [testing.md](testing.md), "Short test for 2.0.1" |
+| N14 | GitHub refused to start jobs for some time on 2026-12-31: "recent account payments have failed or your spending limit needs to be increased" (run 52892792169). It starts them again since run 52896445213 | watch. A run that fails without a step has this reason. The owner then looks at <https://github.com/settings/billing> for a failed payment, then for the minutes and the storage of Actions | [releasing.md](releasing.md), "Storage of the build server" |
 | N7 | Claude Project | texts done, 2026-12-31. The owner creates the Project | [claude-project.md](claude-project.md) |
-| N9 | Molt for Android on real devices: setup, a run, the exchange with a PC, the extras (F5). Then from a PC the test of a keyboard on the lock screen (Q35) | next, by the owner, with the app of the release | [testing.md](testing.md), "The next test on real devices" |
-| N8 | Wi-Fi from a PC on the real devices: pairing, a restart, and whether the device keeps its identity (`getprop ro.serialno`, D8) | next, by the owner, together with N9 | the same section, and `src/molt/link.py` |
-| N19 | The splash screen, the introduction, Home and About of Q81 to Q84, and the display of all pages in different window and text sizes (Q85), on Windows, on Fedora and on an Android device | next, by the owner, with the next build. The build server passed on commit 00d062c, 2026-12-31: Windows and Fedora (run 52949598176), and the emulators with Android 12 and 16 (run 52949600882) | [testing.md](testing.md), "The next test on real devices" |
 | N10 | Device test on the vivo X300 Ultra, Xiaomi 14 and Redmi K70 Pro (D3) | when they are at hand | [device-test.md](device-test.md) |
 | C7 | Entries for OriginOS 7 from the X300 Ultra | after N10 | [improving-the-catalog.md](improving-the-catalog.md) |
 | C6 | ROM range and test date per entry of the library | open. `data/roms.json` has build and date per ROM | [improving-the-catalog.md](improving-the-catalog.md) |
@@ -37,19 +34,25 @@ A proposal. The owner has not decided it.
 
 | Version | Content |
 | --- | --- |
-| 2.0.1 | Faults that N8 and N9 show. N16 and N17 are done |
+| 2.0.1 | Ready, waits for the owner. Faults that N8, N9 and N19 showed, N16, N17 and Q81 to Q85 |
 | 2.1.0 | N11 and N12, and what the devices of N10 teach |
 
 [releasing.md](releasing.md), "Before the next version", has the steps. The number changes with the first change of the program.
 
 ### Finished for 2.0.1
 
-In `dev`, not released yet.
+In `dev` and `main`, not published yet.
 
 | Id | Task | Result |
 | --- | --- | --- |
+| N9, F5, Q35 | Molt for Android on a real device, the extras, and a new keyboard on the lock screen | done, 2027-01-01, by the owner: OnePlus Pad Pro (OPD2404), ColorOS 17, build `OPD2404_17.0.0.101(CN01)`, test build of commit 00d062c, with Windows 11 and Fedora 44. Setup, a run with a restart, undo, tweaks, the installation of an app, the device test (all 10 steps) and the keyboard test with SwiftKey Beta worked. Circle to Search failed and is fixed, N20. [devices.md](devices.md) |
+| N8 | Wi-Fi from a PC on a real device | done, 2027-01-01, by the owner, same tablet and build: pairing, a restart, **Find the paired device**, a run and its undo. The tablet kept its identity |
+| N19 | Splash screen, introduction, Home, About, and the display of all pages | done, 2027-01-01, by the owner, same tablet and build, Windows 11 and Fedora 44. No fault of the display was reported |
+| N21 | "Synchronized with Molt on the tablet" did not appear after the cable was connected | done, 2027-01-01. Molt had synchronized over Wi-Fi 90 seconds before, and the cable was no event. Each new connection synchronizes and says so now. [fixes.md](fixes.md), "Connection and restart" |
+| N22 | Search for faults that nobody had reported, in the logs and exports of the test and in the code | done, 2027-01-01: eight faults in the synchronization, the connection and the log, each with a row in [fixes.md](fixes.md) |
+| N13 | Visibility of the repository | closed, 2026-12-31. The owner decides it alone. Nobody checks it or asks about it, decision 69 |
 | N17 | The manual and the page **Setup** say which devices work: every Android device that ADB sees, from Android 8 on a PC and Android 11 in the app, one device at a time | done, 2026-12-31: `data/setup.json` (`works`), manual "Which devices work". Checked with ruff, pytest, the self-test, the click-through and the quick layout check of the window on Linux, and pictures of the Android app. Not tried on a real device |
-| Q81 to Q84 | Splash screen, introduction, Home, and About in the Android app | done as code, 2026-12-31, decisions 63 to 66. Checked on Linux with ruff, pytest, the self-test, the click-through, the full layout check (937 views) and pictures of the Android app. Run on Windows, Fedora and two emulators on the build server on commit 00d062c. Not run on a real device (N19) |
+| Q81 to Q84 | Splash screen, introduction, Home, and About in the Android app | done as code, 2026-12-31, decisions 63 to 66. Checked on Linux with ruff, pytest, the self-test, the click-through, the full layout check (937 views) and pictures of the Android app. Run on Windows, Fedora and two emulators on the build server on commit 00d062c. Tested by the owner, see N19 |
 | N16 | Build files stay 3 days in place of 7 to 30, because one build has about 390 MB | done, 2026-12-31, in all three workflows that store files. The files of **Refresh data** had no value and used the default of GitHub. Builds that ran before keep their old time. The files of a published release stay |
 
 ### Finished with 2.0.0
@@ -122,7 +125,7 @@ Linux is an equal part of the first release. The build server clicks through a w
 | Q32 | Setup page. Nothing works before the setup of this device is finished | done in the core and the mockup, 2026-12-30 |
 | Q33 | Molt works without a cable | done, 2026-12-30. The Android app was tested over Wireless debugging on an emulator |
 | Q34 | Protection that lets the user do more, with the choice of silence, limit, turn off or uninstall per app | done in the core, 2026-12-30 |
-| Q35 | Replace the preinstalled keyboard completely, only with a working replacement | done in the core, 2026-12-30 (`keyboard`). The keyboards are read on three devices. The test on the lock screen of a real device is open, N9 |
+| Q35 | Replace the preinstalled keyboard completely, only with a working replacement | done, 2027-01-01 (`keyboard`). Tested by the owner on the lock screen of the OnePlus Pad Pro with SwiftKey Beta |
 | Q36 | Fluid motion and liquid glass in the whole window, a loading screen, every window size and Snap layout, a log panel that the page makes room for | done, 2026-12-30. 353 combinations measured, also on Windows at 100 to 200% |
 | Q37 | About shows "by Vince Retutal" | done, 2026-12-30 |
 | Q38 | Setup with exact steps, links and checks, Wi-Fi as an optional part | done, 2026-12-30 |
@@ -168,7 +171,7 @@ Linux is an equal part of the first release. The build server clicks through a w
 | Q78 | The release happens after Q73 to Q77 are in the repository, on one new build | done, 2026-12-31, N6 |
 | Q79 | After the release: check it, correct the name of the installer in all documents, name what can be cleaned up | done, 2026-12-31. The branch `data` and all stored build files are deleted |
 | Q80 | After the release, everything that the chat and the memory of the assistant know is in the repository, and a new chat continues at the same point | done, 2026-12-31: "Where the project stands" above, [continue.md](continue.md), [claude-project.md](claude-project.md), the next test in [testing.md](testing.md) |
-| Q81 | A splash screen with the window blurred behind it, for at least 3 seconds, on all platforms | done as code, 2026-12-31, decision 63. Measured by the click test of the window. Not seen on a real device yet |
+| Q81 | A splash screen with the window blurred behind it, for at least 3 seconds, on all platforms | done as code, 2026-12-31, decision 63. Measured by the click test of the window. Seen by the owner on Windows, Fedora and the OnePlus Pad Pro, 2027-01-01 |
 | Q82 | An introduction as a large window at the first start, with the installation of ADB inside | done as code, 2026-12-31, decision 65. The click test tries a failed and a second installation with a replaced download. Android has nothing to install |
 | Q83 | Home as the page of every start, with arrows to the menu, short descriptions and the next step | done as code, 2026-12-31, decision 64. Pictures of 11 window sizes on Android, layout check on the PC |
 | Q84 | About in the Android app | done as code, 2026-12-31, decision 66 |
@@ -256,9 +259,9 @@ Each has a check in the self-test.
 | F8 | Emulator test of 2.0.0 (Actions run 52746686220, 2026-12-30) | Android 16: all 37 steps passed, with the restart, undo, three window sizes, extras and the release build. Android 12: 25 steps passed, then the search hits for the refresh rate were behind the keyboard. Fixed afterwards in `AppList`, the rest of the extras on Android 12 passed in the run of commit `1bc1a10` |
 | F6 | Restart of the device: Android writes changes some seconds late, and `adb reboot` lost them. Found on the emulator, fixed with `Adb.restart` | done, 2026-12-30 |
 | F7 | GitHub does not start jobs any more: "recent account payments have failed or your spending limit needs to be increased". The last complete green runs are on `dev`, commit `1bc1a10` | solved, 2026-12-30. Expensive workflows run on `main` and by hand only. The repository was public from then until 2026-12-31, see W4. The block came back while it was private, see N14 |
-| F5 | Extras of the Android app on the real devices: Circle to Search, gestures, refresh rate per app, frame rate | open |
+| F5 | Extras of the Android app on the real devices: Circle to Search, gestures, refresh rate per app, frame rate | tested on the OnePlus Pad Pro, 2027-01-01. Circle to Search is open, N20 |
 | F1 | Tweaks and the installation of official apps, see `features.md` | done, 2026-12-30 |
-| F2 | Android app | built and tested on emulators, 2026-12-30. Open: the real devices |
+| F2 | Android app | done. Emulators 2026-12-30, OnePlus Pad Pro 2027-01-01 |
 | F3 | Fedora package | done, 2026-12-30 |
 | F4 | First release | done, 2026-12-31, N6 |
 

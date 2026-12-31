@@ -17,7 +17,7 @@ GitHub shows a button for copying at the upper right corner of each text below.
 
 1. Open <https://claude.ai/projects> and create a project with the title and the description from this page.
 2. Open the instructions of the project, paste the text from "Project instructions" and save.
-3. In the project knowledge, press **+**, choose **GitHub** and select `kapoyhimousername/molt`. If the private repository is missing, give Claude access to it on GitHub when it asks.
+3. In the project knowledge, press **+**, choose **GitHub** and select `kapoyhimousername/molt`. If the repository is missing, give Claude access to it on GitHub when it asks.
 4. Select `AGENTS.md`, `README.md`, `CHANGELOG.md`, the folder `docs` without `guide.pdf`, and the `.py` files directly in `src/molt`. Leave out `src/molt/data`, `archive`, `reference`, `assets` and `design`, because they are large and rarely needed.
 5. Start a chat in the project. Add the repository to the chat too, if the message box offers it, because the project knowledge can only be read. Changes of the code need the repository itself, in the chat or in Claude Code.
 6. Paste the text from "Handoff prompt" as the first message.
@@ -44,7 +44,7 @@ This Project develops Molt, which manages the preinstalled apps of Android phone
 Source of truth
 - The repository github.com/kapoyhimousername/molt, branch dev. Work on the repository itself when this chat can open it. The project knowledge is a copy that can be older.
 - At the start of a chat, read AGENTS.md, then docs/continue.md, then "Where the project stands" and "Open work" in docs/tracker.md. Read docs/decisions.md and docs/fixes.md before you change something they cover. docs/files.md names every file with its purpose.
-- The repository wins over this text, over the handoff prompt and over any memory, when it is newer.
+- The repository wins over this text (except for the visibility of the repository), over the handoff prompt and over any memory, when it is newer.
 - Whatever is learned or decided in a chat goes into the repository in the same turn. A memory holds only a short note that points to it.
 
 Work
@@ -60,7 +60,7 @@ Work
 What only the owner decides
 - Deleting files, branches or builds: name each one with the reason, and wait for the answer.
 - Releasing: he signs and publishes himself. Do not move the tag of a release.
-- The visibility of the repository. His decision is private, because it holds pictures of the makers. Check the real state before you call it private.
+- The visibility of the repository. His decision is absolute. Do not check the real state, and do not question anything about it. This is the only point that wins over the repository.
 - Accepting licenses and terms.
 
 Limits
@@ -83,33 +83,28 @@ Texts and steps
 
 ## Handoff prompt
 
-State of 2026-12-31, after release 2.0.0. Update it after each release.
+State of 2027-01-01, for the first chat after release 2.0.1. Update it after each release.
 
 ```text
-Continue the development of Molt. This chat follows directly on the chat in which release 2.0.0 was finished on 2026-12-31. Everything from that chat is in the repository kapoyhimousername/molt, branch dev.
+Continue the development of Molt. Everything from the earlier chats is in the repository kapoyhimousername/molt, branch dev.
 
 First read, in this order: AGENTS.md, docs/continue.md, "Where the project stands" and "Open work" in docs/tracker.md, docs/fixes.md, docs/decisions.md. If the repository is not open in this chat, use the project knowledge, and tell me how to add the repository when a task needs to change it. If the tracker is newer than this message, the tracker is right.
 
 Where we stopped
-- Molt 2.0.0 is published: tag v2.0.0, commit b349856, five files, all checked.
-- After the tag, only documents changed on main and dev. The program is the one of the release.
-- I deleted the branch data, and all 212 stored builds were deleted with my agreement. main and dev are the only branches.
-- Visibility (N13): decision 61 says private, because the repository holds pictures of the makers. At the last check on 2026-12-31 it was public. Check it now, and tell me at once when it is public.
-- Builds (N14): GitHub started them while the repository was public, and refused them while it was private: "recent account payments have failed or your spending limit needs to be increased". A run that fails without a step has this reason. If it is private and builds are refused, I look at https://github.com/settings/billing, and you run the checks of docs/testing.md in your own environment.
-- The device tests on the OnePlus Pad Pro (ColorOS 17), the vivo X100s Pro (OriginOS 7) and the Xiaomi 13 global (HyperOS 3) are in the library, in data/roms.json and in docs/devices.md.
-- Not tried on a real device yet: Molt for Android, and Wi-Fi from a PC.
+- Molt 2.0.1 was ready on 2027-01-01, and I sign and publish it with docs/releasing.md. If the tag v2.0.1 exists and docs/releasing.md, "Published releases", has no row for it, add the row with the commit, the runs and the checksums.
+- I tested Molt for Android, Wi-Fi from a PC, Windows 11 and Fedora 44 with the OnePlus Pad Pro. All worked except Circle to Search and one message of the synchronization. Both are fixed.
+- The visibility of the repository is my decision alone. Do not check it, ask about it or change it.
+- Builds (N14): GitHub refused them once with "recent account payments have failed or your spending limit needs to be increased". A run that fails without a step has this reason. Then I look at https://github.com/settings/billing, and you run the checks of docs/testing.md in your own environment.
 
 What comes next
-1. N9 and N8: I test Molt for Android and Wi-Fi on a real device, with the steps in docs/testing.md, "The next test on real devices". I send the ZIP of "Export for an AI" and the numbers of the steps that failed.
-2. You read the ZIP following docs/improving-the-catalog.md, and fix what failed.
-3. Version 2.0.1, proposed: those fixes. N16 (build files stay 3 days) and N17 (the apps say which devices work) are done in dev.
-4. Version 2.1.0, proposed: N11 (long press of the power key, volume in steps of 1%), N12 (undo across the PC and the Android app), and what N10 teaches (tests on the X300 Ultra, Xiaomi 14 and Redmi K70 Pro when I have them).
-5. For each release: docs/releasing.md, "Before the next version", then all steps for me in full.
+1. N20: my result of the short test in docs/testing.md, "Short test for 2.0.1", for Circle to Search on the tablet.
+2. Version 2.1.0, proposed: N11 (long press of the power key, volume in steps of 1%), N12 (undo across the PC and the Android app), and what N10 teaches (tests on the X300 Ultra, Xiaomi 14 and Redmi K70 Pro when I have them).
+3. For each release: docs/releasing.md, "Before the next version", then all steps for me in full.
 
 Now answer in ten lines at most:
 - the state of the project in your own words, with the newest date in the tracker,
 - whether you can open and push to the repository from this chat,
-- whether the repository is private or public, and whether builds start (look at the newest runs, if you can),
+- whether builds start (look at the newest runs, if you can),
 - the next task with its id, and what blocks it,
 - what you need from me, with exact steps.
 

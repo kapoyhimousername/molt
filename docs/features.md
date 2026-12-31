@@ -45,7 +45,7 @@ Code and catalog can be used with a notice. `data/tweaks.json` has 47 tweaks.
 | Feature | Project | Where in Molt | State |
 | --- | --- | --- | --- |
 | Frame interpolation and super resolution for games | both | Tweaks, vivo only | done, not tested on a device |
-| Circle to Search | SolCube | Extras: two fingers, a tile, or any rule | done, not tested on a device |
+| Circle to Search | SolCube | Extras: two fingers, a tile, or any rule | done. Failed on ColorOS 17 and is fixed, N20 has the open test |
 | Lock screen clock: colors and shapes | otweak | Tweaks, vivo only | done, not tested on a device |
 | Always-on display, blur, launcher blur, seconds in the clock, rotation button | otweak | Tweaks | done, not tested on a device |
 | Compilation of apps | otweak | Android's own job after a run | done |
