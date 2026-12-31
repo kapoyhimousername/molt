@@ -20,6 +20,16 @@ Both apps read what is on the device, so changes of one app show up in the other
 
 When a device with Molt for Android is connected to a PC with Molt, by cable or over Wi-Fi, both sides exchange what they learned: descriptions of apps, device data, tests and answers of an AI. Nothing leaves the two devices. The switch is under **Help**, **Tools**.
 
+### The first start
+
+Molt opens with a splash screen for at least 3 seconds. It shows the checks of the start: the program files, ADB on a PC, and the device.
+
+At the first start, an introduction with three steps opens on top of **Home**: what Molt does, ADB, and the connection of the device. On a PC without ADB, read the license of Google and press **Accept and install**. Molt then downloads ADB, checks it and sets it up. On Android there is nothing to install, because Android contains ADB. The introduction does not open by itself again. **Show the introduction** on **Home** of the PC and **Introduction** on Android bring it back.
+
+**Home** opens at every start. It names the next useful step with one button. The arrows show what each entry of the menu does, and a press on a line opens that page. In a small window the same lines are a list. Entries with a lock, or in a pale color, open after **Setup**.
+
+**About** shows the version and the choice of colors. On a PC it is at the lower left. On Android it is in the menu of a tablet, and on a phone beside **Manual** and **Tools** under **Help**, and on **Home**.
+
 ### Which devices work
 
 Molt works with every Android phone or tablet that ADB sees. Molt on a PC needs a device with Android 8 or newer. The Android app needs Android 11 or newer. Connect one device at a time to the PC.
@@ -178,7 +188,7 @@ The test silences, limits, suspends, turns off and uninstalls one harmless app, 
 
 1. Double-click `Molt-...-setup.exe` and press **Install**.
 2. If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**. Molt has its own certificate, and Windows does not know it. The installer offers to trust it.
-3. Molt opens. The loading screen checks the program files, ADB and the device, and opens **Setup** when something is missing.
+3. Molt opens. The splash screen checks the program files, ADB and the device. At the first start, the introduction opens and leads to **Setup**.
 
 For an update, install the new version over the old one. Your devices, undo lines and settings stay.
 
@@ -291,7 +301,7 @@ Do this once with each new version, on a device that you can use for half an hou
 
 | No. | Do this | Expected |
 | --- | --- | --- |
-| 1 | Start Molt | It opens within ten seconds and names the device |
+| 1 | Start Molt | The splash screen stays for at least 3 seconds. **Home** opens within ten seconds and names the device. The first start shows the introduction on top |
 | 2 | **Setup**, **Check the device** | The last step turns green. A refused step says why |
 | 3 | **Check for bloat**, open three rows | Names and icons are correct, and no text is cut |
 | 4 | Turn on the switch of one app from **Lock-screen feeds** or **Ads**, then **Review**, **Apply** | The result lists the app as changed after the restart |

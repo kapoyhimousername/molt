@@ -18,7 +18,7 @@ Window {
     readonly property bool rail: width < Theme.px(1000) || width < 1000
     readonly property bool wide: width >= 1060 * Math.max(1, Theme.text * 0.95) && height >= 420
     readonly property bool side: ["apps", "review", "repair", "undo"].indexOf(Store.page) >= 0 && Store.run !== "done" && !(Store.page === "repair" && (!Store.drift || !Store.drift.items.length)) && !(Store.page === "undo" && !Store.history.length)
-    readonly property var pages: ["device", "apps", "review", "tweaks", "get", "repair", "undo", "setup", "help"]
+    readonly property var pages: ["home", "device", "apps", "review", "tweaks", "get", "repair", "undo", "setup", "help"]
     property int lastIndex: 0
     property int dir: 1
     onClosing: backend.closing(win.x, win.y, win.width, win.height, win.visibility === Window.Maximized)
@@ -40,6 +40,7 @@ Window {
     }
     Binding { target: Theme; property: "dev"; value: Store.lightOf(Store.shown) }
     Binding { target: Motion; property: "rich"; value: Motion.on && GraphicsInfo.api !== GraphicsInfo.Software && !backend.saving }
+    Connections { id: first; target: win; function onFrameSwapped() { first.enabled = false; Store.firstPicture() } }
     Component.onCompleted: { Store.backend = backend; Store.under = shell; Store.start() }
     Binding { target: Store; property: "below"; value: win.wide ? 0 : side.height * side.t }
     // Focus rings show only after the Tab key. A press with the pointer hides them.
@@ -57,7 +58,7 @@ Window {
         // the light behind the device
         Shape {
             anchors { left: parent.left; right: parent.right; top: parent.top; bottom: log.top }
-            opacity: Store.page === "device" || Store.run === "done" || Store.opening ? 1 : 0
+            opacity: Store.page === "home" || Store.page === "device" || Store.run === "done" || Store.opening ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Motion.on ? 620 : 0 } }
             visible: opacity > 0
             ShapePath {
@@ -84,6 +85,7 @@ Window {
                 width: parent.width - (win.wide ? side.width * side.t : 0)
                 height: parent.height
                 clip: true
+                Host { name: "home"; sourceComponent: HomePage { menu: bar } }
                 Host { name: "device"; sourceComponent: DevicePage {} }
                 Host { id: apps; name: "apps"; sourceComponent: AppsPage {} }
                 Host { name: "review"; sourceComponent: ReviewPage {} }

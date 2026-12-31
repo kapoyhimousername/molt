@@ -63,7 +63,7 @@ def find(pattern):
 
 
 BAR = 1375  # Below this line the bar of glass floats over the page of Molt, on the screen of 720 x 1600 that main() sets.
-NAMES = ("Device", "Apps", "Tweaks", "Repair", "Undo", "Setup")
+NAMES = ("Home", "Device", "Apps", "Tweaks", "Repair", "Undo", "Setup")
 
 
 def covered(node):
@@ -335,6 +335,7 @@ def get_apps(sdk):
 
 
 def device_test():
+    tap("^Device$", 10)  # Home has no button for the tools
     tap("^Tools$", 20, scroll=True)
     tap("^Test$", 20, scroll=True)
     step("the device test starts", tap("^Start the test$", 20))
@@ -398,6 +399,20 @@ def whole_run():
     until("^Display$", 60)
 
 
+def introduction():
+    """The first start: the splash screen, then Home with the introduction on top. It leads to Setup."""
+    if not until("^Step 1 of 3$", 120):
+        return False
+    tap("^Next$", 10)
+    adb_step = until("^ADB is already here$", 10)
+    tap("^Next$", 10)
+    until("^Step 3 of 3$", 10)
+    hits = [n for n in nodes() if n[0] == "Start setup"]  # Home below has a button with this name too. The introduction is drawn later
+    if hits:
+        sh("input tap %d %d" % hits[-1][1:3])
+    return adb_step and until("^Pair Molt with this device$", 15)
+
+
 def main():
     sdk = int(sh("getprop ro.build.version.sdk").strip())
     print(adb("install", "-r", APK, timeout=300).strip()[-200:])
@@ -411,7 +426,7 @@ def main():
         time.sleep(15)
     sh("logcat -c")
     sh("am start -n %s/.MainActivity" % APP)
-    step("the app opens with Setup", until("^Set up Molt$", 120))
+    step("the introduction of the first start leads to Setup", introduction())
     pair(sdk)
     if not until("^Check the device$", 5):
         tap("^Check the device$", 10)
@@ -439,7 +454,7 @@ def main():
         said = adb("install", sys.argv[3], timeout=300)
         step("the signed release build can be installed", "Success" in said)
         sh("am start -n %s/.MainActivity" % APP)
-        step("the release build starts", until("^Set up Molt$", 120))
+        step("the release build starts", introduction())
         for _ in range(3):
             sh("input swipe 360 1150 360 700 250")
         until("^Check the device$", 40)

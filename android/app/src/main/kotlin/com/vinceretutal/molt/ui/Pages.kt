@@ -364,26 +364,16 @@ fun SetupPage(s: Store, pair: () -> Unit) = Page(if (s.ready) "${s.device?.text(
     if (s.after.isNotEmpty()) Panel(pad = 16.dp) { T("After you are done", 15f, 600); Spacer(Modifier.height(6.dp)); P(s.after) }
 }
 
-/** What opens over the page: About, a managed device, the first installation of an app, keyboards. */
+/** What opens over the page: the introduction, a managed device, the first installation of an app, keyboards. */
 @Composable
 fun Sheets(s: Store) = AnimatedVisibility(s.sheet.isNotEmpty(), Modifier.fillMaxSize(), fadeIn(tween(180)) + scaleIn(spring(.7f, 420f), .93f), fadeOut(tween(150)) + scaleOut(tween(180), .96f)) {
     var kept by remember { mutableStateOf(s.sheet) }
     if (s.sheet.isNotEmpty()) kept = s.sheet
     val context = LocalContext.current
     Box(Modifier.fillMaxSize().systemBarsPadding().padding(18.dp), Alignment.Center) {
-        Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().pane(28.dp, .90f, frost = 8.dp, lift = 26.dp).glass(28.dp, idle = .8f, give = 1f, spot = .08f).clip(RoundedCornerShape(28.dp)).verticalScroll(rememberScrollState()).padding(22.dp), Arrangement.spacedBy(13.dp)) {
+        Column(Modifier.widthIn(max = if (kept == "intro") 640.dp else 480.dp).fillMaxWidth().pane(28.dp, .90f, frost = 8.dp, lift = 26.dp).glass(28.dp, idle = .8f, give = 1f, spot = .08f).clip(RoundedCornerShape(28.dp)).verticalScroll(rememberScrollState()).padding(22.dp), Arrangement.spacedBy(13.dp)) {
             when (kept) {
-                "about" -> {
-                    T("Molt ${s.version.substringBefore(".dev").removeSuffix(".0")}", 25f, 640); T("by Vince Retutal", 15f, tone = look.tx2)
-                    Row(verticalAlignment = Alignment.CenterVertically) { T("Colors", 15f, 600, modifier = Modifier.weight(1f)); Seg(listOf("System", "Light", "Dark"), listOf("auto", "light", "dark").indexOf(s.colors), Modifier.width(230.dp)) { s.useColors(listOf("auto", "light", "dark")[it]) } }
-                    Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { T("Glass", 15f, 600); T(if (Build.VERSION.SDK_INT < 31) "Needs Android 12" else "Solid uses less power", 13f, tone = look.tx2) }; Seg(listOf("Glass", "Solid"), if (s.glass && Build.VERSION.SDK_INT >= 31) 0 else 1, Modifier.width(154.dp)) { s.useGlass(it == 0) } }
-                    var h17 by remember { mutableStateOf(false) }
-                    LaunchedEffect(Unit) { s.call("option", JSONObject().put("key", "android17_uninstall")) { h17 = it == true } }
-                    Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { T("Uninstall helper for Android 17", 15f, 600); T("Asks the package service directly. Tested on a OnePlus Pad Pro with ColorOS 17.", 13f, tone = look.tx2) }; Sw(h17, "Uninstall helper for Android 17", look.orange) { s.call("option", JSONObject().put("key", "android17_uninstall").put("value", !h17)) { h17 = it == true } } }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Btn("Manual", tiny = true) { s.help() }; Btn("Tools", tiny = true) { s.tools() }; Btn("Log", tiny = true) { s.sheet = ""; s.page = "log" } }
-                    Btn("Source code on GitHub", tiny = true) { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/kapoyhimousername/molt"))) }
-                    T("GPL-3.0-or-later", 11.5f, tone = look.tx3)
-                }
+                "intro" -> Intro(s)
                 "managed" -> {
                     val m = s.managed ?: JSONObject(); val yours = m.optBoolean("yours")
                     T("An app manages this device", 22f, 640); Facts(listOf(Triple("App", m.text("company").ifEmpty { m.text("package").ifEmpty { "Not readable" } }, null), Triple("Package", m.text("package"), null)))

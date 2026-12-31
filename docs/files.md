@@ -104,7 +104,8 @@ The pages, drawn with Compose. [window.md](window.md) has the rules for the look
 | `Pages.kt` | Setup, Apps, Review, Repair, Undo and Tweaks, and their sheets |
 | `GetPage.kt` | **Get apps**, and the sheet of the device test |
 | `ExtrasPage.kt` | **Extras** |
-| `HelpPage.kt` | **Help** with the manual and the tools |
+| `HelpPage.kt` | **Help** with the manual and the tools, and **About** |
+| `HomePage.kt` | **Home** with the arrows to the menu, and the introduction |
 | `Kit.kt` | Buttons, switches, texts and rows |
 | `Look.kt` | Colors for light and dark, mixed with the color of the device |
 | `Glass.kt` | The light on a control that follows the finger |
@@ -522,6 +523,7 @@ The window for Windows and Linux.
 | `TweaksPage.qml` | **Tweaks** |
 | `GetPage.qml` | **Get apps** |
 | `HelpPage.qml` | **Help** with the manual and the tools |
+| `HomePage.qml` | **Home** with the arrows to the menu |
 
 ## `src/molt/gui/qml/parts/`
 
@@ -559,7 +561,8 @@ Parts of the window. A page uses a part by its file name without `.qml`, so a se
 | `Float.qml` | A small sheet that floats |
 | `Sheets.qml` | Sheets in the middle: About, questions, warnings |
 | `Toast.qml` | A short message at the lower edge |
-| `Opening.qml` | The loading screen |
+| `Intro.qml` | The introduction of the first start, with the installation of ADB |
+| `Opening.qml` | The splash screen with the checks of the start |
 | `Sidebar.qml` | The left side with the device, the pages and the theme |
 | `Nav.qml` | The list of pages |
 | `Side.qml` | The panel on the right with the drawn screen and the main button |
@@ -570,6 +573,7 @@ Parts of the window. A page uses a part by its file name without `.qml`, so a se
 | `LogBar.qml` | The log |
 | `AppRow.qml` | One app of the list |
 | `AppIcon.qml` | The icon of an app, which can peel |
+| `Arrow.qml` | The arrow from a line of **Home** to the menu |
 | `Ask.qml` | Question and answer about unknown apps |
 | `Boards.qml` | The way to another keyboard |
 | `Tweak.qml` | One setting |

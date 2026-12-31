@@ -44,6 +44,7 @@ Collected from his messages up to 2026-12-31. Release 2.0.0 was published on 202
 
 - Molt is for him, his friends and family. It is never sold. The repository stays private, also after the release, and the pictures of the devices stay inside.
 - Devices stay unrooted with a locked bootloader. Chinese ROMs of vivo, OPPO and OnePlus come first, then their global ROMs, then Xiaomi.
+- Molt must not open abruptly: a splash screen of at least 3 seconds, an introduction at the first start, and Home with arrows to the menu at every start.
 - Everything can be done in the apps, with help inside them. Files such as the manual are a backup. A typical user finds every step, prerequisite and explanation on the page where it is needed.
 - No LLM at run time, on old, new and unknown devices. An LLM may improve Molt with an export.
 - Windows 11, Android and Linux are equal parts of the first release. Fedora is the distribution he uses.

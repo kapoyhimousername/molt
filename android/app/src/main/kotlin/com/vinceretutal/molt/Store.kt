@@ -28,12 +28,21 @@ class Store(private val app: App) {
     private var next = 1
     val busy = mutableStateMapOf<String, Boolean>()
 
+    /** "opening" is the splash screen, and "booted" says that the engine answered. What depends on the engine has to ask for "booted". */
     var opening by mutableStateOf(true)
+    private var booted = false
+    private var splashOver = false
+    private val splash = android.os.Handler(android.os.Looper.getMainLooper())      // not "clock", because watch() clears that one
+    var known by mutableStateOf(false)              // a device was set up once
     var fatal by mutableStateOf("")
     val boot = mutableStateMapOf<String, Pair<String, String>>()
     var version by mutableStateOf("")
-    var page by mutableStateOf("device")
-    var sheet by mutableStateOf("")
+    var page by mutableStateOf("home")
+    private var sheetNow by mutableStateOf("")
+    /** What floats over the page. However the introduction is closed, it counts as seen and does not open by itself again. */
+    var sheet: String get() = sheetNow; set(v) { if (sheetNow == "intro" && v != "intro") kept.edit().putBoolean("onboarded", true).apply(); sheetNow = v }
+    var introStep by mutableIntStateOf(0)
+    fun intro(step: Int) { introStep = step; sheet = "intro" }
     var toast by mutableStateOf("")
     var toastBad by mutableStateOf(false)
 
@@ -89,7 +98,8 @@ class Store(private val app: App) {
     val kind get() = if (device?.text("form") == "tablet") "tablet" else "phone"
 
     /** A short message at the lower edge. */
-    fun say(text: String, bad: Boolean = false) { toast = text.lineSequence().first(); toastBad = bad }
+    fun say(text: String, bad: Boolean = false) { if (opening && fatal.isEmpty()) { held = text to bad; return }; toast = text.lineSequence().first(); toastBad = bad }
+    private var held: Pair<String, Boolean>? = null     // a message from the time of the splash screen. It appears afterwards
 
     /** Asks the engine. The answer arrives later in arrived(). */
     fun call(name: String, data: JSONObject = JSONObject(), wrong: ((String) -> Unit)? = null, done: (Any?) -> Unit = {}) {
@@ -119,6 +129,20 @@ class Store(private val app: App) {
     }
 
     // ---------------------------------------------------------------- start, connection, setup
+    /** The screen of the app was made. The splash screen shows at each start, but not over a run or a test that the user comes back to. */
+    fun opened() {
+        if (booted && (run.isNotEmpty() || testState.isNotEmpty())) return
+        opening = true; splashShown()
+    }
+    /** Counts 3 seconds. Window calls it again with the first picture, so that the time does not start before the user sees something. */
+    fun splashShown() { splashOver = false; splash.removeCallbacksAndMessages(null); splash.postDelayed({ splashOver = true; closeOpening() }, 3000) }
+    private fun closeOpening() {
+        if (!opening || !booted || !splashOver) return
+        opening = false
+        if (!kept.getBoolean("onboarded", false) && !known && run.isEmpty() && testState.isEmpty() && sheet.isEmpty()) intro(0)
+        held?.let { say(it.first, it.second) }; held = null
+    }
+
     fun begin() = call("boot", wrong = { fatal = it }) {
         val d = it as JSONObject
         version = d.getString("version")
@@ -127,8 +151,10 @@ class Store(private val app: App) {
         d.optJSONObject("unfinished")?.let { u -> restarted = u.getBoolean("restarted"); if (u.has("test")) openTest = u.getString("test") else unfinished = u.getString("run") }
         d.optJSONObject("device")?.let { x -> useDevice(x) } ?: loadGuide()
         call("help") { val h = it as JSONObject; manual = h.getJSONArray("chapters").objects(); chapters = h.getJSONObject("pages") }
-        opening = false
-        if (!resume() && !ready) page = "setup"
+        known = d.optBoolean("known") || ready
+        booted = true
+        resume()
+        closeOpening()
     }
 
     /** Goes on with a run that the restart interrupted. */
@@ -143,7 +169,7 @@ class Store(private val app: App) {
         return true
     }
 
-    private fun useDevice(d: JSONObject) { device = d; connected = true; loadGuide() }
+    private fun useDevice(d: JSONObject) { device = d; connected = true; if (d.optBoolean("ready")) known = true; loadGuide() }
 
     fun loadGuide() = call("setup", JSONObject().put("brand", device?.text("brand") ?: brand()).put("locale", app.resources.configuration.locales[0].toLanguageTag())) {
         val g = it as JSONObject
@@ -156,7 +182,7 @@ class Store(private val app: App) {
 
     /** Also called each time the app comes to the front, because the user may come back from the Settings. */
     fun look() {
-        if (opening || run == "going" || testState == "going" || looking) return
+        if (!booted || run == "going" || testState == "going" || looking) return
         looking = true
         Thread {
             val shell = app.host.shell
@@ -229,6 +255,8 @@ class Store(private val app: App) {
         if (run == "wait") run = ""
         if (p in listOf("apps", "tweaks", "repair", "undo") && !ready) { say(if (connected) "Finish the setup first" else "Molt is not connected"); page = "setup"; return }
         if (run != "") { run = ""; review = null }
+        if (p == "help") { help(); return }
+        if (p == "about") { about(); return }
         if (p == "get" && page != "get") beforeGet = page
         page = p
         when (p) {
@@ -242,10 +270,12 @@ class Store(private val app: App) {
 
     // ---------------------------------------------------------------- help, files
     /** Opens the manual at the chapter for the page that is on the screen. */
-    fun help() { helpAt = chapters.optString(page); sheet = ""; if (page != "help" && page != "tools") before = page; page = "help" }
-    fun tools() { sheet = ""; if (page != "help" && page != "tools") before = page; page = "tools" }
-    var before = "device"
-    var beforeGet = "device"
+    fun help() { helpAt = chapters.optString(page); aside("help") }
+    fun tools() = aside("tools")
+    fun about() = aside("about")
+    private fun aside(p: String) { sheet = ""; if (page !in listOf("help", "tools", "about")) before = page; page = p }
+    var before = "home"
+    var beforeGet = "home"
 
     /** The engine writes into a private file, and that file goes to the place that the user picked. */
     private fun save(command: String, data: JSONObject, to: android.net.Uri, said: (Any?) -> String) {

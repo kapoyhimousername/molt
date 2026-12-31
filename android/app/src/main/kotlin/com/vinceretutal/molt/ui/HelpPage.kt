@@ -1,8 +1,12 @@
 package com.vinceretutal.molt.ui
 
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -14,7 +18,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import com.vinceretutal.molt.R
 import com.vinceretutal.molt.Store
 import com.vinceretutal.molt.objects
 import com.vinceretutal.molt.strings
@@ -25,7 +32,7 @@ import java.time.LocalDate
 private val PARTS = mapOf("all" to "Molt", "phone" to "Android app", "test" to "Test a version")
 
 @Composable
-private fun Tabs(s: Store, now: Int) = Seg(listOf("Manual", "Tools"), now, Modifier.widthIn(max = 320.dp).fillMaxWidth()) { s.page = if (it == 0) "help" else "tools" }
+private fun Tabs(s: Store, now: Int) = Seg(listOf("Manual", "Tools", "About"), now, Modifier.widthIn(max = 400.dp).fillMaxWidth()) { s.page = listOf("help", "tools", "about")[it] }
 
 /** The manual, docs/guide.md. The engine reads it (helptext.py), so both apps show the same text. */
 @Composable
@@ -120,3 +127,33 @@ fun ToolsPage(s: Store) {
 
 @Composable
 private fun Tool(title: String, text: String, end: @Composable () -> Unit) = Row(Modifier.fillMaxWidth().padding(16.dp, 12.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Column(Modifier.weight(1f)) { T(title, 15f, 600); T(text, 13f, tone = look.tx2) }; end() }
+
+/** Version, look and source. The rail opens it, and so do Home, Device and the tabs of Help. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun AboutPage(s: Store) = Page("About", most = 760.dp, end = null) {
+    val context = LocalContext.current
+    Tabs(s, 2)
+    Panel(pad = 18.dp) {
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(48.dp, 80.dp), Alignment.Center) { Image(painterResource(R.drawable.icon_front), null, Modifier.requiredSize(130.dp)) }      // the picture has a wide empty edge
+            Column { T("Molt ${s.version.substringBefore(".dev").removeSuffix(".0")}", 25f, 640); T("by Vince Retutal", 15f, tone = look.tx2) }
+        }
+        Spacer(Modifier.height(10.dp))
+        P(listOf("Molt manages the preinstalled apps of Android phones and tablets, without root and with an undo for each change."))
+    }
+    Panel {
+        Row(Modifier.padding(16.dp, 12.dp), verticalAlignment = Alignment.CenterVertically) { T("Colors", 15f, 600, modifier = Modifier.weight(1f)); Seg(listOf("System", "Light", "Dark"), listOf("auto", "light", "dark").indexOf(s.colors), Modifier.width(230.dp)) { s.useColors(listOf("auto", "light", "dark")[it]) } }
+        Line(16.dp)
+        Row(Modifier.padding(16.dp, 12.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { T("Glass", 15f, 600); T(if (Build.VERSION.SDK_INT < 31) "Needs Android 12" else "Solid uses less power", 13f, tone = look.tx2) }; Seg(listOf("Glass", "Solid"), if (s.glass && Build.VERSION.SDK_INT >= 31) 0 else 1, Modifier.width(154.dp)) { s.useGlass(it == 0) } }
+        Line(16.dp)
+        var h17 by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) { s.call("option", JSONObject().put("key", "android17_uninstall")) { h17 = it == true } }
+        Row(Modifier.padding(16.dp, 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Column(Modifier.weight(1f)) { T("Uninstall helper for Android 17", 15f, 600); T("Asks the package service directly. Tested on a OnePlus Pad Pro with ColorOS 17.", 13f, tone = look.tx2) }; Sw(h17, "Uninstall helper for Android 17", look.orange) { s.call("option", JSONObject().put("key", "android17_uninstall").put("value", !h17)) { h17 = it == true } } }
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Btn("Introduction", tiny = true) { s.intro(0) }; Btn("Log", tiny = true) { s.page = "log" }
+        Btn("Source code on GitHub", tiny = true) { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/kapoyhimousername/molt"))) }
+    }
+    T("GPL-3.0-or-later", 12f, tone = look.tx3)
+}

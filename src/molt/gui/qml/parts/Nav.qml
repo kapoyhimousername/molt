@@ -4,7 +4,7 @@ import QtQuick
 Item {
     id: n
     property bool rail: false
-    readonly property var list: [["device", "Device", "blue"], ["apps", "Apps", "orange"], ["tweaks", "Tweaks", "blue"], ["get", "Get apps", "orange"], ["repair", "Repair", "green"], ["undo", "Undo", "green"], ["setup", "Setup", "orange"], ["help", "Help", "blue"]]
+    readonly property var list: [["home", "Home", "green"], ["device", "Device", "blue"], ["apps", "Apps", "orange"], ["tweaks", "Tweaks", "blue"], ["get", "Get apps", "orange"], ["repair", "Repair", "green"], ["undo", "Undo", "green"], ["setup", "Setup", "orange"], ["help", "Help", "blue"]]
     readonly property int cur: { var p = Store.page === "review" ? "apps" : Store.page; for (var i = 0; i < list.length; i++) if (list[i][0] === p) return i; return 0 }
     readonly property real step: Theme.px(42)
     readonly property color tone: Theme.tone(list[cur][2])

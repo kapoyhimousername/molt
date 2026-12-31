@@ -19,6 +19,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         enableEdgeToEdge()
+        molt.store.opened()
         setContent { Window(molt.store, ::pair) }
     }
 

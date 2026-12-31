@@ -6,6 +6,10 @@ Not published yet.
 
 ### Added
 
+- A splash screen for at least 3 seconds at each start of Molt for Windows, Linux and Android. It shows the checks of the start over the blurred window.
+- An introduction at the first start: what Molt does, ADB, and the connection of the device. On a PC without ADB it shows the license and installs ADB inside, after one press.
+- **Home**, the page that opens at every start: the next step with one button, and arrows with a short text for each entry of the menu.
+- **About** in the Android app: in the menu of a tablet, and beside **Manual** and **Tools** on a phone. Before, only a small text at the end of the page **Device** led to it.
 - **Setup** says which devices work: every brand, from Android 8 with Molt on a PC and from Android 11 with the Android app. The manual has the section "Which devices work".
 
 ## 2.0.0

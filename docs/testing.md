@@ -20,7 +20,7 @@ Open since release 2.0.0 (N8 and N9 in the [tracker](tracker.md)). It takes abou
 ### Molt for Android
 
 1. On the PC, open Molt and connect the device by cable. Open **Help**, **Tools** and press **Install** beside "Install Molt on the device". The row then names the version on the device.
-2. On the device, open Molt and finish **Setup**. The last step turns green.
+2. On the device, open Molt. The splash screen stays for at least 3 seconds, and the introduction follows. Press **Next** twice and **Start setup**, and finish **Setup**. The last step turns green.
 3. Open **Help**, **Test a version**, and do the points 1 to 12.
 4. Do the list "More points for Android" below them: a restart, and each extra once.
 5. Connect the device to the PC again. Molt on the PC says "Synchronized with Molt on the tablet", or on the phone, when one side had something new.

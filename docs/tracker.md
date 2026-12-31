@@ -22,6 +22,7 @@ Everything that is not finished, in the order of the work.
 | N7 | Claude Project | texts done, 2026-12-31. The owner creates the Project | [claude-project.md](claude-project.md) |
 | N9 | Molt for Android on real devices: setup, a run, the exchange with a PC, the extras (F5). Then from a PC the test of a keyboard on the lock screen (Q35) | next, by the owner, with the app of the release | [testing.md](testing.md), "The next test on real devices" |
 | N8 | Wi-Fi from a PC on the real devices: pairing, a restart, and whether the device keeps its identity (`getprop ro.serialno`, D8) | next, by the owner, together with N9 | the same section, and `src/molt/link.py` |
+| N19 | The splash screen, the introduction, Home and About of Q81 to Q84 on Windows, on Fedora and on an Android device | next, by the owner, with the next build. The emulator test has the new steps and has not run with them | manual, "The first start" |
 | N10 | Device test on the vivo X300 Ultra, Xiaomi 14 and Redmi K70 Pro (D3) | when they are at hand | [device-test.md](device-test.md) |
 | C7 | Entries for OriginOS 7 from the X300 Ultra | after N10 | [improving-the-catalog.md](improving-the-catalog.md) |
 | C6 | ROM range and test date per entry of the library | open. `data/roms.json` has build and date per ROM | [improving-the-catalog.md](improving-the-catalog.md) |
@@ -48,6 +49,7 @@ In `dev`, not released yet.
 | Id | Task | Result |
 | --- | --- | --- |
 | N17 | The manual and the page **Setup** say which devices work: every Android device that ADB sees, from Android 8 on a PC and Android 11 in the app, one device at a time | done, 2026-12-31: `data/setup.json` (`works`), manual "Which devices work". Checked with ruff, pytest, the self-test, the click-through and the quick layout check of the window on Linux, and pictures of the Android app. Not tried on a real device |
+| Q81 to Q84 | Splash screen, introduction, Home, and About in the Android app | done as code, 2026-12-31, decisions 63 to 66. Checked on Linux with ruff, pytest, the self-test, the click-through, the full layout check (937 views) and pictures of the Android app. Not run on Windows, an emulator or a real device (N19) |
 | N16 | Build files stay 3 days in place of 7 to 30, because one build has about 390 MB | done, 2026-12-31, in all three workflows that store files. The files of **Refresh data** had no value and used the default of GitHub. Builds that ran before keep their old time. The files of a published release stay |
 
 ### Finished with 2.0.0
@@ -166,6 +168,10 @@ Linux is an equal part of the first release. The build server clicks through a w
 | Q78 | The release happens after Q73 to Q77 are in the repository, on one new build | done, 2026-12-31, N6 |
 | Q79 | After the release: check it, correct the name of the installer in all documents, name what can be cleaned up | done, 2026-12-31. The branch `data` and all stored build files are deleted |
 | Q80 | After the release, everything that the chat and the memory of the assistant know is in the repository, and a new chat continues at the same point | done, 2026-12-31: "Where the project stands" above, [continue.md](continue.md), [claude-project.md](claude-project.md), the next test in [testing.md](testing.md) |
+| Q81 | A splash screen with the window blurred behind it, for at least 3 seconds, on all platforms | done as code, 2026-12-31, decision 63. Measured by the click test of the window. Not seen on a real device yet |
+| Q82 | An introduction as a large window at the first start, with the installation of ADB inside | done as code, 2026-12-31, decision 65. The click test tries a failed and a second installation with a replaced download. Android has nothing to install |
+| Q83 | Home as the page of every start, with arrows to the menu, short descriptions and the next step | done as code, 2026-12-31, decision 64. Pictures of 11 window sizes on Android, layout check on the PC |
+| Q84 | About in the Android app | done as code, 2026-12-31, decision 66 |
 
 ## Phase 1: repository and core fixes
 

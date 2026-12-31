@@ -6,15 +6,16 @@ import QtCore
 // Sheets in the middle of the window. The window behind them is out of focus.
 Item {
     id: s
+    objectName: "sheets"
     visible: Store.sheet !== "" || hold.running
     Timer { id: hold; interval: Motion.on ? 260 : 0 }
     property string last: ""
     Connections { target: Store; function onSheetChanged() { if (Store.sheet !== "") s.last = Store.sheet; else hold.restart() } }
-    MouseArea { anchors.fill: parent; hoverEnabled: true; enabled: Store.sheet !== ""; onClicked: Store.sheet = ""; onWheel: e => e.accepted = true }
+    MouseArea { anchors.fill: parent; hoverEnabled: true; enabled: Store.sheet !== ""; onClicked: if (Store.sheet !== "intro") Store.sheet = ""; onWheel: e => e.accepted = true }     // a press beside the introduction must not end it
     Item {
         id: card
         anchors.centerIn: parent
-        width: Math.min(Theme.px(s.last === "about" ? 420 : 520), s.width - 24); height: Math.min(s.height - 24, box.implicitHeight + Theme.px(48))
+        width: Math.min(Theme.px(s.last === "about" ? 420 : s.last === "intro" ? 760 : 520), s.width - 24); height: Math.min(s.height - 24, box.implicitHeight + Theme.px(48))
         opacity: Store.sheet !== "" ? 1 : 0; scale: Store.sheet !== "" ? 1 : 0.94
         Behavior on opacity { NumberAnimation { duration: Motion.on ? 200 : 0 } }
         Behavior on scale { enabled: Motion.on; SpringAnimation { spring: 6; damping: 0.42; epsilon: 0.001 } }
@@ -27,11 +28,12 @@ Item {
             id: scroll
             anchors.fill: parent; anchors.margins: 2; pad: Theme.px(24)
             contentHeight: box.implicitHeight + Theme.px(44); 
-            Loader { id: box; width: parent.width; y: Theme.px(6); sourceComponent: s.last === "about" ? about : s.last === "wifi" ? wifi : s.last === "keyboard" ? keyboard : s.last === "managed" ? managed : s.last === "trust" ? trust : s.last === "test" ? test : s.last === "lift" ? lift : null }
+            Loader { id: box; width: parent.width; y: Theme.px(6); sourceComponent: s.last === "intro" ? intro : s.last === "about" ? about : s.last === "wifi" ? wifi : s.last === "keyboard" ? keyboard : s.last === "managed" ? managed : s.last === "trust" ? trust : s.last === "test" ? test : s.last === "lift" ? lift : null }
         }
         Press { anchors { right: parent.right; top: parent.top; margins: Theme.px(12) } width: Theme.px(34); height: width; radius: 11; label: "Close"; onClicked: Store.sheet = ""; Glyph { anchors.centerIn: parent; name: "close"; size: Theme.px(18); color: Theme.tx2; stroke: 2.2 } }
     }
 
+    Component { id: intro; Intro {} }
     Component {
         id: about
         Column {
@@ -49,6 +51,7 @@ Item {
                     Sw { id: h17; anchors { right: parent.right; verticalCenter: parent.verticalCenter } tone: Theme.orange; label: "Uninstall helper for Android 17"; onToggled: Store.call("option", { key: "android17_uninstall", value: !on }, d => on = d); Component.onCompleted: Store.call("option", { key: "android17_uninstall" }, d => on = d) } }
                 P { width: parent.width; size: 12.5; lines: ["Android 17 does not let a PC uninstall system apps. With this switch Molt asks the package service of the device directly.", "It is tested on a OnePlus Pad Pro with ColorOS 17 and on Google's Android. Undo works the same way."] } }
             Column { width: parent.width; spacing: 2
+                Item1 { icon: "device"; text: "Introduction"; onClicked: Store.intro(0) }
                 Item1 { icon: "help"; text: "Manual"; onClicked: { Store.go("help") } }
                 Item1 { icon: "load"; text: "Tools: export, saved state, adb"; onClicked: { Store.go("help"); Store.helpAt = ""; Store.helpPart = 1 } } }
             T { width: parent.width; text: "GPL-3.0-or-later"; size: 11.5; tone: Theme.tx3 }

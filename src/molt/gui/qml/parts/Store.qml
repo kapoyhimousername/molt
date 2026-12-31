@@ -8,14 +8,22 @@ QtObject {
     property bool keys: false                   // the keyboard is in use, so focus rings show
     property Item under: null                   // what lies under the floating panes of glass
     property real below: 0                      // height of the bar that floats over the lower end of a page
-    property string page: "device"
-    property string sheet: ""                   // about, keyboard, connection, managed
+    property string page: "home"
+    property string sheet: ""                   // intro, about, keyboard, connection, managed
+    property string lastSheet: ""
+    property int introStep: 0                   // the page of the introduction
+    // However the introduction is closed, it counts as seen and does not open by itself again.
+    onSheetChanged: { if (lastSheet === "intro" && sheet !== "intro") backend.save("onboarded", "1"); lastSheet = sheet }
+    function intro(step) { introStep = step; adbError = ""; sheet = "intro" }
     property string toast: ""
     property var pending: ({})
     property int next: 1
 
-    // the start
+    // the start. "opening" is the splash screen, and "booted" says that the engine answered. The splash screen stays longer than the engine needs,
+    // so whatever depends on the engine has to ask for "booted".
     property bool opening: true
+    property bool booted: false
+    property bool splashOver: false
     property var boot: ({ files: { state: "wait", text: "" }, adb: { state: "wait", text: "" }, device: { state: "wait", text: "" } })
     property string fatal: ""
     property string version: ""
@@ -25,6 +33,7 @@ QtObject {
     // the device
     property string adb: ""
     property string adbFrom: ""              // where it comes from, in words
+    property string adbError: ""             // why the last installation failed
     property var conn: ({ state: "none", serials: 0 })
     property var device: null                   // the connected one
     property var known: []
@@ -121,24 +130,37 @@ QtObject {
     }
     property Timer toastTimer: Timer { interval: 4200; onTriggered: s.toast = "" }
     property bool toastBad: false
-    function say(text, bad) { toast = String(text).split("\n")[0]; toastBad = !!bad; toastTimer.interval = Math.max(3200, toast.length * 70); toastTimer.restart() }
+    property var held: null                     // a message from the time of the splash screen. It appears afterwards
+    function say(text, bad) { if (opening && fatal === "") { held = [text, bad]; return } toast = String(text).split("\n")[0]; toastBad = !!bad; toastTimer.interval = Math.max(3200, toast.length * 70); toastTimer.restart() }
     function copy(text, done) { backend.copy(text); say(done) }
 
     // ---------------------------------------------------------------- start and connection
     function start() {
+        splash.start()
         call("boot", {}, d => {
             version = d.version; adb = d.adb; adbFrom = d.adb_from || ""; known = d.known; pictures = d.pictures; home = d.home; windows = d.windows; conn = d.connection
             if (d.device) setDevice(d.device)
             else { viewed = known.length ? known[0].id : ""; loadGuide() }
             call("help", {}, m => { manual = m })
-            closeOpening.restart()
+            booted = true
+            linger.restart()
         }, e => { fatal = e })
     }
-    property Timer closeOpening: Timer { interval: Motion.on ? 650 : 0; onTriggered: { s.opening = false; if (!s.known.length && !s.device) s.page = "setup" } }
+    // The splash screen stays for at least 3 seconds after the first picture of the window, and the last check for 0.65 seconds.
+    // The time starts in start() already, so a system that never reports a picture does not keep the window closed.
+    property Timer splash: Timer { interval: 3000; onTriggered: { s.splashOver = true; s.closeOpening() } }
+    property Timer linger: Timer { interval: Motion.on ? 650 : 1; onTriggered: s.closeOpening() }
+    function firstPicture() { if (!splashOver) splash.restart() }
+    function closeOpening() {
+        if (!opening || !booted || !splashOver || linger.running) return
+        opening = false
+        if (!backend.onboarded && !known.some(k => k.ready)) intro(0)
+        if (held) { say(held[0], held[1]); held = null }
+    }
     function connected(d) {
         var was = live, before = conn.state
         conn = d
-        if (opening) return
+        if (!booted) return
         if (testing) return                     // the test restarts the device itself
         if (live && !was && run !== "going") { readDevice(); say(d.state === "wifi" ? "Connected by Wi-Fi" : "Connected by cable") }
         else if (!live && was && run !== "going") say("The " + kind + " is not connected any more", true)
@@ -352,7 +374,7 @@ QtObject {
     readonly property string current: { conn; marked; adb; device; limitsState; for (var i = 0; i < guide.steps.length; i++) { var x = stepState(guide.steps[i].id); if (x === "open" || x === "bad") return guide.steps[i].id } return "" }
     readonly property int stepsDone: { conn; marked; adb; device; limitsState; return guide.steps.filter(x => !x.optional && stepState(x.id) === "done").length }
     readonly property int stepsAll: guide.steps.filter(x => !x.optional).length
-    function installAdb() { call("adb_install", {}, d => { adb = d.version; adbFrom = d.adb_from; say("ADB " + d.version + " is ready"); look() }) }
+    function installAdb() { adbError = ""; call("adb_install", {}, d => { adb = d.version; adbFrom = d.adb_from; say("ADB " + d.version + " is ready"); look() }, e => { adbError = e; say(e, true) }) }
     function doctor() { call("doctor", {}, checked) }
     function checked(d) {
         if (d.managed) { managed = d.managed; sheet = "managed"; return }

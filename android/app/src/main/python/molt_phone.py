@@ -156,7 +156,7 @@ class PhoneEngine(engine.Engine):
         else:
             step("device", "ok", "Not connected yet")
         self.connection = {"state": state, "serials": int(state == "usb")}
-        return {"version": core.TOOL_VERSION, "connection": dict(self.connection), "device": device, "pictures": core.read_json(os.path.join(core.DATA_DIR, "device_pictures.json")), "unfinished": self.unfinished()}
+        return {"version": core.TOOL_VERSION, "connection": dict(self.connection), "device": device, "pictures": core.read_json(os.path.join(core.DATA_DIR, "device_pictures.json")), "unfinished": self.unfinished(), "known": any(d["ready"] for d in self.do_known())}
 
     def unfinished(self):
         """The run whose restart ended the app. "restarted" is False while the device still has to restart."""

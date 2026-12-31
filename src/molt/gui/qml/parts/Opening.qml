@@ -1,7 +1,8 @@
 import QtQuick
 import QtQuick.Effects
 
-// The panel while Molt starts. The window behind it is out of focus.
+// The splash screen: first the logo, then the checks of the start. The window behind it is out of focus.
+// It stays for at least 3 seconds (Store.splash), also when the start is faster.
 Item {
     id: o
     visible: opacity > 0.01
@@ -9,6 +10,8 @@ Item {
     Behavior on opacity { NumberAnimation { duration: Motion.on ? 380 : 0; easing.type: Easing.InQuad } }
     MouseArea { anchors.fill: parent; enabled: Store.opening; hoverEnabled: true }
     readonly property bool low: height < 520
+    property bool checks: !Motion.on || Store.fatal !== ""
+    Timer { interval: 900; running: Store.opening && !o.checks; onTriggered: o.checks = true }
     Item {
         anchors.centerIn: parent
         width: Math.min(Theme.px(400), o.width - 32); height: Math.min(o.height - 24, body.implicitHeight + Theme.px(o.low ? 32 : 52))
@@ -29,11 +32,13 @@ Item {
                     source: "../../../data/brand/phone-detailed.png"; height: Theme.px(o.low ? 84 : 132); width: height; fillMode: Image.PreserveAspectFit; mipmap: true; sourceSize.width: 400
                     SequentialAnimation on rotation { running: Store.opening && Motion.on; loops: Animation.Infinite; NumberAnimation { to: -5; duration: 900; easing.type: Easing.InOutSine } NumberAnimation { to: 5; duration: 1300; easing.type: Easing.InOutSine } NumberAnimation { to: 0; duration: 700; easing.type: Easing.InOutSine } }
                 }
-                T { anchors.horizontalCenter: parent.horizontalCenter; text: Store.fatal !== "" ? "Molt could not start" : "Molt"; size: 26; w: 640 }
+                T { anchors.horizontalCenter: parent.horizontalCenter; text: Store.fatal !== "" ? "Molt could not start" : "Molt"; size: 30; w: 640 }
+                T { visible: Store.fatal === ""; anchors.horizontalCenter: parent.horizontalCenter; text: "by Vince Retutal"; size: 14; tone: Theme.tx2 }
                 P { visible: Store.fatal !== ""; width: parent.width; lines: [Store.fatal, "Install Molt again. Your devices and undo files stay."]; horizontalAlignment: Text.AlignHCenter }
                 Column {
                     visible: Store.fatal === ""
                     width: parent.width; spacing: Theme.px(4)
+                    opacity: o.checks ? 1 : 0; Behavior on opacity { NumberAnimation { duration: Motion.on ? 360 : 0 } }       // the room is kept, so the panel does not jump
                     Repeater {
                         model: [["files", "Program files"], ["adb", "ADB"], ["device", "Device"]]
                         Item {

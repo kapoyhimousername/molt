@@ -14,7 +14,7 @@ import time
 TASKBAR, TITLE_BAR = 48, 32
 # 16:9, 16:10, 3:2, 5:4, ultrawide 21:9 and 32:9, and a screen on its side
 SCREENS = ((1920, 1080), (2560, 1440), (1366, 768), (2880, 1800), (2256, 1504), (1280, 1024), (3440, 1440), (5120, 1440), (1080, 1920))
-PAGES = ("device", "apps", "review", "tweaks", "get", "repair", "undo", "setup", "help")
+PAGES = ("home", "device", "apps", "review", "tweaks", "get", "repair", "undo", "setup", "help")
 MOVES = ("Deco", "DevicePic")
 
 
@@ -172,9 +172,9 @@ def _above(a, b):
 
 
 def _floats(i):
-    """A pane of glass that the page scrolls under. It covers controls of the page on purpose."""
+    """A pane of glass that the page scrolls under, or a sheet over the page. It covers controls of the page on purpose."""
     while i is not None:
-        if i.objectName() == "floating":
+        if i.objectName() in ("floating", "sheets"):
             return True
         i = i.parentItem()
     return False
@@ -182,6 +182,7 @@ def _floats(i):
 
 def _prepare(d):
     d.until("!Store.opening")
+    d.js('Store.sheet = ""')
     d.js("Store.doctor()")
     d.until("Store.ready && !Store.busy.doctor")
     d.js("Store.readApps()")
@@ -236,6 +237,12 @@ def layout(path, quick, pictures):
     d.js('Store.trust = {release: {name: "SolCube", version: "6.2.6", date: "2026-12-01", page: "", id: "solcube"}, check: {certificate: "ab".repeat(32), package: "dev.suite"}}')
     d.js('Store.lifting = {name: "com.example.a.name.that.is.long", why: "hard denylist (name part wifi)", package: "com.example.a.name.that.is.long"}')
     d.js('Store.testSteps = [{name: "ROM, settings and all apps", state: "ok"}, {name: "Silence, limit, suspend, turn off, uninstall", state: "fail", note: "The device disconnected. Reconnect it."}, {name: "Restart", state: "run"}]; Store.testing = true; Store.phase = "replug"')
+    for part in (0, 1, 2):
+        for w, h in ((1280, 760), (640, 480), (460, 380)):
+            d.size(w, h)
+            d.js("Store.intro(%d)" % part)
+            d.wait(0.1)
+            look("sheet intro%d" % (part + 1), w, h)
     for sheet in ("about", "wifi", "keyboard", "managed", "trust", "lift", "test"):
         for w, h in ((1280, 760), (640, 480), (460, 380)):
             d.size(w, h)
@@ -257,11 +264,40 @@ def layout(path, quick, pictures):
     d.wait(0.4)
     for w, h in ((1280, 760), (640, 480), (460, 380)):
         d.size(w, h)
-        for page in ("device", "setup"):
+        for page in ("home", "device", "setup"):
             d.js('Store.page = "%s"' % page)
             d.wait(0.1)
             look("empty " + page, w, h)
+        for part, error in ((1, ""), (1, "Could not reach https://dl.google.com/android/repository/repository2-3.xml (timed out). Check the internet connection."), (2, "")):
+            d.js("Store.intro(%d)" % part)
+            d.js("Store.adbError = %s" % json.dumps(error))
+            d.wait(0.1)
+            look("empty intro%d%s" % (part + 1, " error" if error else ""), w, h)
+        d.js('Store.sheet = ""')
     return report(d, path, {"looked_at": seen, "problems": found}, not found)
+
+
+def _adb_in_the_introduction(d, step):
+    """The step ADB on a PC without it: a failure, a second try, and the version. The download itself is replaced, because its license is for the user to accept."""
+    from molt import adbtools
+    engine, tries = d.main.backend.engine, []
+    kept = d.js("JSON.stringify([Store.adb, Store.adbFrom, Store.conn])")
+
+    def install():
+        tries.append(1)
+        if len(tries) == 1:
+            raise adbtools.AdbSetupError("Could not reach the server. Check the internet connection.")
+        return {"version": "37.0.3", "adb_from": "Molt installed ADB in its own folder."}
+    engine.do_adb_install = install
+    d.js('Store.adb = ""; Store.conn = {state: "noadb", serials: 0}')
+    d.wait(0.4)
+    step("nothing is installed before the button is pressed", not tries and d.find("Later") is not None)
+    step("a failed download says why", d.click("Accept and install") and d.until('Store.adbError.indexOf("Could not reach") === 0', 20))
+    d.wait(0.3)
+    step("the second try installs ADB inside the introduction", d.click("Accept and try again") and d.until('Store.adb === "37.0.3" && Store.adbError === ""', 20) and len(tries) == 2, d.js("Store.toast"))
+    del engine.do_adb_install
+    d.until("!Store.busy.look", 20)
+    d.js("var k = %s; Store.adb = k[0]; Store.adbFrom = k[1]; Store.conn = k[2]" % kept)
 
 
 def uitest(path):
@@ -273,11 +309,27 @@ def uitest(path):
         return bool(ok)
 
     def go():
+        began = time.monotonic()
+        d.until("Store.booted", 60)
+        early = d.js("Store.opening")
         if not step("the loading screen shows its steps and closes", d.until("!Store.opening", 60) and d.js('Store.boot.device.state === "ok"'), d.js("Store.fatal")):
             return
+        took = time.monotonic() - began
+        step("it stays for 3 seconds although the start is faster", early and took >= 2.9, "%.1f s" % took)
         if sys.platform == "win32" and getattr(sys, "frozen", False):
             step("the taskbar button takes its icon and name from the window", d.main.identity_ok)
         d.size(1280, 760)
+        step("the first start opens Home with the introduction on top", d.js("Store.page") == "home" and d.js("Store.sheet") == "intro")
+        d.wait(0.6)
+        d.click(name="intro-next")
+        _adb_in_the_introduction(d, step)
+        d.wait(0.4)
+        d.click(name="intro-next")
+        d.wait(0.4)
+        step("the introduction leads to Setup and does not open again", d.click("Start setup") and d.until('Store.page === "setup" && Store.sheet === ""', 5) and d.js("backend.onboarded"))
+        d.click(name="nav-home")
+        d.wait(0.6)
+        step("a line of Home opens its page", d.click(name="home-device") and d.until('Store.page === "device"', 5))
         d.click(name="nav-apps")
         d.wait(0.6)
         step("Apps leads to Setup before the setup is done", d.js("Store.page") == "setup")

@@ -7,7 +7,7 @@ Rules for the look and the behavior of the Windows app and the Android app. The 
 | Pages and parts of the Windows app | `src/molt/gui/qml`, with the light effects in `qml/shaders` |
 | State and texts | `qml/parts/Store.qml` |
 | Colors and sizes | `qml/parts/Theme.qml`, springs in `Motion.qml` |
-| The same for Android | `android/app/src/main/kotlin/com/vinceretutal/molt/ui`: `Look.kt`, `Glass.kt`, `Pane.kt`, `Kit.kt`, `Window.kt`, `Pages.kt`, `ExtrasPage.kt`, `HelpPage.kt` |
+| The same for Android | `android/app/src/main/kotlin/com/vinceretutal/molt/ui`: `Look.kt`, `Glass.kt`, `Pane.kt`, `Kit.kt`, `Window.kt`, `Pages.kt`, `HomePage.kt`, `ExtrasPage.kt`, `HelpPage.kt` |
 
 `python -m molt.gui.app --demo` opens the window with a simulated tablet. `--layout-check` measures every page in several hundred combinations of size, scaling, theme and text size, and `--ui-test` clicks through a whole run. `tools/android_pictures/run.sh` draws the pages of the Android app.
 
@@ -22,9 +22,11 @@ Rules for the look and the behavior of the Windows app and the Android app. The 
 
 | Screen | Content |
 | --- | --- |
-| Loading | Program files, ADB and device. The window behind it is blurred |
+| Splash | The logo, then the checks of program files, ADB and device. The window behind it is blurred. It stays for at least 3 seconds after the first picture, also when the start is faster or motion is off |
+| Introduction | Three steps on top of Home at the first start: what Molt does, ADB, the device. On a PC without ADB it shows the license and installs ADB inside. A press beside it does not close it |
+| Home | Opens at every start. A greeting, the next step with one button, and an arrow with a short text for each entry of the menu. The arrows end at the entries when the window has the room, otherwise the lines are a list |
 | Device | Picture, state, last run, next useful action |
-| Setup | Which devices work, until the setup is done: above the steps without a device, below them with one. Exact steps per brand from `data/setup.json`. The other pages open after the last step. **Help** is always open, and **Get apps** too in the Android app, because Android can install an app without ADB |
+| Setup | Which devices work, until the setup is done: above the steps without a device, below them with one. Exact steps per brand from `data/setup.json`. The other pages open after the last step. **Home** and **Help** are always open, and **Get apps** too in the Android app, because Android can install an app without ADB |
 | Apps | Search, levels with a line that says what each one selects, a row per app with its real icon. Details with all actions, and the line **On this ROM** when the ROM refuses one. Without data, the page offers **Check for bloat** |
 | Review | Every change, progress and result. **Done in another way** lists what the ROM refused and what Molt did in its place |
 | Repair | What an update brought back, and new apps |
@@ -33,6 +35,7 @@ Rules for the look and the behavior of the Windows app and the Android app. The 
 | Get apps | Apps by other developers and free replacements, with **Install** and **Update** |
 | Extras (Android) | What needs a program that runs all the time |
 | Help | The manual, opened at the chapter for the page, and tools: export for an AI, saved state, Molt on the device, adb in every terminal |
+| About | Version, colors, motion or glass, the helper for Android 17. A sheet on the PC. On Android a page: in the menu of a wide window, and otherwise beside **Manual** and **Tools** |
 | Log | Every adb command, and the log of the device |
 
 ## Look

@@ -6,6 +6,10 @@ Item {
     id: b
     property bool rail: false
     readonly property var d: Store.shown
+    // where the pages of the menu are, for the arrows of the page Home
+    readonly property real navTop: top.y + tile.height + top.spacing
+    readonly property real navStep: nav.step
+    readonly property bool fits: col.height <= f.height + 1
     Flickable {
         id: f
         anchors.fill: parent
@@ -42,7 +46,7 @@ Item {
                             T { width: parent.width - 14; text: words.short; size: 12.5; w: 550; tone: Theme.tone(words.tone); elide: Text.ElideRight } }
                     }
                 }
-                Nav { width: parent.width; rail: b.rail }
+                Nav { id: nav; width: parent.width; rail: b.rail }
             }
             Column {
                 id: foot

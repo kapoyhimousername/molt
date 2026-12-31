@@ -82,6 +82,7 @@ class Backend(QObject):
     motion = Property(str, lambda s: s._ui.get("motion", "system"), notify=changed)
     look = Property(str, lambda s: s._ui.get("theme", "auto"), notify=changed)
     saving = Property(bool, lambda s: s._saving, notify=changed)
+    onboarded = Property(bool, lambda s: bool(s._ui.get("onboarded")), notify=changed)   # the introduction was read or closed once
 
     # ---------------------------------------------------------------- the rest of the PC
     @Slot(str)
