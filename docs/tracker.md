@@ -26,7 +26,7 @@ Everything that is not finished, in the order of the work.
 | D6 | Android 17 uninstall helper on OriginOS 7 with more than one app | open. Only `com.vivo.magazine` was tried, which the ROM protects from every way | [device-test.md](device-test.md) |
 | N11 | Long press of the power key, and volume in steps of 1% | open. The assistant of vivo reacts to the same press, so the first part needs a device | [features.md](features.md) |
 | N12 | Undo on the PC what the Android app changed, and the other way round | idea. Today each app undoes its own changes | `knowledge.export`, `runs.json` |
-| N18 | One emulator run with Android 16 found an app still off after **Undo all** that Molt had not changed. The next run was clean. The test names such apps now | watch the next emulator run | `tools/android_test.py` |
+| N18 | One emulator run with Android 16 found an app still off after **Undo all** that Molt had not changed. The test names such apps now | not seen again in the runs 52949600882, 53015980610 and 53022414024. Repeat a run that shows it before you look for a fault | `tools/android_test.py` |
 
 ### Later releases
 

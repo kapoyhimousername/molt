@@ -196,10 +196,12 @@ def screen():
 
 
 def two_fingers_hold():
-    """Two fingers that rest for about a second. The first one lands on the column of the last touch, which Linux leaves out of the events, see Touch.kt."""
+    """Two fingers that rest for about a second. Like real ones they tremble: Linux leaves out a value that equals the last one of the slot, and a
+    helper that has just started does not know that value. The first run with this test failed because of it, see also Touch.kt."""
     path, mx, my = screen()
     down = [(3, 0x2F, 0), (3, 0x39, 200), (3, 0x35, mx * 3 // 10), (3, 0x36, my // 2), (3, 0x2F, 1), (3, 0x39, 201), (3, 0x35, mx * 6 // 10), (3, 0x36, my // 2), (1, 330, 1), (0, 0, 0)]
     up = [(3, 0x2F, 0), (3, 0x39, -1), (3, 0x2F, 1), (3, 0x39, -1), (1, 330, 0), (0, 0, 0)]
+    down += [(3, 0x2F, 0), (3, 0x35, mx * 3 // 10 + 40), (3, 0x36, my // 2 + 40), (3, 0x2F, 1), (3, 0x35, mx * 6 // 10 + 40), (3, 0x36, my // 2 + 40), (0, 0, 0)]
     text = ["; ".join("sendevent %s %d %d %d" % ((path,) + e) for e in part) for part in (down, up)]
     print("hold:", sh("su 0 sh -c '%s; sleep 1.2; %s'" % tuple(text)).strip()[:200])
 
@@ -310,7 +312,7 @@ def circle_to_search():
         again = soon(lambda: sh(setting).startswith(google + "/") and "No active implementation" not in sh("dumpsys voiceinteraction"), 30)
         time.sleep(6)
         shot("circle to search")
-        print("circle:", sh("logcat -d | grep -iE 'Molt.*circle|Omni invocation|VoiceInteractionManager|contextual|showSession' | tail -20; tail -n 20 /data/local/tmp/molt/helper.log"))
+        print("circle:", sh("logcat -d | grep -iE 'Molt.*circle|Omni invocation|VoiceInteractionManager|contextual|showSession' | tail -8; tail -n 20 /data/local/tmp/molt/helper.log; dumpsys voiceinteraction | head -8"))
         step("a hold starts the voice service again", again)
         sh("input keyevent 4")
         sh("am start -n %s/.MainActivity" % APP)
