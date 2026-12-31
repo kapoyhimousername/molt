@@ -8,7 +8,7 @@ Do [signing.md](signing.md). It ends when `Test-SigningSetup.ps1` prints `Ready 
 
 ## Step 2: download the five files
 
-All of them have to come from the same commit of `main`.
+All of them have to come from the same commit of `main`. GitHub deletes the build files 3 days after the build. If they are gone, open the two pages below, press **Run workflow** with the branch `main`, press the green button, and wait for the green tick of both runs.
 
 1. In the browser, open <https://github.com/kapoyhimousername/molt/actions/workflows/build.yml?query=branch%3Amain>.
 2. Click the newest run with a green tick. Scroll down to **Artifacts** and click `molt-app-folder`. Click `molt-fedora` and `molt-linux` too. They are the versions for Linux.
@@ -127,7 +127,7 @@ The certificate of the Android app has the SHA-256 `a099895852d629e0f79198d35c58
 
 ## Storage of the build server
 
-One build of all programs stores about 390 MB. In a private repository, GitHub Free includes 500 MB of storage and 2,000 minutes per month, and GitHub Pro 1 GB and 3,000 minutes ([source](https://docs.github.com/en/billing/reference/product-usage-included)). The builds delete themselves after 7 to 30 days. After a release its files are on the release page, so the stored ones can go at once: open <https://github.com/kapoyhimousername/molt/actions>, click a run, and press the bin beside each file under **Artifacts**.
+One build of all programs stores about 390 MB. In a private repository, GitHub Free includes 500 MB of storage and 2,000 minutes per month, and GitHub Pro 1 GB and 3,000 minutes ([source](https://docs.github.com/en/billing/reference/product-usage-included)). All stored files delete themselves after 3 days (`retention-days` in `.github/workflows`). After a release its files are on the release page, so the stored ones can go at once: open <https://github.com/kapoyhimousername/molt/actions>, click a run, and press the bin beside each file under **Artifacts**.
 
 ## Description of the repository
 

@@ -114,16 +114,16 @@ jobs:
           if ($LASTEXITCODE) { throw 'The device test failed on the simulated tablet' }
           "{0:N1} MB" -f ((Get-Item dist-test\Molt-device-test.exe).Length / 1MB)
       - uses: actions/upload-artifact@v4
-        with: { name: molt-device-test, path: dist-test/Molt-device-test.exe, retention-days: 30, if-no-files-found: error }
+        with: { name: molt-device-test, path: dist-test/Molt-device-test.exe, retention-days: 3, if-no-files-found: error }
       - uses: actions/upload-artifact@v4
-        with: { name: molt-app-folder, path: dist/Molt/, retention-days: 14, if-no-files-found: error }
+        with: { name: molt-app-folder, path: dist/Molt/, retention-days: 3, if-no-files-found: error }
       - uses: actions/upload-artifact@v4
-        with: { name: molt-installer-unsigned, path: installer/output/*.exe, retention-days: 14, if-no-files-found: error }
+        with: { name: molt-installer-unsigned, path: installer/output/*.exe, retention-days: 3, if-no-files-found: error }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: window-reports
-          retention-days: 7
+          retention-days: 3
           path: |
             ui.json
             layout-*.json
@@ -143,7 +143,7 @@ jobs:
       - name: Not tied to the Python of one release
         run: rpm -qp --requires dist/*.rpm; ! rpm -qp --requires dist/*.rpm | grep "python(abi)"
       - uses: actions/upload-artifact@v4
-        with: { name: molt-fedora, path: dist/*.rpm, retention-days: 14, if-no-files-found: error }
+        with: { name: molt-fedora, path: dist/*.rpm, retention-days: 3, if-no-files-found: error }
 
   fedora-try:
     name: Fedora ${{ matrix.release }}
@@ -201,4 +201,4 @@ jobs:
           xvfb-run -a -s "-screen 0 3000x1900x24" timeout 300 ~/.local/bin/molt-window --ui-test /tmp/ui.json || { cat /tmp/ui.json; exit 1; }
           ./install.sh --remove && test ! -e ~/.local/share/applications/molt.desktop
       - uses: actions/upload-artifact@v4
-        with: { name: molt-linux, path: out/*.tar.gz, retention-days: 14, if-no-files-found: error }
+        with: { name: molt-linux, path: out/*.tar.gz, retention-days: 3, if-no-files-found: error }

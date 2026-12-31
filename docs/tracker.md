@@ -22,7 +22,6 @@ Everything that is not finished, in the order of the work.
 | N7 | Claude Project | texts done, 2026-12-31. The owner creates the Project | [claude-project.md](claude-project.md) |
 | N9 | Molt for Android on real devices: setup, a run, the exchange with a PC, the extras (F5). Then from a PC the test of a keyboard on the lock screen (Q35) | next, by the owner, with the app of the release | [testing.md](testing.md), "The next test on real devices" |
 | N8 | Wi-Fi from a PC on the real devices: pairing, a restart, and whether the device keeps its identity (`getprop ro.serialno`, D8) | next, by the owner, together with N9 | the same section, and `src/molt/link.py` |
-| N16 | Build files stay 3 days in place of 7 to 30, because one build has about 390 MB | open, with the next change of the code, since a change of a workflow on `main` starts a build | `retention-days` in `.github/workflows` |
 | N10 | Device test on the vivo X300 Ultra, Xiaomi 14 and Redmi K70 Pro (D3) | when they are at hand | [device-test.md](device-test.md) |
 | C7 | Entries for OriginOS 7 from the X300 Ultra | after N10 | [improving-the-catalog.md](improving-the-catalog.md) |
 | C6 | ROM range and test date per entry of the library | open. `data/roms.json` has build and date per ROM | [improving-the-catalog.md](improving-the-catalog.md) |
@@ -37,7 +36,7 @@ A proposal. The owner has not decided it.
 
 | Version | Content |
 | --- | --- |
-| 2.0.1 | Faults that N8 and N9 show, N16 and N17 |
+| 2.0.1 | Faults that N8 and N9 show. N16 and N17 are done |
 | 2.1.0 | N11 and N12, and what the devices of N10 teach |
 
 [releasing.md](releasing.md), "Before the next version", has the steps. The number changes with the first change of the program.
@@ -49,6 +48,7 @@ In `dev`, not released yet.
 | Id | Task | Result |
 | --- | --- | --- |
 | N17 | The manual and the page **Setup** say which devices work: every Android device that ADB sees, from Android 8 on a PC and Android 11 in the app, one device at a time | done, 2026-12-31: `data/setup.json` (`works`), manual "Which devices work". Checked with ruff, pytest, the self-test, the click-through and the quick layout check of the window on Linux, and pictures of the Android app. Not tried on a real device |
+| N16 | Build files stay 3 days in place of 7 to 30, because one build has about 390 MB | done, 2026-12-31, in all three workflows that store files. The files of **Refresh data** had no value and used the default of GitHub. Builds that ran before keep their old time. The files of a published release stay |
 
 ### Finished with 2.0.0
 

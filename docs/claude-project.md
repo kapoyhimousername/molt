@@ -102,7 +102,7 @@ Where we stopped
 What comes next
 1. N9 and N8: I test Molt for Android and Wi-Fi on a real device, with the steps in docs/testing.md, "The next test on real devices". I send the ZIP of "Export for an AI" and the numbers of the steps that failed.
 2. You read the ZIP following docs/improving-the-catalog.md, and fix what failed.
-3. Version 2.0.1, proposed: those fixes, N16 (build files stay 3 days) and N17 (the apps say which devices work).
+3. Version 2.0.1, proposed: those fixes. N16 (build files stay 3 days) and N17 (the apps say which devices work) are done in dev.
 4. Version 2.1.0, proposed: N11 (long press of the power key, volume in steps of 1%), N12 (undo across the PC and the Android app), and what N10 teaches (tests on the X300 Ultra, Xiaomi 14 and Redmi K70 Pro when I have them).
 5. For each release: docs/releasing.md, "Before the next version", then all steps for me in full.
 
@@ -113,7 +113,7 @@ Now answer in ten lines at most:
 - the next task with its id, and what blocks it,
 - what you need from me, with exact steps.
 
-Do not change anything before that answer. If I attached a ZIP of Molt or a list of failed steps, start with it right after the answer. If not, propose to begin with N17 and N16, which need nothing from me, and wait for my yes.
+Do not change anything before that answer. If I attached a ZIP of Molt or a list of failed steps, start with it right after the answer. If not, propose the next open task of the tracker that needs nothing from me, and wait for my yes.
 ```
 
 ## Keep it current
