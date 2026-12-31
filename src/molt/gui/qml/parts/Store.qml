@@ -75,7 +75,7 @@ QtObject {
     property var tweaks: []
     property var tweakSets: []
     property var official: []
-    property var guide: ({ steps: [], brands: [], after: [] })
+    property var guide: ({ steps: [], brands: [], works: [], after: [] })
     property string brand: "oplus"
     property var marked: ({})
     property string limitsState: ""

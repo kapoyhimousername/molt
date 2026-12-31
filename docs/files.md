@@ -424,7 +424,7 @@ Data that ships with Molt. The program only reads it.
 | `tweaks.json` | Settings that ADB can change |
 | `official.json` | Apps by other developers: release page and certificate |
 | `replacements.json` | Free apps in place of preinstalled ones: F-Droid name and certificate |
-| `setup.json` | Setup steps per brand, with English and Chinese menu names |
+| `setup.json` | Setup steps per brand, with English and Chinese menu names, and which devices work |
 | `device_pictures.json` | Which picture and which colors belong to a model code |
 | `uad_lists.json` | Copy of the UAD-ng list, for use without a network |
 | `guide.md` | Copy of `docs/guide.md`, written by `tools/make_manual.py` |

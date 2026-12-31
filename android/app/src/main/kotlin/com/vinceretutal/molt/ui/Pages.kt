@@ -334,6 +334,7 @@ private fun Tweak(s: Store, t: JSONObject) {
 @Composable
 fun SetupPage(s: Store, pair: () -> Unit) = Page(if (s.ready) "${s.device?.text("name")} is set up" else "Set up Molt") {
     P(if (s.ready) listOf("Molt connects by itself when you open it.") else listOf("You need this once.", "No PC is needed. The device has to be in a Wi-Fi network."))
+    if (!s.ready && s.works.isNotEmpty()) Panel(pad = 16.dp) { T("Devices that work", 15f, 600); Spacer(Modifier.height(6.dp)); P(s.works) }
     var chosen by remember(s.current) { mutableStateOf(s.current) }
     Panel {
         s.guide.forEachIndexed { i, g ->

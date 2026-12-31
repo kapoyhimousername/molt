@@ -6,6 +6,13 @@ Item {
     id: g
     property var opened: ({})                // steps that the user opened or closed
     Connections { target: Store; function onCurrentChanged() { g.opened = ({}) } }
+    // Above the steps while no device is known. Then it goes below them, because it would push the button of the open step out of a window of 1280 x 760.
+    component Works: Panel {
+        readonly property bool wanted: !Store.ready && Store.guide.works.length > 0
+        width: parent.width; pad: Theme.px(16)
+        T { text: "Devices that work"; w: 600; size: 15; bottomPadding: 6 }
+        P { width: parent.width; lines: Store.guide.works }
+    }
     readonly property bool two: width > Theme.px(980) && height > 440
     Scroll {
         id: page
@@ -15,6 +22,7 @@ Item {
             Column { width: parent.width; spacing: 2
                 T { width: parent.width; size: 27; w: 640; wrapMode: Text.Wrap; text: Store.ready ? Store.device.name + " is set up" : Store.device ? "Set up the " + Store.device.name : "Set up a device" }
                 P { width: parent.width; lines: Store.ready ? ["Molt remembers this for each device."] : ["Each device needs this once.", "The other pages open after the last step."] } }
+            Works { visible: wanted && !Store.device }
             Column {
                 visible: !Store.device; width: parent.width; spacing: Theme.px(6)
                 T { text: "Brand of the device"; w: 600 }
@@ -75,6 +83,7 @@ Item {
                     }
                 }
             }
+            Works { visible: wanted && !!Store.device }
             Panel { width: parent.width; pad: Theme.px(16)
                 T { text: "After you are done"; w: 600; size: 15; bottomPadding: 6 }
                 P { width: parent.width; lines: Store.guide.after } }

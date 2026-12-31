@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.1
+
+Not published yet.
+
+### Added
+
+- **Setup** says which devices work: every brand, from Android 8 with Molt on a PC and from Android 11 with the Android app. The manual has the section "Which devices work".
+
 ## 2.0.0
 
 Published on 2026-12-31. The first release. The device test ran on a OnePlus Pad Pro with ColorOS 17, a vivo X100s Pro with OriginOS 7 and a Xiaomi 13 (global) with HyperOS 3, on Windows 11 and Fedora 44. The Android app is tested with emulators of Android 12 and 16.

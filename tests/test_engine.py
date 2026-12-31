@@ -122,6 +122,7 @@ def test_setup_steps_have_every_part():
         assert len(en["steps"]) == (8 if b == "oplus" else 7)
         assert "*Settings* (设置)" in en["steps"][1]["lines"][0] and "*设置* (Settings)" in zh["steps"][1]["lines"][0]
         assert "|" not in json.dumps([en["steps"], zh["steps"], en["after"]])
+        assert any("Android 8 or newer" in x for x in en["works"])
 
 
 def test_android_17_uninstall_only_with_the_switch(desk, monkeypatch):

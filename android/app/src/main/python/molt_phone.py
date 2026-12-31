@@ -206,12 +206,14 @@ class PhoneEngine(engine.Engine):
     def do_setup(self, brand="", sdk=0, locale="", rom=""):
         """The steps for a device without a PC, in the order in which they are possible."""
         got = super().do_setup(brand, sdk, locale, rom)
-        phone = {s["id"]: s for s in core.read_json(engine.SETUP_FILE)["phone"]}
+        guide = core.read_json(engine.SETUP_FILE)
+        phone = {s["id"]: s for s in guide["phone"]}
         steps = [s for s in got["steps"] if s["id"] in ("unlock", "limits")]
         for s in phone.values():
             steps.append({"id": s["id"], "title": s["title"], "check": s["check"], "action": s.get("action"), "link": None, "optional": s.get("optional"), "way": None, "lines": [self._words(x, locale) for x in s["lines"]]})
         order = ["unlock", "wireless", "pair", "limits", "read"]
         got["steps"] = sorted(steps, key=lambda s: order.index(s["id"]))
+        got["works"] = guide["works"]["phone"]  # the app needs a newer Android than a PC with Molt does
         return got
 
     def do_apply(self, run, restart=True):

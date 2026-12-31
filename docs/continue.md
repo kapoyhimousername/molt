@@ -32,7 +32,7 @@ A program without access to GitHub can work with the ZIP of the repository. It r
 
 State of 2026-12-31, after release 2.0.0. The tracker has the details and wins when it is newer.
 
-- Release 2.0.0 is published and checked. Afterwards, only documents changed.
+- Release 2.0.0 is published and checked. The changes for 2.0.1 are in `dev`, and the tracker lists them.
 - The branch `data` and all stored builds are deleted. `main` and `dev` are the only branches.
 - The repository was public at the last check on 2026-12-31, although the decision is private (N13). The owner has to confirm one of the two. GitHub starts builds while it is public, and refused them while it was private (N14). A failed run without any step in it has this reason, and the code is not at fault. Read the message of the run before you look for a fault.
 - The owner tests Molt for Android and Wi-Fi next (N8, N9). His answer is the ZIP of **Export for an AI** and the numbers of the points that failed. Work on it follows [improving-the-catalog.md](improving-the-catalog.md).

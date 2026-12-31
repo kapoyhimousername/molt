@@ -242,7 +242,7 @@ class Engine:
                 continue
             lines = (sys.platform.startswith("linux") and step["lines"].get("linux")) or step["lines"].get(brand) or step["lines"]["any"]
             out.append({k: step.get(k) for k in ("id", "title", "way", "check", "action", "link", "optional")} | {"lines": [self._words(x, locale) for x in lines]})
-        return {"steps": out, "brands": guide["brands"], "after": [self._words(x, locale) for x in guide["after"]]}
+        return {"steps": out, "brands": guide["brands"], "works": guide["works"]["pc"], "after": [self._words(x, locale) for x in guide["after"]]}
 
     @staticmethod
     def _words(line, locale):

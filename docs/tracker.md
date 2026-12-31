@@ -7,7 +7,7 @@ Last update: 2026-12-31.
 ## Where the project stands
 
 - Version 2.0.0 was published on 2026-12-31 as tag `v2.0.0`, commit `b349856`. [releasing.md](releasing.md), "Published releases", has the checksums.
-- Everything after the tag on `main` and `dev` is documentation. The program has not changed since the release.
+- `main` holds the release and later documents. The program changes for 2.0.1 are in `dev`, see "Finished for 2.0.1".
 - The repository was public at the last check, although decision 61 says private (N13). GitHub starts builds only in the public state at the moment (N14).
 - The next step belongs to the owner: the test of the Android app and of Wi-Fi on a real device (N8 and N9).
 
@@ -23,7 +23,6 @@ Everything that is not finished, in the order of the work.
 | N9 | Molt for Android on real devices: setup, a run, the exchange with a PC, the extras (F5). Then from a PC the test of a keyboard on the lock screen (Q35) | next, by the owner, with the app of the release | [testing.md](testing.md), "The next test on real devices" |
 | N8 | Wi-Fi from a PC on the real devices: pairing, a restart, and whether the device keeps its identity (`getprop ro.serialno`, D8) | next, by the owner, together with N9 | the same section, and `src/molt/link.py` |
 | N16 | Build files stay 3 days in place of 7 to 30, because one build has about 390 MB | open, with the next change of the code, since a change of a workflow on `main` starts a build | `retention-days` in `.github/workflows` |
-| N17 | The manual and the page **Setup** say which devices work: every Android device that ADB sees, from Android 8 on a PC and Android 11 in the app, one device at a time. The owner took the list of tested devices for the list of supported ones | README done, 2026-12-31. The apps are open, with the next version | `docs/guide.md`, `src/molt/data/setup.json` |
 | N10 | Device test on the vivo X300 Ultra, Xiaomi 14 and Redmi K70 Pro (D3) | when they are at hand | [device-test.md](device-test.md) |
 | C7 | Entries for OriginOS 7 from the X300 Ultra | after N10 | [improving-the-catalog.md](improving-the-catalog.md) |
 | C6 | ROM range and test date per entry of the library | open. `data/roms.json` has build and date per ROM | [improving-the-catalog.md](improving-the-catalog.md) |
@@ -42,6 +41,14 @@ A proposal. The owner has not decided it.
 | 2.1.0 | N11 and N12, and what the devices of N10 teach |
 
 [releasing.md](releasing.md), "Before the next version", has the steps. The number changes with the first change of the program.
+
+### Finished for 2.0.1
+
+In `dev`, not released yet.
+
+| Id | Task | Result |
+| --- | --- | --- |
+| N17 | The manual and the page **Setup** say which devices work: every Android device that ADB sees, from Android 8 on a PC and Android 11 in the app, one device at a time | done, 2026-12-31: `data/setup.json` (`works`), manual "Which devices work". Checked with ruff, pytest, the self-test, the click-through and the quick layout check of the window on Linux, and pictures of the Android app. Not tried on a real device |
 
 ### Finished with 2.0.0
 

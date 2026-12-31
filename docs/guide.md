@@ -20,6 +20,21 @@ Both apps read what is on the device, so changes of one app show up in the other
 
 When a device with Molt for Android is connected to a PC with Molt, by cable or over Wi-Fi, both sides exchange what they learned: descriptions of apps, device data, tests and answers of an AI. Nothing leaves the two devices. The switch is under **Help**, **Tools**.
 
+### Which devices work
+
+Molt works with every Android phone or tablet that ADB sees. Molt on a PC needs a device with Android 8 or newer. The Android app needs Android 11 or newer. Connect one device at a time to the PC.
+
+Molt does not change a device that a company or school manages.
+
+The device tests ran on a OnePlus Pad Pro with ColorOS 17, a vivo X100s Pro with OriginOS 7 and a Xiaomi 13 global with HyperOS 3. Other devices work too. If their ROM refuses a change, Molt uses the strongest one that the ROM accepts.
+
+| Level | Devices |
+| --- | --- |
+| Main target | vivo, iQOO, OPPO and OnePlus with OriginOS and ColorOS |
+| Should work | the same brands with Funtouch OS, OxygenOS and the global ColorOS |
+| Partial | Xiaomi, Redmi and POCO with HyperOS |
+| Basic | other brands: name patterns, public ratings and the protection rules |
+
 ### Remove bloat
 
 1. Open **Device** and press **Check for bloat**. Molt reads all apps and changes nothing.

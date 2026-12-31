@@ -42,6 +42,7 @@ class Store(private val app: App) {
     var pictures = JSONObject()
     var guide by mutableStateOf<List<JSONObject>>(emptyList())
     var after by mutableStateOf<List<String>>(emptyList())
+    var works by mutableStateOf<List<String>>(emptyList())
     val marked = mutableStateMapOf<String, Boolean>()
     var wantPairing by mutableStateOf(false)
     var managed by mutableStateOf<JSONObject?>(null)
@@ -148,6 +149,7 @@ class Store(private val app: App) {
         val g = it as JSONObject
         guide = g.getJSONArray("steps").objects()
         after = g.getJSONArray("after").strings()
+        works = g.getJSONArray("works").strings()
     }
 
     private fun brand() = when (android.os.Build.MANUFACTURER.lowercase()) { "oneplus", "oppo", "realme" -> "oplus"; "vivo" -> "vivo"; "xiaomi" -> "xiaomi"; "samsung" -> "samsung"; else -> "any" }

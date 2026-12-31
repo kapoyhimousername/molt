@@ -73,3 +73,10 @@ def test_the_restart_lets_android_save_first():
     env.patch(lambda s: s.update(no_svc=True))
     adb.restart()  # a ROM without that command still restarts
     assert env.dev()["boots"] == 2
+
+
+def test_setup_says_which_devices_work():
+    """The app needs Android 11, and a PC accepts a device with Android 8. Each place shows its own text."""
+    got = phone.PhoneEngine.__new__(phone.PhoneEngine).do_setup("oplus", 36, "en-US")
+    assert [s["id"] for s in got["steps"]] == ["unlock", "wireless", "pair", "limits", "read"]
+    assert any("Android 11 or newer" in x for x in got["works"]) and not any("Android 8 or newer" in x for x in got["works"])

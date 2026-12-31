@@ -1,6 +1,6 @@
 {
  "schema": "molt-setup/1",
- "updated": "2026-12-30",
+ "updated": "2026-12-31",
  "note": "[[English|中文]] is a label on the device. The window shows it in the language of the device, with the other one behind it.",
  "brands": [["oplus", "OPPO, OnePlus, realme"], ["vivo", "vivo, iQOO"], ["xiaomi", "Xiaomi, Redmi, POCO"], ["samsung", "Samsung"], ["any", "Another brand"]],
  "steps": [
@@ -161,6 +161,18 @@
    "check": "This step turns green, and the other pages open."
   }
  ],
+ "works": {
+  "pc": [
+   "Molt works with phones and tablets of every brand that ADB sees, with Android 8 or newer.",
+   "Connect one device at a time.",
+   "Molt knows the most about vivo, iQOO, OPPO and OnePlus. For other brands it uses app names, public ratings and the protection rules."
+  ],
+  "phone": [
+   "This app works on phones and tablets of every brand with Android 11 or newer.",
+   "It manages the device on which it is installed.",
+   "For a device with Android 8, 9 or 10, use Molt on a PC."
+  ]
+ },
  "after": [
   "Turn [[Developer options|开发者选项]] off with the switch at the top of its page.",
   "Some banking and payment apps do not open while it is on.",

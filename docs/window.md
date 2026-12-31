@@ -24,7 +24,7 @@ Rules for the look and the behavior of the Windows app and the Android app. The 
 | --- | --- |
 | Loading | Program files, ADB and device. The window behind it is blurred |
 | Device | Picture, state, last run, next useful action |
-| Setup | Exact steps per brand from `data/setup.json`. The other pages open after the last step. **Help** is always open, and **Get apps** too in the Android app, because Android can install an app without ADB |
+| Setup | Which devices work, until the setup is done: above the steps without a device, below them with one. Exact steps per brand from `data/setup.json`. The other pages open after the last step. **Help** is always open, and **Get apps** too in the Android app, because Android can install an app without ADB |
 | Apps | Search, levels with a line that says what each one selects, a row per app with its real icon. Details with all actions, and the line **On this ROM** when the ROM refuses one. Without data, the page offers **Check for bloat** |
 | Review | Every change, progress and result. **Done in another way** lists what the ROM refused and what Molt did in its place |
 | Repair | What an update brought back, and new apps |
