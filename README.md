@@ -33,6 +33,8 @@ Molt opens the page **Setup**, which shows each step for the brand of your devic
 
 ## Supported devices
 
+Molt works with every Android device that ADB sees. A PC with Molt needs a device with Android 8 or newer, and the Android app needs Android 11 or newer. Connect one device at a time. The levels say how much Molt knows about a brand, and the second table lists the devices of the tests.
+
 | Level | Devices |
 | --- | --- |
 | Main target | vivo, iQOO, OPPO and OnePlus with OriginOS and ColorOS |

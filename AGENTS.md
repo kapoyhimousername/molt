@@ -5,7 +5,7 @@ This file is the entry point for every contributor, human or LLM. Read it, then 
 ## Order of reading
 
 1. This file.
-2. `docs/tracker.md`: what is done, what is next, what is open.
+2. `docs/tracker.md`: "Where the project stands" and "Open work" first, then the history as far as you need it.
 3. `docs/decisions.md`: what is settled. Do not reopen a decision without new evidence.
 4. `docs/fixes.md`: faults that happened, and the code that prevents them. Do not remove that code.
 5. `docs/files.md`: every folder and file with its purpose.
@@ -40,7 +40,7 @@ python -m pytest -q
 python molt-cli.py selftest
 ```
 
-While the repository is private, the build server has a monthly limit of minutes. `dev` runs the workflow Tests only. **Windows app** and **Android app** run on `main`, and by hand with **Run workflow**, which also starts the emulators. Collect changes before a push, and run the checks above locally first.
+While the repository is private, the build server has a monthly limit of minutes and storage. A run that fails without a step was not started, see N14 in the tracker. Put `[skip ci]` into the message of a commit that changes only documents. `dev` runs the workflow Tests only. **Windows app** and **Android app** run on `main`, and by hand with **Run workflow**, which also starts the emulators. Collect changes before a push, and run the checks above locally first.
 
 `docs/testing.md` lists all checks with their time, also those for the window and the Android app. After a change of `docs/guide.md`, run `python tools/make_manual.py`.
 

@@ -4,27 +4,56 @@ This is the list of requirements, tasks and open questions. Update it in the sam
 
 Last update: 2026-12-31.
 
+## Where the project stands
+
+- Version 2.0.0 was published on 2026-12-31 as tag `v2.0.0`, commit `b349856`. [releasing.md](releasing.md), "Published releases", has the checksums.
+- Everything after the tag on `main` and `dev` is documentation. The program has not changed since the release.
+- GitHub starts no builds and no tests at the moment (N14). The checks of [testing.md](testing.md) run on a PC.
+- The next step belongs to the owner: the test of the Android app and of Wi-Fi on a real device (N8 and N9).
+
 ## Open work
 
-Everything that is not finished, in the order of the work. The tables below hold the history.
+Everything that is not finished, in the order of the work.
 
 | Id | Task | State | Where to start |
 | --- | --- | --- | --- |
-| N1 | Device test on the OnePlus Pad Pro, with "Disable system optimization" on | done, 2026-12-30 | [devices.md](devices.md) |
-| N2 | Device test on the vivo X100s Pro | done, 2026-12-30 | [devices.md](devices.md) |
-| N3 | Device test on a Xiaomi device | done with a Xiaomi 13 global, 2026-12-30. Xiaomi 14 and Redmi K70 Pro: N10 | [devices.md](devices.md) |
-| N4 | Use the results | done, 2026-12-31: `data/roms.json`, 299 new entries, no unknown system app on the three devices. Build and date per entry (C6) and the X300 Ultra (C7) stay open | [improving-the-catalog.md](improving-the-catalog.md) |
-| N5 | Molt on Fedora 44 with a real device | done by cable, 2026-12-31. Wi-Fi: N8 | manual, "Test a version" |
-| N6 | Sign and publish 2.0.0 | done, 2026-12-31, tag `v2.0.0`, commit `b349856`. All five files, their checksums and both signatures of the owner were checked after the release | [releasing.md](releasing.md) |
-| N7 | Claude Project: title, description, instructions, handoff prompt | texts done, 2026-12-31. The owner creates the Project | [claude-project.md](claude-project.md) |
-| N8 | Wi-Fi on the real devices: pairing, a restart, `getprop ro.serialno` over Wi-Fi (D8) | next, by the owner, together with N9 | `src/molt/link.py` |
-| N9 | Molt for Android on real devices: setup, a run, the exchange with a PC, and the extras (F5) | next, by the owner, with the signed app | manual, "Test a version" |
-| N10 | Device test on the vivo X300 Ultra, Xiaomi 14 and Redmi K70 Pro | when they are at hand | [device-test.md](device-test.md) |
-| N13 | Visibility of the repository | done, 2026-12-31. The owner set it to private | W4 |
-| N14 | Storage of the build server: 212 files with 7.55 GB on 2026-12-31, far above what a private repository includes. Since the repository is private again, GitHub starts no jobs ("recent account payments have failed or your spending limit needs to be increased", run 52892792169) | blocks every build. Waiting for the owner: delete the old files, and look at <https://github.com/settings/billing>. Afterwards keep new files for 3 days. Until then, run the checks of [testing.md](testing.md) on a PC | [releasing.md](releasing.md), "Storage of the build server" |
-| N15 | Branch `data`: everything in it is in `main`, and **Refresh data** starts by hand | waiting for the owner: delete it | `.github/workflows/data.yml` |
-| N11 | Long press of the power key and volume in steps of 1% (features.md) | open | [features.md](features.md) |
+| N14 | GitHub starts no jobs since the repository is private again: "recent account payments have failed or your spending limit needs to be increased" (run 52892792169, 2026-12-31) | blocked, by the owner. He looks at <https://github.com/settings/billing> for a failed payment, then for the minutes and the storage of Actions. The 212 stored build files with 7.55 GB were deleted on 2026-12-31. What was used already counts until the end of the billing cycle, so the builds can stay blocked until the next one | [releasing.md](releasing.md), "Storage of the build server" |
+| N7 | Claude Project | texts done, 2026-12-31. The owner creates the Project | [claude-project.md](claude-project.md) |
+| N9 | Molt for Android on real devices: setup, a run, the exchange with a PC, the extras (F5). Then from a PC the test of a keyboard on the lock screen (Q35) | next, by the owner, with the app of the release | [testing.md](testing.md), "The next test on real devices" |
+| N8 | Wi-Fi from a PC on the real devices: pairing, a restart, and whether the device keeps its identity (`getprop ro.serialno`, D8) | next, by the owner, together with N9 | the same section, and `src/molt/link.py` |
+| N16 | Build files stay 3 days in place of 7 to 30, because one build has about 390 MB | open, with the next change of the code, since a change of a workflow on `main` starts a build | `retention-days` in `.github/workflows` |
+| N17 | The manual and the page **Setup** say which devices work: every Android device that ADB sees, from Android 8 on a PC and Android 11 in the app, one device at a time. The owner took the list of tested devices for the list of supported ones | README done, 2026-12-31. The apps are open, with the next version | `docs/guide.md`, `src/molt/data/setup.json` |
+| N10 | Device test on the vivo X300 Ultra, Xiaomi 14 and Redmi K70 Pro (D3) | when they are at hand | [device-test.md](device-test.md) |
+| C7 | Entries for OriginOS 7 from the X300 Ultra | after N10 | [improving-the-catalog.md](improving-the-catalog.md) |
+| C6 | ROM range and test date per entry of the library | open. `data/roms.json` has build and date per ROM | [improving-the-catalog.md](improving-the-catalog.md) |
+| D6 | Android 17 uninstall helper on OriginOS 7 with more than one app | open. Only `com.vivo.magazine` was tried, which the ROM protects from every way | [device-test.md](device-test.md) |
+| N11 | Long press of the power key, and volume in steps of 1% | open. The assistant of vivo reacts to the same press, so the first part needs a device | [features.md](features.md) |
 | N12 | Undo on the PC what the Android app changed, and the other way round | idea. Today each app undoes its own changes | `knowledge.export`, `runs.json` |
+| N18 | One emulator run with Android 16 found an app still off after **Undo all** that Molt had not changed. The next run was clean. The test names such apps now | watch the next emulator run | `tools/android_test.py` |
+
+### Later releases
+
+A proposal. The owner has not decided it.
+
+| Version | Content |
+| --- | --- |
+| 2.0.1 | Faults that N8 and N9 show, N16 and N17 |
+| 2.1.0 | N11 and N12, and what the devices of N10 teach |
+
+[releasing.md](releasing.md), "Before the next version", has the steps. The number changes with the first change of the program.
+
+### Finished with 2.0.0
+
+| Id | Task | Result |
+| --- | --- | --- |
+| N1 | Device test on the OnePlus Pad Pro, with "Disable system optimization" on | done, 2026-12-30, [devices.md](devices.md) |
+| N2 | Device test on the vivo X100s Pro | done, 2026-12-30, [devices.md](devices.md) |
+| N3 | Device test on a Xiaomi device | done with a Xiaomi 13 global, 2026-12-30, [devices.md](devices.md) |
+| N4 | Use the results | done, 2026-12-31: `data/roms.json`, 299 new entries, no unknown system app on the three devices |
+| N5 | Molt on Fedora 44 with a real device | done by cable, 2026-12-31. Wi-Fi: N8 |
+| N6 | Sign and publish 2.0.0 | done, 2026-12-31. The five files, their checksums and both signatures of the owner were checked after the release. Which commit is inside the Windows installer could not be read |
+| N13 | Visibility of the repository | done, 2026-12-31. The owner set it to private, W4 |
+| N15 | Branch `data` | done, 2026-12-31. The owner deleted it. All of it is in `main` |
 
 ### Linux
 
@@ -63,7 +92,7 @@ Linux is an equal part of the first release. The build server clicks through a w
 | Q11 | Android app after the PC app is stable | built, 2026-12-30. The whole app runs on emulators with Android 12 and 16: pairing, a run with a restart, undo, tweaks, extras, and the signed release build |
 | Q12 | Android 17 uninstall helper as an opt-in | built, switched off at first. works on the OnePlus Pad Pro, 2026-12-30 |
 | Q13 | Look: based on Resolvent, denser, more colorful and more fluid | done, 2026-12-30 |
-| Q14 | Signing as in Resolvent, with better instructions in the repository and the GUI | done, 2026-12-30, `releasing.md`. The owner has not signed a build yet |
+| Q14 | Signing as in Resolvent, with better instructions in the repository and the GUI | done, 2026-12-30, `releasing.md`. The owner signed and published 2.0.0 on 2026-12-31 |
 | Q15 | Molt downloads, sets up, checks and tests ADB. ADB is not bundled | done, 2026-12-30 |
 | Q16 | Useful features of BloatGuard are recreated | done, 2026-12-30, `features.md` |
 | Q17 | For the owner, friends and family. Never sold | settled |
@@ -116,19 +145,20 @@ Linux is an equal part of the first release. The build server clicks through a w
 | Q64 | Apps of other developers and free replacements are downloaded and installed inside Molt | done, 2026-12-30, **Get apps** |
 | Q65 | The first release contains the results of the vivo device, the tablet and possibly the Xiaomi 14 | done, 2026-12-31, with a Xiaomi 13 in place of the Xiaomi 14 |
 | Q66 | Linux works fully in the first release, especially Fedora | done, 2026-12-31. Tried by the owner on Fedora 44 |
-| Q67 | The owner gets every step for signing, testing and publishing again when the release is ready | with N6 |
+| Q67 | The owner gets every step for signing, testing and publishing again when the release is ready | done, 2026-12-31. The rule stays for every release |
 | Q68 | Claude Project after the release, only when he confirms | done, 2026-12-31, [claude-project.md](claude-project.md) |
 | Q69 | The lists of all repositories that the owner named are part of the library | done, 2026-12-31. The app names in each of them were compared with the catalog. What is left are names of code and test data |
 | Q70 | The device test is a part of Molt | done, 2026-12-30: **Help**, **Tools**, **Test this device** |
 | Q71 | A typical user needs no manual: every step and prerequisite is on the page where it is needed | done, 2026-12-31: where ADB comes from, its installation on Linux, what each level selects, what a ROM refuses, and what was done in another way |
 | Q72 | Setup says why ADB needs no installation when the PC has it | done, 2026-12-31, `Engine.adb_from` |
 | Q73 | All documents are current before the release, the files for assistants among them | done, 2026-12-31. Every `.md` file outside of the archive was read. The largest corrections: README, the knowledge files for assistants (they still said that OriginOS 7 refuses everything), features, icons, device pictures, commands |
-| Q74 | A description of the repository that sounds professional and is true | done, 2026-12-31. First paragraph of `README.md`. The text for the page on GitHub is in [releasing.md](releasing.md), and the owner pastes it |
+| Q74 | A description of the repository that sounds professional and is true | done, 2026-12-31. First paragraph of `README.md`. The owner pasted the text into the page on GitHub |
 | Q75 | Every file and folder is named with its purpose, also those that are used rarely | done, 2026-12-31, [files.md](files.md), kept complete by `tests/test_files.py` |
 | Q76 | No dead files | done, 2026-12-31. 29 icon sizes that no program loads were removed, and restored on the same day because the owner wants to keep them. [files.md](files.md) says what they are for. Now used: `KNOWLEDGE_NETWORK.md`, which two files named and no code copied, and the picture of the Xiaomi 13, which had no model code |
 | Q77 | What the memory of the assistant knows and the repository did not | done, 2026-12-31, [continue.md](continue.md), "What the owner wants" |
 | Q78 | The release happens after Q73 to Q77 are in the repository, on one new build | done, 2026-12-31, N6 |
-| Q79 | After the release: check it, correct the name of the installer in all documents, name what can be cleaned up | done, 2026-12-31. Clean-up: N14 and N15 |
+| Q79 | After the release: check it, correct the name of the installer in all documents, name what can be cleaned up | done, 2026-12-31. The branch `data` and all stored build files are deleted |
+| Q80 | After the release, everything that the chat and the memory of the assistant know is in the repository, and a new chat continues at the same point | done, 2026-12-31: "Where the project stands" above, [continue.md](continue.md), [claude-project.md](claude-project.md), the next test in [testing.md](testing.md) |
 
 ## Phase 1: repository and core fixes
 
@@ -211,7 +241,7 @@ Each has a check in the self-test.
 | --- | --- | --- |
 | F8 | Emulator test of 2.0.0 (Actions run 52746686220, 2026-12-30) | Android 16: all 37 steps passed, with the restart, undo, three window sizes, extras and the release build. Android 12: 25 steps passed, then the search hits for the refresh rate were behind the keyboard. Fixed afterwards in `AppList`, the rest of the extras on Android 12 passed in the run of commit `1bc1a10` |
 | F6 | Restart of the device: Android writes changes some seconds late, and `adb reboot` lost them. Found on the emulator, fixed with `Adb.restart` | done, 2026-12-30 |
-| F7 | GitHub does not start jobs any more: "recent account payments have failed or your spending limit needs to be increased". The last complete green runs are on `dev`, commit `1bc1a10` | solved, 2026-12-30. Expensive workflows run on `main` and by hand only. The repository was public from then until 2026-12-31, see W4 |
+| F7 | GitHub does not start jobs any more: "recent account payments have failed or your spending limit needs to be increased". The last complete green runs are on `dev`, commit `1bc1a10` | solved, 2026-12-30. Expensive workflows run on `main` and by hand only. The repository was public from then until 2026-12-31, see W4. The block is back since then, see N14 |
 | F5 | Extras of the Android app on the real devices: Circle to Search, gestures, refresh rate per app, frame rate | open |
 | F1 | Tweaks and the installation of official apps, see `features.md` | done, 2026-12-30 |
 | F2 | Android app | built and tested on emulators, 2026-12-30. Open: the real devices |

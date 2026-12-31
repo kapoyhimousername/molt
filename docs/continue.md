@@ -9,7 +9,7 @@ For any person or LLM, in any program. Nothing here depends on one provider, and
 | Rules and checks | [AGENTS.md](../AGENTS.md) |
 | What each file is for | [files.md](files.md) |
 | What is done, what is next | [tracker.md](tracker.md). The first section lists everything that is open |
-| What the owner wants | the section below, and the requirements Q1 to Q79 in the tracker |
+| What the owner wants | the section below, and the requirements Q1 to Q80 in the tracker |
 | What is settled | [decisions.md](decisions.md) |
 | Which fixes must not be undone | [fixes.md](fixes.md) |
 | How the code is built | [architecture.md](architecture.md) |
@@ -27,6 +27,16 @@ For any person or LLM, in any program. Nothing here depends on one provider, and
 4. Take the first item of the tracker that is `next`.
 
 A program without access to GitHub can work with the ZIP of the repository. It returns changed files or a patch, and the owner commits them.
+
+## Where the work stopped
+
+State of 2026-12-31, after release 2.0.0. The tracker has the details and wins when it is newer.
+
+- Release 2.0.0 is published and checked. Afterwards, only documents changed.
+- The branch `data` and all stored builds are deleted. `main` and `dev` are the only branches.
+- GitHub starts no builds until the owner has looked at the billing (N14). A failed run without any step in it has this reason, and the code is not at fault. Read the message of the run before you look for a fault.
+- The owner tests Molt for Android and Wi-Fi next (N8, N9). His answer is the ZIP of **Export for an AI** and the numbers of the points that failed. Work on it follows [improving-the-catalog.md](improving-the-catalog.md).
+- Then come the fixes and the small changes of the next version (N16, N17), and later N10 to N12.
 
 ## What the owner wants
 
@@ -49,6 +59,9 @@ Collected from his messages up to 2026-12-31. Release 2.0.0 was published on 202
 - Maximum function and no known fault come before a short test time. Tests that would only repeat an unchanged result can be left out.
 - He forgets details between sessions. Repeat all steps for signing, trying and publishing in full when a release is ready, with the exact places.
 - Work goes in stages, with a commit and a push for each stage.
+- He decides what is deleted. Name each file, branch or build with the reason, and wait for his answer. A question such as "is there something to delete?" asks for the list.
+- He decides when something is released, and he signs and publishes himself.
+- When he asks what a step means, he needs the exact file names and folders, and what each folder contains.
 - Every file is documented with its purpose, and there are no dead files. The project has to make sense to an LLM that sees it for the first time.
 - Texts about Molt sound professional and are true. They describe the product and avoid slang such as "debloater" at the start.
 - Every message, page and comment is plain and exact. No slogans, no dashes as pauses, no "not X but Y", no praise.
@@ -62,7 +75,7 @@ Collected from his messages up to 2026-12-31. Release 2.0.0 was published on 202
 | Xiaomi 14, black | China | not at hand |
 | Redmi K70 Pro, black | China | not at hand |
 
-He uses Windows 11 and a ThinkBook with Fedora 44. He has not reported a test of the Android app on a real device yet. The first version came from another LLM under the name cndebloat, see [archive/README.md](../archive/README.md).
+The look and the signing come from Resolvent, his Windows app in the repository `kapoyhimousername/resolvent-win`. He uses Windows 11 and a ThinkBook with Fedora 44. He has not reported a test of the Android app on a real device yet. The first version came from another LLM under the name cndebloat, see [archive/README.md](../archive/README.md).
 
 ## Finish a piece of work
 

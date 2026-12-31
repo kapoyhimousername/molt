@@ -107,6 +107,24 @@ The GPL asks for the source code of each version that someone receives. The ZIP 
 4. Correct texts after the release on `dev` and push them to `main`. The tag keeps the state of the release.
 5. Delete the build files that are no longer needed, see "Storage of the build server" below.
 
+## Published releases
+
+| Version | Date | Tag and commit | Builds |
+| --- | --- | --- | --- |
+| 2.0.0 | 2026-12-31 | `v2.0.0`, `b3498560ab400b8c8427cc4a305e1ac7d44e868a` | Actions runs 52884045779 (Windows, Linux) and 52884048312 (Android). Their files are deleted |
+
+SHA-256 of 2.0.0:
+
+| File | Checksum |
+| --- | --- |
+| `Molt-2.0.0-win-x64-setup.exe` | e35196c95275fc65a0c3495affc4fe0d6786118ad7d4fc09a8d3f43d8ed6f39e |
+| `Molt-android.apk` | 15d4eb737058227a7a2e1238d23811cf67a296e8f3af458c7385dac66fea3419 |
+| `molt-android-2.0.0-1.noarch.rpm` | a979cca9466cbe86ff01e2db55e68c12640b85f6f08dc5e7f6ad8d4acdcac1be |
+| `Molt-2.0.0-linux-x86_64.tar.gz` | 7ef93a5f8bebe4c4a69815a79b1751939c66e39f5874a3986f032da58242c852 |
+| `molt-main.zip` | 9a2b3f2f06a13fb7edf6b59c1cde32202360f3889cc236ff4c427390da608daa |
+
+The certificate of the Android app has the SHA-256 `a099895852d629e0f79198d35c58cadffd9b4b79a4d4da184e665ec1fd643c95`. Every later version needs the same one.
+
 ## Storage of the build server
 
 One build of all programs stores about 390 MB. In a private repository, GitHub Free includes 500 MB of storage and 2,000 minutes per month, and GitHub Pro 1 GB and 3,000 minutes ([source](https://docs.github.com/en/billing/reference/product-usage-included)). The builds delete themselves after 7 to 30 days. After a release its files are on the release page, so the stored ones can go at once: open <https://github.com/kapoyhimousername/molt/actions>, click a run, and press the bin beside each file under **Artifacts**.
