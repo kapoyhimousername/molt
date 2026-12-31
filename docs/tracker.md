@@ -8,7 +8,7 @@ Last update: 2026-12-31.
 
 - Version 2.0.0 was published on 2026-12-31 as tag `v2.0.0`, commit `b349856`. [releasing.md](releasing.md), "Published releases", has the checksums.
 - Everything after the tag on `main` and `dev` is documentation. The program has not changed since the release.
-- GitHub starts no builds and no tests at the moment (N14). The checks of [testing.md](testing.md) run on a PC.
+- The repository was public at the last check, although decision 61 says private (N13). GitHub starts builds only in the public state at the moment (N14).
 - The next step belongs to the owner: the test of the Android app and of Wi-Fi on a real device (N8 and N9).
 
 ## Open work
@@ -17,7 +17,8 @@ Everything that is not finished, in the order of the work.
 
 | Id | Task | State | Where to start |
 | --- | --- | --- | --- |
-| N14 | GitHub starts no jobs since the repository is private again: "recent account payments have failed or your spending limit needs to be increased" (run 52892792169, 2026-12-31) | blocked, by the owner. He looks at <https://github.com/settings/billing> for a failed payment, then for the minutes and the storage of Actions. The 212 stored build files with 7.55 GB were deleted on 2026-12-31. What was used already counts until the end of the billing cycle, so the builds can stay blocked until the next one | [releasing.md](releasing.md), "Storage of the build server" |
+| N13 | Visibility of the repository | waiting for the owner, W4. It was private at the check of the release (2026-12-31, 11:16 Philippine time) and public again at 11:57. Decision 61 says private. While it is public, everyone can load the release and see the pictures of the makers | GitHub, **Settings**, **Danger Zone** |
+| N14 | GitHub starts jobs while the repository is public (run 52896445213, 2026-12-31). While it was private, it refused them: "recent account payments have failed or your spending limit needs to be increased" (run 52892792169) | depends on N13. If it becomes private, the owner first looks at <https://github.com/settings/billing> for a failed payment, then for the minutes and the storage of Actions. The 212 stored build files with 7.55 GB were deleted on 2026-12-31. What was used already can count until the end of the billing cycle | [releasing.md](releasing.md), "Storage of the build server" |
 | N7 | Claude Project | texts done, 2026-12-31. The owner creates the Project | [claude-project.md](claude-project.md) |
 | N9 | Molt for Android on real devices: setup, a run, the exchange with a PC, the extras (F5). Then from a PC the test of a keyboard on the lock screen (Q35) | next, by the owner, with the app of the release | [testing.md](testing.md), "The next test on real devices" |
 | N8 | Wi-Fi from a PC on the real devices: pairing, a restart, and whether the device keeps its identity (`getprop ro.serialno`, D8) | next, by the owner, together with N9 | the same section, and `src/molt/link.py` |
@@ -52,7 +53,6 @@ A proposal. The owner has not decided it.
 | N4 | Use the results | done, 2026-12-31: `data/roms.json`, 299 new entries, no unknown system app on the three devices |
 | N5 | Molt on Fedora 44 with a real device | done by cable, 2026-12-31. Wi-Fi: N8 |
 | N6 | Sign and publish 2.0.0 | done, 2026-12-31. The five files, their checksums and both signatures of the owner were checked after the release. Which commit is inside the Windows installer could not be read |
-| N13 | Visibility of the repository | done, 2026-12-31. The owner set it to private, W4 |
 | N15 | Branch `data` | done, 2026-12-31. The owner deleted it. All of it is in `main` |
 
 ### Linux
@@ -241,7 +241,7 @@ Each has a check in the self-test.
 | --- | --- | --- |
 | F8 | Emulator test of 2.0.0 (Actions run 52746686220, 2026-12-30) | Android 16: all 37 steps passed, with the restart, undo, three window sizes, extras and the release build. Android 12: 25 steps passed, then the search hits for the refresh rate were behind the keyboard. Fixed afterwards in `AppList`, the rest of the extras on Android 12 passed in the run of commit `1bc1a10` |
 | F6 | Restart of the device: Android writes changes some seconds late, and `adb reboot` lost them. Found on the emulator, fixed with `Adb.restart` | done, 2026-12-30 |
-| F7 | GitHub does not start jobs any more: "recent account payments have failed or your spending limit needs to be increased". The last complete green runs are on `dev`, commit `1bc1a10` | solved, 2026-12-30. Expensive workflows run on `main` and by hand only. The repository was public from then until 2026-12-31, see W4. The block is back since then, see N14 |
+| F7 | GitHub does not start jobs any more: "recent account payments have failed or your spending limit needs to be increased". The last complete green runs are on `dev`, commit `1bc1a10` | solved, 2026-12-30. Expensive workflows run on `main` and by hand only. The repository was public from then until 2026-12-31, see W4. The block came back while it was private, see N14 |
 | F5 | Extras of the Android app on the real devices: Circle to Search, gestures, refresh rate per app, frame rate | open |
 | F1 | Tweaks and the installation of official apps, see `features.md` | done, 2026-12-30 |
 | F2 | Android app | built and tested on emulators, 2026-12-30. Open: the real devices |
@@ -255,4 +255,4 @@ Each has a check in the self-test.
 | W1 | Rim on the small icons | answered 2026-12-30: yes. Done |
 | W2 | Square logo in the taskbar | answered 2026-12-30: yes, and all four are used in the tool |
 | W3 | Resolvent certificate for Molt | answered 2026-12-30: yes |
-| W4 | GitHub showed the repository as public on 2026-12-31. Decision 31 says private, because it holds pictures of the makers. Private again, or public without the pictures? | answered 2026-12-31: private. The owner changed it on the day of the release. Private limits the minutes and the storage of the build server. Public would need the pictures removed from the files and from the history, see [device-pictures.md](device-pictures.md) |
+| W4 | GitHub showed the repository as public on 2026-12-31. Decision 31 says private, because it holds pictures of the makers. Private again, or public without the pictures? | answered 2026-12-31: private. The owner changed it on the day of the release. It was public again some minutes later, N13. Private limits the minutes and the storage of the build server. Public would need the pictures removed from the files and from the history, see [device-pictures.md](device-pictures.md) |

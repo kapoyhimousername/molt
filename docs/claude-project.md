@@ -42,7 +42,7 @@ Development of Molt, the app manager for Android phones and tablets on Windows, 
 This Project develops Molt, which manages the preinstalled apps of Android phones and tablets over ADB, without root and with an undo record. Molt has a window for Windows and Linux (Python, PySide6 and QML), an Android app (Kotlin, Compose and the same Python engine) and a command line. Vince Retutal owns it. It is for him, his friends and family, and it is never sold.
 
 Source of truth
-- The private repository github.com/kapoyhimousername/molt, branch dev. Work on the repository itself when this chat can open it. The project knowledge is a copy that can be older.
+- The repository github.com/kapoyhimousername/molt, branch dev. Work on the repository itself when this chat can open it. The project knowledge is a copy that can be older.
 - At the start of a chat, read AGENTS.md, then docs/continue.md, then "Where the project stands" and "Open work" in docs/tracker.md. Read docs/decisions.md and docs/fixes.md before you change something they cover. docs/files.md names every file with its purpose.
 - The repository wins over this text, over the handoff prompt and over any memory, when it is newer.
 - Whatever is learned or decided in a chat goes into the repository in the same turn. A memory holds only a short note that points to it.
@@ -60,7 +60,7 @@ Work
 What only the owner decides
 - Deleting files, branches or builds: name each one with the reason, and wait for the answer.
 - Releasing: he signs and publishes himself. Do not move the tag of a release.
-- The visibility of the repository. It stays private, because it holds pictures of the makers.
+- The visibility of the repository. His decision is private, because it holds pictures of the makers. Check the real state before you call it private.
 - Accepting licenses and terms.
 
 Limits
@@ -91,10 +91,11 @@ Continue the development of Molt. This chat follows directly on the chat in whic
 First read, in this order: AGENTS.md, docs/continue.md, "Where the project stands" and "Open work" in docs/tracker.md, docs/fixes.md, docs/decisions.md. If the repository is not open in this chat, use the project knowledge, and tell me how to add the repository when a task needs to change it. If the tracker is newer than this message, the tracker is right.
 
 Where we stopped
-- Molt 2.0.0 is published: tag v2.0.0, commit b349856, five files, all checked. The repository is private.
+- Molt 2.0.0 is published: tag v2.0.0, commit b349856, five files, all checked.
 - After the tag, only documents changed on main and dev. The program is the one of the release.
 - I deleted the branch data, and all 212 stored builds were deleted with my agreement. main and dev are the only branches.
-- GitHub starts no builds and no tests since the repository is private again: "recent account payments have failed or your spending limit needs to be increased" (N14). A run that fails without a step has this reason. I look at https://github.com/settings/billing. Until it works, run the checks of docs/testing.md in your own environment.
+- Visibility (N13): decision 61 says private, because the repository holds pictures of the makers. At the last check on 2026-12-31 it was public. Check it now, and tell me at once when it is public.
+- Builds (N14): GitHub started them while the repository was public, and refused them while it was private: "recent account payments have failed or your spending limit needs to be increased". A run that fails without a step has this reason. If it is private and builds are refused, I look at https://github.com/settings/billing, and you run the checks of docs/testing.md in your own environment.
 - The device tests on the OnePlus Pad Pro (ColorOS 17), the vivo X100s Pro (OriginOS 7) and the Xiaomi 13 global (HyperOS 3) are in the library, in data/roms.json and in docs/devices.md.
 - Not tried on a real device yet: Molt for Android, and Wi-Fi from a PC.
 
@@ -108,7 +109,7 @@ What comes next
 Now answer in ten lines at most:
 - the state of the project in your own words, with the newest date in the tracker,
 - whether you can open and push to the repository from this chat,
-- whether builds work again (look at the newest runs, if you can),
+- whether the repository is private or public, and whether builds start (look at the newest runs, if you can),
 - the next task with its id, and what blocks it,
 - what you need from me, with exact steps.
 
