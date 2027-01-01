@@ -53,6 +53,7 @@ Code and catalog can be used with a notice. `data/tweaks.json` has 47 tweaks.
 | Frame rate and temperature over other apps | SolCube | Extras | done |
 | Two apps that play sound at once | SolCube | Extras: play together | done, not tested on a device |
 | Another action for a long press of the power key | SolCube | Left out. The assistant of vivo reacts to the same press, and only a device can show how to avoid that. SolCube can be installed from Molt | open |
+| Changes and extras that last without Molt | wish of the owner | Research: [research/persistence.md](research/persistence.md). Tracker N40 to N45 | planned for 2.1.0 |
 | Volume in steps of 1% | SolCube | Left out. A rule sets the volume in steps of 25% | open |
 | Screen of the phone on a PC | SolCube, beta | Left out. The free program scrcpy does it | settled |
 

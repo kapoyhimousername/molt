@@ -58,6 +58,8 @@ Collected from his messages up to 2026-12-31. Release 2.0.0 was published on 202
 - His lists and exports add to the first prompts and the other projects. They do not replace them.
 - Maximum function and no known fault come before a short test time. Tests that would only repeat an unchanged result can be left out.
 - He forgets details between sessions. Repeat all steps for signing, trying and publishing in full when a release is ready, with the exact places.
+- Changes, tweaks and extras last as long as possible without Molt: after a restart, a force stop, and with Developer options off. What cannot last is named as such ([research/persistence.md](research/persistence.md)).
+- Molt does more on vivo and OriginOS, and each function is proven on a device.
 - Work goes in stages, with a commit and a push for each stage.
 - He decides what is deleted. Name each file, branch or build with the reason, and wait for his answer. A question such as "is there something to delete?" asks for the list.
 - He decides when something is released, and he signs and publishes himself.

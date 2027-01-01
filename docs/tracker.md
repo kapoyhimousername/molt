@@ -2,7 +2,7 @@
 
 This is the list of requirements, tasks and open questions. Update it in the same commit as the work. States: `done`, `next`, `open`, `blocked`, `waiting` (for the owner).
 
-Last update: 2026-12-31.
+Last update: 2027-01-01.
 
 ## Where the project stands
 
@@ -24,6 +24,12 @@ Everything that is not finished, in the order of the work.
 | D6 | Android 17 uninstall helper on OriginOS 7 with more than one app | open. Only `com.vivo.magazine` was tried, which the ROM protects from every way | [device-test.md](device-test.md) |
 | N11 | Long press of the power key, and volume in steps of 1% | open. The assistant of vivo reacts to the same press, so the first part needs a device | [features.md](features.md) |
 | N12 | Undo on the PC what the Android app changed, and the other way round | idea. Today each app undoes its own changes | `knowledge.export`, `runs.json` |
+| N40 | Circle to Search opens from the app itself and repairs the voice service, so that the tile and an icon work after a force stop, after a restart and with debugging off. Wish of the owner, 2027-01-01 | next, 2.1.0. Possible according to the source of Android 17, not tried on a device | [research/persistence.md](research/persistence.md), `CircleTile`, `assistant()` |
+| N41 | The app writes tweaks again that a restart or the switch of Developer options reset | 2.1.0 | [research/persistence.md](research/persistence.md), "Tweaks that the app can write without ADB" |
+| N42 | The helper acts by itself on gestures, rules and refresh rates, so that they do not depend on the running app. Debugging has to stay on | 2.1.0 | `Helper.kt`, `ExtrasService.heard` |
+| N43 | Each extra says what it needs: nothing, the running app, or debugging | 2.1.0, with N40 to N42 | `ExtrasPage.kt` |
+| N44 | vivo: background switches in Setup, Circle to Search with a double tap on the back, display size after a restart | 2.1.0, needs a vivo phone | [research/persistence.md](research/persistence.md), "vivo and OriginOS" |
+| N45 | Every vivo tweak with a visible result. The device test only showed that the ROM accepts the values | needs a vivo phone | [research/persistence.md](research/persistence.md), "Test on a device" |
 | N18 | One emulator run with Android 16 found an app still off after **Undo all** that Molt had not changed. The test names such apps now | not seen again in the runs 52949600882, 53015980610 and 53022414024. Repeat a run that shows it before you look for a fault | `tools/android_test.py` |
 
 ### Later releases
@@ -33,7 +39,7 @@ A proposal. The owner has not decided it.
 | Version | Content |
 | --- | --- |
 | 2.0.1 | Published on 2027-01-01. Faults that N8, N9 and N19 showed, N16, N17 and Q81 to Q85 |
-| 2.1.0 | N11 and N12, and what the devices of N10 teach |
+| 2.1.0 | N11, N12 and N40 to N45 (changes that last without Molt, and vivo), and what the devices of N10 teach |
 
 [releasing.md](releasing.md), "Before the next version", has the steps. The number changes with the first change of the program.
 
