@@ -30,13 +30,12 @@ A program without access to GitHub can work with the ZIP of the repository. It r
 
 ## Where the work stopped
 
-State of 2027-01-01, before the release of 2.0.1. The tracker has the details and wins when it is newer.
+State of 2027-01-01, after the release of 2.0.1. The tracker has the details and wins when it is newer.
 
-- Release 2.0.0 is published. Version 2.0.1 is ready in `dev` and `main`, and the owner signs and publishes it with [releasing.md](releasing.md).
-- The owner tested Molt for Android, Wi-Fi from a PC, Windows and Fedora on 2027-01-01 with the OnePlus Pad Pro. All worked except Circle to Search and one message of the synchronization. Both are fixed.
-- Circle to Search needs a short test on the tablet (N20). If it still fails, the message on the page **Extras** names the cause.
+- Releases 2.0.0 and 2.0.1 are published and checked. The owner tested 2.0.1 on Windows 11, Fedora 44 and the OnePlus Pad Pro, and all worked.
+- Circle to Search works on the tablet while Molt runs. It ends when Molt is stopped by force or ended by the system.
+- The next version is 2.1.0. Its tasks are in "Open work" of the tracker.
 - A run of the build server that fails without any step was not started (N14). The code is not at fault. Read the message of the run before you look for a fault.
-- After the release: enter its commit, runs and checksums in [releasing.md](releasing.md), "Published releases", then go on with version 2.1.0 (N10 to N12).
 
 ## What the owner wants
 

@@ -110,7 +110,18 @@ The GPL asks for the source code of each version that someone receives. The ZIP 
 
 | Version | Date | Tag and commit | Builds |
 | --- | --- | --- | --- |
+| 2.0.1 | 2027-01-01 | `v2.0.1`, `e2fb73dc6dfc1326fb917450b431bfcb2e31ca3b` | Actions runs 53025982865 (Windows, Linux) and 53025982856 (Android), and 53025972196 for the emulators. GitHub deletes their files on 2027-01-03 |
 | 2.0.0 | 2026-12-31 | `v2.0.0`, `b3498560ab400b8c8427cc4a305e1ac7d44e868a` | Actions runs 52884045779 (Windows, Linux) and 52884048312 (Android). Their files are deleted |
+
+SHA-256 of 2.0.1. Checked on 2027-01-01: the signed app has the content of the build, its certificate is the one below, the signature and the timestamp of the installer are valid, and the packages for Linux equal the build.
+
+| File | Checksum |
+| --- | --- |
+| `Molt-2.0.1-win-x64-setup.exe` | 0a80c7eddc7ba7c6938c0a225a35170468306f5fff0729ede310c8dee3d504ba |
+| `Molt-android.apk` | 941f8b3cdf0fdcc3e6eab19828f4162e71658bfd4ebf52f42edf6570510049b0 |
+| `molt-android-2.0.1-1.noarch.rpm` | 0e52d5e44e9a4cd2e6ce764bb863f83cfac2757c8cd4f12b2bd09746cafd38d0 |
+| `Molt-2.0.1-linux-x86_64.tar.gz` | 3b52e0863a90df78fd14c5f4f5b377a71a547c5a3f913d7d145211e003eae817 |
+| `molt-main.zip` | 032029e24e0808d46806611c1665d07089a2f5c950521d1cea5742576acfa78c |
 
 SHA-256 of 2.0.0:
 

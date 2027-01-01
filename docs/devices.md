@@ -47,6 +47,7 @@ The owner tested the build of commit 00d062c: the Android app on the tablet, and
 | USB after a restart | once, adb answered "error: closed" 15 s after the start. The next question worked |
 | A connection that ended without a message | adb listed it for some more minutes, and each command waited for its whole time limit |
 | Voice service | the Google app holds the role of the assistant, but `voice_interaction_service` is empty, and `dumpsys voiceinteraction` says "(No active implementation)". Circle to Search cannot open in this state. A report about the OnePlus Ace 5 with ColorOS 16 says that the ROM empties the value again at each restart ([MiCTS, PR 192](https://github.com/parallelcc/MiCTS/pull/192)) |
+| Circle to Search with version 2.0.1 | works after Molt has written the value. It ends when Molt is stopped by force or ended by the system |
 
 ## vivo X100s Pro, V2324HA, China version
 

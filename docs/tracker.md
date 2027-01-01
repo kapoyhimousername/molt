@@ -6,10 +6,9 @@ Last update: 2026-12-31.
 
 ## Where the project stands
 
-- Version 2.0.0 was published on 2026-12-31 as tag `v2.0.0`, commit `b349856`. [releasing.md](releasing.md), "Published releases", has the checksums.
-- Version 2.0.1 is ready in `dev` and `main` since 2027-01-01, see "Finished for 2.0.1". The owner signs and publishes it with [releasing.md](releasing.md).
-- The owner tested Molt for Android, Wi-Fi from a PC and the start screens on the OnePlus Pad Pro on 2027-01-01 (N8, N9, N19). Two faults came out, and both are fixed.
-- The next step belongs to the owner: the release of 2.0.1, with a short test of Circle to Search on the tablet (N20).
+- Version 2.0.1 was published on 2027-01-01 as tag `v2.0.1`, commit `e2fb73d`. Version 2.0.0 came on 2026-12-31. [releasing.md](releasing.md), "Published releases", has the commits and checksums.
+- The owner tested Molt for Android, Wi-Fi from a PC and the start screens on the OnePlus Pad Pro on 2027-01-01 (N8, N9, N19). Two faults came out, and both are fixed. He tested the published files on Windows, Fedora and the tablet on the same day, and all worked.
+- The next version is 2.1.0. The owner's wishes of 2027-01-01 for it are in "Open work".
 
 ## Open work
 
@@ -17,7 +16,6 @@ Everything that is not finished, in the order of the work.
 
 | Id | Task | State | Where to start |
 | --- | --- | --- | --- |
-| N20 | Circle to Search on the OnePlus Pad Pro after the fix. Only the tablet can show whether Google has turned the function on for this model | next, by the owner, with the signed app of 2.0.1. It does not block the release | [testing.md](testing.md), "Short test for 2.0.1" |
 | N14 | GitHub refused to start jobs for some time on 2026-12-31: "recent account payments have failed or your spending limit needs to be increased" (run 52892792169). It starts them again since run 52896445213 | watch. A run that fails without a step has this reason. The owner then looks at <https://github.com/settings/billing> for a failed payment, then for the minutes and the storage of Actions | [releasing.md](releasing.md), "Storage of the build server" |
 | N7 | Claude Project | texts done, 2026-12-31. The owner creates the Project | [claude-project.md](claude-project.md) |
 | N10 | Device test on the vivo X300 Ultra, Xiaomi 14 and Redmi K70 Pro (D3) | when they are at hand | [device-test.md](device-test.md) |
@@ -34,18 +32,19 @@ A proposal. The owner has not decided it.
 
 | Version | Content |
 | --- | --- |
-| 2.0.1 | Ready, waits for the owner. Faults that N8, N9 and N19 showed, N16, N17 and Q81 to Q85 |
+| 2.0.1 | Published on 2027-01-01. Faults that N8, N9 and N19 showed, N16, N17 and Q81 to Q85 |
 | 2.1.0 | N11 and N12, and what the devices of N10 teach |
 
 [releasing.md](releasing.md), "Before the next version", has the steps. The number changes with the first change of the program.
 
 ### Finished for 2.0.1
 
-In `dev` and `main`, not published yet.
+Published on 2027-01-01.
 
 | Id | Task | Result |
 | --- | --- | --- |
-| N9, F5, Q35 | Molt for Android on a real device, the extras, and a new keyboard on the lock screen | done, 2027-01-01, by the owner: OnePlus Pad Pro (OPD2404), ColorOS 17, build `OPD2404_17.0.0.101(CN01)`, test build of commit 00d062c, with Windows 11 and Fedora 44. Setup, a run with a restart, undo, tweaks, the installation of an app, the device test (all 10 steps) and the keyboard test with SwiftKey Beta worked. Circle to Search failed and is fixed, N20. [devices.md](devices.md) |
+| N9, F5, Q35 | Molt for Android on a real device, the extras, and a new keyboard on the lock screen | done, 2027-01-01, by the owner: OnePlus Pad Pro (OPD2404), ColorOS 17, build `OPD2404_17.0.0.101(CN01)`, test build of commit 00d062c, with Windows 11 and Fedora 44. Setup, a run with a restart, undo, tweaks, the installation of an app, the device test (all 10 steps) and the keyboard test with SwiftKey Beta worked. Circle to Search failed and is fixed, N20 in this table. [devices.md](devices.md) |
+| N20 | Circle to Search on the OnePlus Pad Pro after the fix | done, 2027-01-01, by the owner with the published app of 2.0.1 (ColorOS 17): it opens, so Google has turned the function on for this model. It ends when Molt is stopped by force, closed or ended by the system in the background, because the gesture and the repair run in the helper of Molt |
 | N8 | Wi-Fi from a PC on a real device | done, 2027-01-01, by the owner, same tablet and build: pairing, a restart, **Find the paired device**, a run and its undo. The tablet kept its identity |
 | N19 | Splash screen, introduction, Home, About, and the display of all pages | done, 2027-01-01, by the owner, same tablet and build, Windows 11 and Fedora 44. No fault of the display was reported |
 | N21 | "Synchronized with Molt on the tablet" did not appear after the cable was connected | done, 2027-01-01. Molt had synchronized over Wi-Fi 90 seconds before, and the cable was no event. Each new connection synchronizes and says so now. [fixes.md](fixes.md), "Connection and restart" |
@@ -259,7 +258,7 @@ Each has a check in the self-test.
 | F8 | Emulator test of 2.0.0 (Actions run 52746686220, 2026-12-30) | Android 16: all 37 steps passed, with the restart, undo, three window sizes, extras and the release build. Android 12: 25 steps passed, then the search hits for the refresh rate were behind the keyboard. Fixed afterwards in `AppList`, the rest of the extras on Android 12 passed in the run of commit `1bc1a10` |
 | F6 | Restart of the device: Android writes changes some seconds late, and `adb reboot` lost them. Found on the emulator, fixed with `Adb.restart` | done, 2026-12-30 |
 | F7 | GitHub does not start jobs any more: "recent account payments have failed or your spending limit needs to be increased". The last complete green runs are on `dev`, commit `1bc1a10` | solved, 2026-12-30. Expensive workflows run on `main` and by hand only. The repository was public from then until 2026-12-31, see W4. The block came back while it was private, see N14 |
-| F5 | Extras of the Android app on the real devices: Circle to Search, gestures, refresh rate per app, frame rate | tested on the OnePlus Pad Pro, 2027-01-01. Circle to Search is open, N20 |
+| F5 | Extras of the Android app on the real devices: Circle to Search, gestures, refresh rate per app, frame rate | tested on the OnePlus Pad Pro, 2027-01-01. Circle to Search works since 2.0.1, N20 |
 | F1 | Tweaks and the installation of official apps, see `features.md` | done, 2026-12-30 |
 | F2 | Android app | done. Emulators 2026-12-30, OnePlus Pad Pro 2027-01-01 |
 | F3 | Fedora package | done, 2026-12-30 |

@@ -13,9 +13,9 @@ The steps, the expected results and what to send are in the manual, chapter **Te
 
 The [device test](device-test.md) asks a ROM what it allows. It is inside Molt and also a program of its own. Use it for a ROM that [devices.md](devices.md) does not describe yet.
 
-## Short test for 2.0.1
+## Short test of Circle to Search and the synchronization
 
-Open: N20 in the [tracker](tracker.md). It needs the signed app of [releasing.md](releasing.md), step 5, the OnePlus Pad Pro and the PC, and takes about 10 minutes. A failure here does not block the release, because the reason stands on the page.
+Passed with version 2.0.1 on the OnePlus Pad Pro, 2027-01-01 (N20 in the [tracker](tracker.md)). Repeat it after a change of the extras or the synchronization. It needs the signed app of [releasing.md](releasing.md), step 5, and the PC, and takes about 10 minutes.
 
 1. On the tablet, open Molt, then **Tweaks**, **Extras**. Turn on **Circle to Search** and wait 5 seconds.
 2. Hold two fingers still on the screen for about a second, inside Molt. The search of Google opens over the page. Close it with the back gesture.

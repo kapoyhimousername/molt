@@ -91,14 +91,14 @@ Continue the development of Molt. Everything from the earlier chats is in the re
 First read, in this order: AGENTS.md, docs/continue.md, "Where the project stands" and "Open work" in docs/tracker.md, docs/fixes.md, docs/decisions.md. If the repository is not open in this chat, use the project knowledge, and tell me how to add the repository when a task needs to change it. If the tracker is newer than this message, the tracker is right.
 
 Where we stopped
-- Molt 2.0.1 was ready on 2027-01-01, and I sign and publish it with docs/releasing.md. If the tag v2.0.1 exists and docs/releasing.md, "Published releases", has no row for it, add the row with the commit, the runs and the checksums.
-- I tested Molt for Android, Wi-Fi from a PC, Windows 11 and Fedora 44 with the OnePlus Pad Pro. All worked except Circle to Search and one message of the synchronization. Both are fixed.
+- Molt 2.0.1 is published: tag v2.0.1, commit e2fb73d, five files, all checked.
+- I tested the published files on Windows 11, Fedora 44 and the OnePlus Pad Pro, and all worked. Circle to Search ends when Molt is stopped by force or ended by the system.
 - The visibility of the repository is my decision alone. Do not check it, ask about it or change it.
 - Builds (N14): GitHub refused them once with "recent account payments have failed or your spending limit needs to be increased". A run that fails without a step has this reason. Then I look at https://github.com/settings/billing, and you run the checks of docs/testing.md in your own environment.
 
 What comes next
-1. N20: my result of the short test in docs/testing.md, "Short test for 2.0.1", for Circle to Search on the tablet.
-2. Version 2.1.0, proposed: N11 (long press of the power key, volume in steps of 1%), N12 (undo across the PC and the Android app), and what N10 teaches (tests on the X300 Ultra, Xiaomi 14 and Redmi K70 Pro when I have them).
+1. Version 2.1.0: the tasks in "Open work" of docs/tracker.md, among them my wishes of 2027-01-01.
+2. N10: tests on the X300 Ultra, Xiaomi 14 and Redmi K70 Pro when I have them.
 3. For each release: docs/releasing.md, "Before the next version", then all steps for me in full.
 
 Now answer in ten lines at most:
