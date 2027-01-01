@@ -22,7 +22,7 @@ Everything that is not finished, in the order of the work.
 | C7 | Entries for OriginOS 7 from the X300 Ultra | after N10 | [improving-the-catalog.md](improving-the-catalog.md) |
 | C6 | ROM range and test date per entry of the library | open. `data/roms.json` has build and date per ROM | [improving-the-catalog.md](improving-the-catalog.md) |
 | D6 | Android 17 uninstall helper on OriginOS 7 with more than one app | open. Only `com.vivo.magazine` was tried, which the ROM protects from every way | [device-test.md](device-test.md) |
-| N11 | Long press of the power key, and volume in steps of 1% | open. The assistant of vivo reacts to the same press, so the first part needs a device | [features.md](features.md) |
+| N11 | Long press of the power key | open. The way is known since 2027-01-01: Molt takes the key for itself and sends short presses on. Test: a phone, because emulators have no real power key | [research/extras-2.1.md](research/extras-2.1.md) |
 | N12 | Undo on the PC what the Android app changed, and the other way round | idea. Today each app undoes its own changes | `knowledge.export`, `runs.json` |
 | N40 | Circle to Search opens from the app itself and repairs the voice service, so that the tile and an icon work after a force stop, after a restart and with debugging off. Wish of the owner, 2027-01-01 | next, 2.1.0. Possible according to the source of Android 17, not tried on a device | [research/persistence.md](research/persistence.md), `CircleTile`, `assistant()` |
 | N41 | The app writes tweaks again that a restart or the switch of Developer options reset | 2.1.0 | [research/persistence.md](research/persistence.md), "Tweaks that the app can write without ADB" |
@@ -31,15 +31,31 @@ Everything that is not finished, in the order of the work.
 | N44 | vivo: background switches in Setup, Circle to Search with a double tap on the back, display size after a restart | 2.1.0, needs a vivo phone | [research/persistence.md](research/persistence.md), "vivo and OriginOS" |
 | N45 | Every vivo tweak with a visible result. The device test only showed that the ROM accepts the values | needs a vivo phone | [research/persistence.md](research/persistence.md), "Test on a device" |
 | N18 | One emulator run with Android 16 found an app still off after **Undo all** that Molt had not changed. The test names such apps now | not seen again in the runs 52949600882, 53015980610 and 53022414024. Repeat a run that shows it before you look for a fault | `tools/android_test.py` |
+| N23 | Start Google's voice service again when the setting is right and the service does not run | next, together with N40, which moves the same code into the app. Test: emulators | [research/extras-2.1.md](research/extras-2.1.md) |
+| N24 | Hold the navigation bar for Circle to Search or a rule. The tweak `circle-to-search` already promises it, so its text is wrong until then | open, researched on 2027-01-01. Test: OnePlus Pad Pro, then the vivo | [research/extras-2.1.md](research/extras-2.1.md) |
+| N25 | Volume in steps of 1%, with a slider. The second part of N11 before | open, researched on 2027-01-01. Test: emulators | [research/extras-2.1.md](research/extras-2.1.md) |
+| N26 | Rules with several actions in order, conditions, more triggers, the last run, **Run now**, examples, and a check of every value that was written | open, researched on 2027-01-01. Test: emulators | [research/extras-2.1.md](research/extras-2.1.md) |
+| N27 | Pairing that does not end after 7 days as a choice, the page for the code opened directly, and a setup that goes on by itself | open, researched on 2027-01-01. Test: emulators, OnePlus Pad Pro | [research/extras-2.1.md](research/extras-2.1.md) |
+| N28 | Frame interpolation per game on vivo: the process of the running game in the value, kept while it runs, and a pause for heat. The tweak `frame-interpolation` writes one value for all games | open, researched on 2027-01-01. Test: vivo X300 Ultra. Five test steps are in the document | [research/extras-2.1.md](research/extras-2.1.md) |
+| N29 | Double press of the power key on vivo through the way of vivo Wallet, without the helper | open, researched on 2027-01-01. Test: vivo X300 Ultra | [research/extras-2.1.md](research/extras-2.1.md) |
+| N30 | Power mode and NFC through the app functions of OriginOS 7 | open, researched on 2027-01-01. Test: vivo X300 Ultra, X100s Pro | [research/extras-2.1.md](research/extras-2.1.md) |
+| N31 | Notifications over the fingerprint icon on vivo | open, researched on 2027-01-01. Test: vivo X300 Ultra | [research/extras-2.1.md](research/extras-2.1.md) |
+| N32 | Display size that goes back after 10 seconds without an answer | open, researched on 2027-01-01. Test: emulators | [research/extras-2.1.md](research/extras-2.1.md) |
+| N33 | Field over other apps: battery temperature, load, place per direction, size and opacity | open, researched on 2027-01-01. Test: emulators, OnePlus Pad Pro | [research/extras-2.1.md](research/extras-2.1.md) |
+| N34 | Test area for gestures, own gestures, and apps in which gestures rest | open, researched on 2027-01-01. Test: OnePlus Pad Pro | [research/extras-2.1.md](research/extras-2.1.md) |
+| N35 | Tiles for more functions, and a short vibration for a recognized gesture | open, researched on 2027-01-01. Test: any phone | [research/extras-2.1.md](research/extras-2.1.md) |
+| N36 | NFC only while chosen apps are in front | open, researched on 2027-01-01. Test: vivo X300 Ultra | [research/extras-2.1.md](research/extras-2.1.md) |
+| N37 | A page and an export with the true state of the extras and the last 40 events | open, researched on 2027-01-01. Test: emulators | [research/extras-2.1.md](research/extras-2.1.md) |
+| N38 | Watch three changes of Android: ADB without a connection of the device to itself, the right `MANAGE_DEBUGGING`, and ADB over Wi-Fi 2.0 | open, researched on 2027-01-01. Test: no device. Look again before each release | [research/extras-2.1.md](research/extras-2.1.md) |
 
 ### Later releases
 
-A proposal. The owner has not decided it.
+The owner decided the content of 2.1.0 on 2027-01-01, decision 70. The order of the tasks is a proposal, see "Order of the work" in [research/extras-2.1.md](research/extras-2.1.md).
 
 | Version | Content |
 | --- | --- |
 | 2.0.1 | Published on 2027-01-01. Faults that N8, N9 and N19 showed, N16, N17 and Q81 to Q85 |
-| 2.1.0 | N11, N12 and N40 to N45 (changes that last without Molt, and vivo), and what the devices of N10 teach |
+| 2.1.0 | N11, N23 to N38 (extras and games), N40 to N45 (changes that last without Molt, and vivo), N12, and what the devices of N10 teach |
 
 [releasing.md](releasing.md), "Before the next version", has the steps. The number changes with the first change of the program.
 

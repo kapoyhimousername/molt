@@ -44,17 +44,19 @@ Code and catalog can be used with a notice. `data/tweaks.json` has 47 tweaks.
 
 | Feature | Project | Where in Molt | State |
 | --- | --- | --- | --- |
-| Frame interpolation and super resolution for games | both | Tweaks, vivo only | done, not tested on a device |
-| Circle to Search | SolCube | Extras: two fingers, a tile, or any rule | done. Works on the OnePlus Pad Pro with ColorOS 17 since 2.0.1, while Molt runs (2027-01-01) |
+| Frame interpolation and super resolution for games | both | Tweaks, vivo only. One value for all games | done, not tested on a device. Per game: N28 |
+| Circle to Search | SolCube | Extras: two fingers, a tile, or any rule | done. Works on the OnePlus Pad Pro with ColorOS 17 since 2.0.1, while Molt runs (2027-01-01). Holding the navigation bar: N24 |
 | Lock screen clock: colors and shapes | otweak | Tweaks, vivo only | done, not tested on a device |
 | Always-on display, blur, launcher blur, seconds in the clock, rotation button | otweak | Tweaks | done, not tested on a device |
 | Compilation of apps | otweak | Android's own job after a run | done |
-| Gestures, double press of the power key, routines | SolCube | Extras: rules and gestures | done. A gesture with three fingers works on emulators |
-| Frame rate and temperature over other apps | SolCube | Extras | done |
+| Gestures, double press of the power key, routines | SolCube | Extras: rules and gestures | done. A gesture with three fingers works on emulators. Several actions and conditions: N26. Own gestures: N34 |
+| Frame rate and temperature over other apps | SolCube | Extras | done. More values: N33 |
 | Two apps that play sound at once | SolCube | Extras: play together | done, not tested on a device |
-| Another action for a long press of the power key | SolCube | Left out. The assistant of vivo reacts to the same press, and only a device can show how to avoid that. SolCube can be installed from Molt | open |
+| Another action for a long press of the power key | SolCube | Planned for 2.1.0. Until then SolCube can be installed from Molt | open, N11 |
+| Volume in steps of 1% | SolCube | Planned for 2.1.0. A rule sets the volume in steps of 25% today | open, N25 |
+| Double press through vivo Wallet, power mode and NFC on OriginOS, notifications over the fingerprint icon | SolCube | Planned for 2.1.0, vivo only | open, N29 to N31 and N36 |
+| Display size with a question, tiles, vibration, report | SolCube | Planned for 2.1.0 | open, N32, N35 and N37 |
 | Changes and extras that last without Molt | wish of the owner | Research: [research/persistence.md](research/persistence.md). Tracker N40 to N45 | planned for 2.1.0 |
-| Volume in steps of 1% | SolCube | Left out. A rule sets the volume in steps of 25% | open |
 | Screen of the phone on a PC | SolCube, beta | Left out. The free program scrcpy does it | settled |
 
 ## Official apps

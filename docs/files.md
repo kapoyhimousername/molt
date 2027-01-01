@@ -311,6 +311,7 @@ The mockup that the owner approved on 2026-12-30. The app replaced it. It stays 
 | File | Purpose |
 | --- | --- |
 | `brief.md` | The instructions behind the research of the tablet's system apps. `tools/merge_research.py` expects answers in this form |
+| `extras-2.1.md` | What is known for the extras and the games of version 2.1.0, with sources, plans and test steps (N11, N23 to N38) |
 | `keyboards.md` | Why and when a preinstalled keyboard can be turned off. Base of `keyboards.json` |
 | `persistence.md` | Whether the changes of Molt survive without Molt, and what Molt can do more on vivo. Research for 2.1.0 |
 
